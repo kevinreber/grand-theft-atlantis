@@ -161,7 +161,7 @@ const mat = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = 
   new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
 
 // loft(): sweeps an ellipse along z. keys = [z, halfWidth, halfHeight, yCentre]
-function loft(keys, rings, seg, colour) {
+function loft(keys, rings, seg, colour, closed = false) {
   const pos = [], idx = [], cols = [];
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   const at = (u, k) => { const f = u * (keys.length - 1), i = Math.min(Math.floor(f), keys.length - 2), t = f - i; const K = j => keys[clamp(j, 0, keys.length - 1)][k] ?? 0; return cr(K(i - 1), K(i), K(i + 1), K(i + 2), t); };
@@ -174,6 +174,18 @@ function loft(keys, rings, seg, colour) {
     }
   }
   for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  if (closed) {
+    // A fan at either end, sharing edge vertices for rounded normals.
+    for (const end of [0, 1]) {
+      const offset = end * rings * (seg + 1), centre = pos.length / 3;
+      pos.push(0, at(end, 3), at(end, 0));
+      cols.push(...cols.slice(offset * 3, offset * 3 + 3));
+      for (let i = offset; i < offset + seg; i++) {
+        if (end) idx.push(centre, i, i + 1);
+        else idx.push(centre, i + 1, i);
+      }
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));

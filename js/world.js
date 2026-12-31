@@ -146,8 +146,18 @@ const NEON = ['#ff3d8b', '#22e6ff', '#ffd23d', '#7dff6b', '#ff7a2e', '#b45cff'];
 const TOWER = ['#3f7f95', '#57a3a5', '#c98f86', '#e0b79a', '#4d6f9c', '#7f6aa3', '#d7d2c0', '#2f6277'];
 const PASTEL = ['#ff9f8f', '#ffd08a', '#8fe0cf', '#a9c8ff', '#f6b2d4', '#fff0c9'];
 function tower(x, z, w, d, h) {
-  const c = col(spick(TOWER)), s = sr(1, 90) | 0, k = srand(), o = { win: s, shade: .01 }; MAPB.push([x, z, w, d, h]);
-  pBox(x, 0, z, w + 2, 5, d + 2, col('#5b7684')); pBox(x, 5, z, w + 2.6, .6, d + 2.6, spick(NEON), { emi: 1 });
+  const c = col(spick(TOWER)).lerp(col('#71818a'), .38), s = sr(1, 90) | 0, k = srand(), o = { win: s, shade: .01 }; MAPB.push([x, z, w, d, h]);
+  pBox(x, 0, z, w + 2, 5, d + 2, col('#5b7684')); pBox(x, 4.6, z, w + 2.5, .74, d + 2.5, '#354451');
+  pBox(x, 5.04, z, w + 2.6, .095, d + 2.6, spick(NEON), { emi: .48 });
+  pBox(x, .05, z, w + 2.28, .62, d + 2.28, '#384550');
+  // Recessed entry glazing and a cantilevered canopy on each street face.
+  for (const side of [-1, 1]) {
+    const face = z + side * (d / 2 + 1.08);
+    pBox(x, .5, face, 6, 3.4, .25, '#193341');
+    for (const dx of [-3, 0, 3]) pBox(x + dx, .5, face, .16, 3.4, .42, '#859399');
+    pBox(x, 3.9, face, 7.2, .29, 2.1, '#566871');
+    pBox(x, 3.82, face + side * .83, 5.7, .09, .14, '#ffe0ac', { emi: .66 });
+  }
   colBox(x, z, w + 1, d + 1, 0, k < .3 ? h * 1.0 : h);
   if (k < .3) {                       // round tower with ribs and a dome
     const r = Math.min(w, d) / 2; pCyl(x, 5, z, r, h - 5, c, { ...o, round: r, seg: 18, top: .86 });
