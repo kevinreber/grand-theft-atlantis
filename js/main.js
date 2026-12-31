@@ -14,7 +14,7 @@ function updateSky(dt) {
   const deep = above ? 1 : lerp(.3, 1, smooth(-125, 5, cam.y)); const set = (u, c, m) => { u.value.x = c[0] * m; u.value.y = c[1] * m; u.value.z = c[2] * m; };
   if (above) { const s = [lerp(.05, .62, day), lerp(.09, .84, day), lerp(.22, .93, day)], w = [_sky[1][0] * .6 + s[0] * .4, _sky[1][1] * .6 + s[1] * .4, _sky[1][2] * .6 + s[2] * .4]; set(OC.oMid, w, 1); set(OC.oUp, [s[0] * .5, s[1] * .72, s[2]], 1); set(OC.oDown, _sky[0], .8); } else { set(OC.oMid, _sky[0], deep); set(OC.oUp, _sky[1], deep); set(OC.oDown, _sky[2], deep); }
   Object.assign(OC.oT.value, { x: G.t, y: day, z: above ? 1 / 1500 : 1 / lerp(170, 285, deep), w: above ? 1 : 0 });
-  const sa = (G.clock - 6) / 12 * Math.PI, sy = Math.max(Math.sin(sa), .12); world.sun.set(Math.cos(sa) * .7, sy, .35).normalize(); sunL.position.copy(world.sun).multiplyScalar(100); sunL.color.setRGB(..._sky[3]); sunL.intensity = .5 + 2.3 * day; hemi.color.setRGB(..._sky[1]); hemi.groundColor.setRGB(_sky[2][0] * .9 + .1, _sky[2][1] * .9 + .1, _sky[2][2] * .9 + .12); hemi.intensity = lerp(1.5, 1.75, day);
+  const sa = (G.clock - 6) / 12 * Math.PI, sy = Math.max(Math.sin(sa), .12); world.sun.set(Math.cos(sa) * .7, sy, .35).normalize(); sunL.position.copy(world.sun).multiplyScalar(100); sunL.color.setRGB(..._sky[3]); sunL.intensity = .45 + 3.4 * day; hemi.color.setRGB(..._sky[1]); hemi.groundColor.setRGB(_sky[2][0] * .9 + .1, _sky[2][1] * .9 + .1, _sky[2][2] * .9 + .12); hemi.intensity = lerp(1.35, 1.75, day);
   glowL.intensity = (1 - day * deep) * 260; glowL.position.copy(P.pos).addScaledVector(P.fwd, 3); glowL.position.y += 5;
   // red and blue wash from the two nearest units
   const L = W.stars ? cops.filter(c => c.type !== 'manta').sort((p, q) => p.pos.distanceToSquared(P.pos) - q.pos.distanceToSquared(P.pos)) : []; copL.forEach((l, k) => { const c = L[k]; const on = c && Math.sin(G.t * 13 + k * 3) > 0; l.intensity = on ? 130 : 0; if (c) { l.position.copy(c.pos); l.position.y += 3; l.color.set(Math.sin(G.t * 6.5 + k * 2) > 0 ? '#ff2038' : '#2458ff'); } });
@@ -55,7 +55,7 @@ function bindInput() {
   document.addEventListener('pointerlockchange', () => { const was = lock; lock = document.pointerLockElement === cv; if (was && !lock && G.mode === 'play') setMode('pause'); else if (lock && G.mode !== 'play' && G.mode !== 'down') document.exitPointerLock(); /* the grant can arrive after a quick pause */ });
   if (!TOUCH) { cv.addEventListener('mousedown', e => { if (G.mode !== 'play') return; if (!lock) grab(); if (e.button === 0) doBite(); if (e.button === 2) dropInk(); }); addEventListener('mousemove', e => { if (G.mode === 'play') look(clamp(e.movementX, -150, 150), clamp(e.movementY, -150, 150)); }); addEventListener('contextmenu', e => e.preventDefault()); }
   $('go').onclick = begin; $('resume').onclick = () => setMode('play'); $('closemap').onclick = () => setMode('play'); $('openmap').onclick = () => setMode('map');
-  $('vol').oninput = e => { Sound.vol = +e.target.value; }; $('reset').onclick = () => { save.conch = []; save.found = []; P.cash = 0; for (const t of items) if (t.kind === 'conch') { t.gone = false; t.m.visible = true; } store(); $('reset').textContent = 'Progress cleared'; };
+  $('gfx').value = GFX.choice; $('gfx').onchange = e => { save.gfx = e.target.value; GFX.set(save.gfx); store(); }; $('vol').oninput = e => { Sound.vol = +e.target.value; }; $('reset').onclick = () => { save.conch = []; save.found = []; P.cash = 0; for (const t of items) if (t.kind === 'conch') { t.gone = false; t.m.visible = true; } store(); $('reset').textContent = 'Progress cleared'; };
   // touch: left half steers, right half looks
   if (TOUCH) { let sid = null, lid = null, ox = 0, oy = 0, lx = 0, ly = 0; const nub = $('nub'), base = $('stick');
     cv.addEventListener('pointerdown', e => { if (e.clientX < innerWidth * .45 && sid === null) { sid = e.pointerId; ox = e.clientX; oy = e.clientY; base.style.left = ox + 'px'; base.style.top = oy + 'px'; base.classList.add('on'); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } });
@@ -68,17 +68,17 @@ function step(dt) { // one tick of the world. Tests call this directly.
   const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
   updateCamera(dt); updateSky(run ? dt : 0); world.update(G.cam.pos, G.t); if (G.mode !== 'title') updateHud(dt, camera); Sound.update(dt);
 }
-function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); GFX.resize(); }
 function boot() {
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { $('go').textContent = 'WebGL is off in this browser'; $('go').disabled = true; return; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); } catch { $('go').textContent = 'WebGL is off in this browser'; $('go').disabled = true; return; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; $('view').append(renderer.domElement);
   const scene = G.scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0, .001); camera = new THREE.PerspectiveCamera(64, 1, .3, 1900); scene.add(camera);
   sunL = new THREE.DirectionalLight('#fff', 2); hemi = new THREE.HemisphereLight('#fff', '#234', 1.4); glowL = new THREE.PointLight('#8fefff', 0, 60, 1.6); copL = [0, 1].map(() => new THREE.PointLight('#f00', 0, 70, 1.5)); scene.add(sunL, hemi, glowL, ...copL);
-  world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
+  GFX.init(renderer, scene, camera, sunL, save.gfx); world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
   resize(); addEventListener('resize', resize); bindInput(); ui.stars(); ui.stats(); setInterval(() => G.mode === 'play' && store(), 8000);
-  let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.TEST) return; const raw = (now - last) / 1000; last = now; step(clamp(raw, .001, .05)); renderer.render(scene, camera);
+  let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.TEST) return; const raw = (now - last) / 1000; last = now; step(clamp(raw, .001, .05)); GFX.render();
     // keep it smooth: drop resolution when slow, restore when there is room
-    if (document.hidden || raw > .5) return; slowT = raw > .024 ? slowT + raw : Math.max(0, slowT - raw * 2); if (slowT > 1.6 && ratio > .7) { ratio = Math.max(.7, ratio * .84); slowT = 0; resize(); } }; requestAnimationFrame(loop);
+    if (document.hidden || raw > .5) return; slowT = raw > .024 ? slowT + raw : Math.max(0, slowT - raw * 2); if (slowT > 1.6 && GFX.slower()) slowT = 0; else if (slowT > 1.6 && ratio > .7) { ratio = Math.max(.7, ratio * .84); slowT = 0; resize(); } }; requestAnimationFrame(loop);
   $('go').disabled = false; $('go').textContent = save.cash ? 'Keep swimming' : 'Start swimming';
 }
 const fontsReady = document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('900 40px "Barlow Condensed"'), document.fonts.load('26px Yellowtail')]), new Promise(r => setTimeout(r, 2500))]).catch(() => { }) : Promise.resolve();
