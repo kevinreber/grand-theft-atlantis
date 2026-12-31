@@ -288,6 +288,7 @@ function initAmbient() {
   const S = amb.s = [...Array(14)].map((_, i) => ({ x: sr(-500, 500), z: sr(-500, 500), y: sr(18, 80), r: sr(30, 90), w: sr(.06, .16) * (i % 2 ? 1 : -1), a: srand() * 6, c: V(), col: spick(['#ffd23d', '#5fd4ff', '#ff7f6b', '#c9d6df', '#8affc1']) }));
   for (let i = 0; i < n; i++) { amb.f.push({ s: S[i % 14], o: V(sr(-7, 7), sr(-3.5, 3.5), sr(-7, 7)), p: V(0, -99, 0), k: srand() * 6 }); amb.m.setColorAt(i, col(S[i % 14].col)); } G.scene.add(amb.m);
   amb.j = new THREE.InstancedMesh(jellyGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .62, emissive: '#6a3a7a' }), 46); amb.j.frustumCulled = false; amb.jl = [...Array(46)].map((_, i) => { const x = sr(-780, 780), z = sr(-780, 780); amb.j.setColorAt(i, col(spick(['#ff9ed2', '#9ed8ff', '#d2a0ff', '#a8ffe0']))); return [x, Math.max(groundAt(x, z), 0) + sr(35, 90), z, sr(1.5, 4.5), srand() * 6]; }); G.scene.add(amb.j);
+  amb.sailback = sailbackMesh(); G.scene.add(amb.sailback);
   const wm = bodyMat(1); wm.uB.value.y = 0; amb.w = new THREE.Mesh(whaleGeo(), wm); amb.w.scale.setScalar(1.7); amb.w.frustumCulled = false; G.scene.add(amb.w);
   Deep.init();
 }
@@ -297,6 +298,11 @@ function updateAmbient(dt) {
   amb.f.forEach((f, i) => { _a.copy(f.s.c).add(f.o); _a.y += Math.sin(G.t + f.k); const d = f.p.distanceTo(P.pos); if (d < 13) _a.add(_b.copy(f.p).sub(P.pos).normalize().multiplyScalar(26 - d)); f.p.lerp(_a, 1 - Math.exp(-(d < 14 ? 5 : 2) * dt)); amb.m.setMatrixAt(i, _m4.compose(f.p, _qq.setFromEuler(_eu.set(0, f.s.v + Math.sin(G.t * 1.5 + f.k) * .25, 0)), _one)); }); amb.m.instanceMatrix.needsUpdate = true;
   amb.jl.forEach((j, i) => { const b = Math.sin(G.t * 1.4 + j[4]); amb.j.setMatrixAt(i, _m4.compose(_a.set(j[0] + Math.sin(G.t * .06 + j[4]) * 20, j[1] + b * 1.4 + Math.sin(G.t * .05 + j[4]) * 12, j[2]), _qq.identity(), _b.set(j[3] * (1 + b * .1), j[3] * (1 - b * .12), j[3] * (1 + b * .1)))); }); amb.j.instanceMatrix.needsUpdate = true;
   const a = G.t * .012 + 2; amb.w.position.set(Math.sin(a) * 430, 128 + Math.sin(G.t * .1) * 6, Math.cos(a) * 430); pose(amb.w, a + Math.PI / 2, Math.cos(G.t * .1) * .05, 0); amb.w.material.uB.value.x = G.t * 1.1;
+  // Follow a clockwise circuit in open water south of the city.
+  const lap = G.t * .043, sail = amb.sailback;
+  sail.position.set(155 + Math.sin(lap)*121, 114 + Math.sin(2*lap)*11, 625 + Math.cos(lap)*121);
+  pose(sail, lap + Math.PI/2, .12*Math.cos(2*lap), -.076);
+  sail.material.clock.value = G.t;
   // vents belch bubbles and smoke
   for (const v of POI.vents) if (near(v, P.pos, 260) && rnd() < dt * 9) { FX.add(v.x + rnd(-1, 1), v.y, v.z + rnd(-1, 1), rnd(-1, 1), rnd(7, 12), rnd(-1, 1), 5, 2, 9, .07, .06, .08, .45, 1, .25); FX.bubbles(v, 1, 2, .5); }
 }

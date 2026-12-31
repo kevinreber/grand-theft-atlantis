@@ -5,19 +5,33 @@
 // ---------------------------------------------------------------------------
 const SQ = { size: 1.25, hp: 700, reach: 38, prize: 1500 };
 function squidGeo() {
-  const red = col('#b3263a'), dark = col('#5c1024'), pale = col('#f0b8a8');
-  const hide = (z, a, x, y) => red.clone().lerp(dark, .55 * noise(z * .9 + 40, a * 3) + .25 * smooth(1, 0, a)).lerp(pale, .6 * smooth(1.9, 3, a));
-  const g = [solidLoft([[-22, .05, .05], [-20.5, .55, .5], [-15, 2, 1.8], [-8, 3, 2.75], [-3, 2.95, 2.75], [-.6, 2.5, 2.3], [0, 2, 1.8]], 70, 36, hide), solidLoft([[-1.5, 1.5, 1.4], [0, 1.75, 1.6], [1.4, 2, 1.7], [2.8, 1.7, 1.5], [3.6, 1.1, 1]], 24, 28, hide),
+  const red = col('#ac4c3e'), dark = col('#43182d'), pale = col('#f0b8a8');
+  const hide = (z, a, x, y) => red.clone().lerp(dark, .4 * noise(z * .9 + 40, a * 3) + .31 * noise(x * 6 + z * 3, y * 6) + .25 * smooth(1, 0, a)).lerp(pale, .6 * smooth(1.9, 3, a));
+  const g = [solidLoft([[-22, .05, .05], [-20.5, .55, .5], [-15, 2, 1.8], [-8, 3, 2.75], [-3, 2.95, 2.75], [-.6, 2.5, 2.3], [0, 2, 1.8]], 115, 56, hide), solidLoft([[-1.5, 1.5, 1.4], [0, 1.75, 1.6], [1.4, 2, 1.7], [2.8, 1.7, 1.5], [3.6, 1.1, 1]], 24, 28, hide),
     ball(1, dark, mat(0, 0, 3.5, 0, 0, 0, .8, .8, .7), 12), cyl(.45, .8, 2.4, 12, pale, mat(0, -1.9, 1, Math.PI / 2 + .2))];
+  const wing=solidLoft([[-22.23,.01,.02],[-21,2.65,.22],[-18.9,5.47,.42],[-17.6,5.87,.32],[-15.8,4.1,.28],[-13,1.12,.2]],40,18,hide);
+  g.push(wing);
   for (const s of [-1, 1]) {
-    g.push(fin([0, -13, s * 2.6, -14, s * 6.6, -18.6, s * 3, -21, 0, -22.4], .22, 'xz', red.clone().lerp(dark, .3)));
-    g.push(ball(1.15, lit('#ffd27a', 1.7), mat(s * 1.75, .3, 1.4, 0, 0, 0, .55, 1, 1), 20), ball(.62, BLACK, mat(s * 2.2, .3, 1.5, 0, 0, 0, .4, 1, 1), 16), ball(.14, lit('#fff', 2.5), mat(s * 2.42, .6, 1.72), 6));
+    g.push(ball(1.23, dark, mat(s*1.69,.28,1.4,0,0,0,.59,1,1),28),
+      ball(1.05,'#a78864',mat(s*1.926,.29,1.46,0,0,0,.54,1,1),28),
+      ball(.87,BLACK,mat(s*2.12,.29,1.47,0,0,0,.53,1,1),26),
+      ball(.108,lit('#acf4ff',2.3),mat(s*2.53,.6,1.69),10));
   }
   for (let i = 0; i < 90; i++) { const z = -1.5 - hash2(i, 2) * 18, a = hash2(i, 7) * TAU, r = z > -8 ? 2.97 : 2.97 * Math.pow(clamp((z + 22) / 14, 0, 1), .62); g.push(ball(.09 + hash2(i, 4) * .1, lit(i % 3 ? '#4fe0ff' : '#ff6ad0', 4), mat(Math.sin(a) * r, Math.cos(a) * r * .92, z), 5)); }
   for (let i = 0; i < 8; i++) {
     const a = (i + .5) / 8 * TAU, x = Math.sin(a), y = Math.cos(a), at = (r, z) => [x * r, y * r, z], L = 13 + (i % 3) * 1.5;
-    g.push(taper([at(1, 3), at(1.7, 5), at(1.8, 9), at(1.25, 3 + L * .8), at(.9, 3 + L)], .55, .05, (px, py) => red.clone().lerp(pale, px * x + py * y < 1.35 ? .55 : 0), 26, 8));
-    for (let k = 0; k < 11; k++) { const u = k / 11, r = [1.2, 1.32, 1.4, 1.42, 1.4, 1.32, 1.2, 1.08, .98, .9, .85][k]; g.push(ball(.17 * (1 - u * .7), lit(k % 3 ? '#ffd9cc' : '#5ff0ff', k % 3 ? 1 : 3.6), mat(x * (r - .32 * (1 - u)), y * (r - .32 * (1 - u)), 4 + u * L * .84), 5)); }
+    const path=[at(1,3),at(1.7,5),at(1.8,9),at(1.25,3+L*.8),at(.9,3+L)];
+    const curve=new THREE.CatmullRomCurve3(path.map(v=>V(...v)));
+    g.push(taper(path,.55,.05,(px,py,pz)=>hide(pz,a,px,py).lerp(pale,px*x+py*y<1.35?.55:0),32,12));
+    for(let k=0;k<17;k++){
+      const t=.075+.05*k, p=curve.getPointAt(t), r=.55-.5*t;
+      for(const side of [-1,1]){
+        const cup=paint(new THREE.TorusGeometry(.254*r,.106*r,5,9),pale);
+        cup.rotateX(Math.PI/2).rotateZ(-a);
+        cup.translate(p.x-r*(.91*x+side*.37*y),p.y-r*(.91*y-side*.37*x),p.z);
+        g.push(cup);
+      }
+    }
   }
   return merge(g);
 }
@@ -41,7 +55,7 @@ const Squid = {
   init(root) {
     this.root = root; const m = this.mesh = new THREE.Mesh(squidGeo(), squidMat()); m.frustumCulled = false; m.scale.setScalar(SQ.size); m.userData.nocast = true; root.add(m); this.u = m.material.uS.value; this.pos = m.position.set(ABYSS.x, -290, ABYSS.z); this.roam();
     // the two long tentacles are strings of short pieces, laid out every frame
-    const M = this.tents = new THREE.InstancedMesh(merge([cyl(1, 1, 1, 9, '#c23a4a', mat(0, 0, 0, Math.PI / 2)), ball(1, '#c23a4a', mat(0, 0, .45, 0, 0, 0, .99, .99, .7), 10), ball(1, '#c23a4a', mat(0, 0, -.45, 0, 0, 0, .99, .99, .7), 10), ball(.42, lit('#5ff0ff', 2.6), mat(0, -.85, 0), 6)]), new THREE.MeshLambertMaterial({ vertexColors: true }), this.N * 2); M.frustumCulled = false; M.userData.nocast = true; root.add(M);
+    const M = this.tents = new THREE.InstancedMesh(merge([cyl(1, 1, 1, 9, '#ac4c3e', mat(0, 0, 0, Math.PI / 2)), ball(1, '#ac4c3e', mat(0, 0, .45, 0, 0, 0, .99, .99, .7), 10), ball(1, '#ac4c3e', mat(0, 0, -.45, 0, 0, 0, .99, .99, .7), 10), ball(.42, lit('#5ff0ff', 2.6), mat(0, -.85, 0), 6)]), new THREE.MeshLambertMaterial({ vertexColors: true }), this.N * 2); M.frustumCulled = false; M.userData.nocast = true; root.add(M);
     // what bites and shots can land on: the mantle, the middle and the head
     this.parts = [-14, -6, 2].map((z, i) => ({ squid: 1, z, r: [2.6, 3.8, 3][i] * SQ.size, pos: V(), vel: this.vel, get hp() { return Squid.hp; } })); this.place();
   },

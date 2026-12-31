@@ -420,10 +420,61 @@ function merGeo({id, tail, cop, hat, silver, species}) {
     g.push(cyl(.05, .06, 1.7, 7, '#59636d', mat(0, .33, 2.05, Math.PI / 2))); g.push(box(.1, .24, .5, '#5a3a24', mat(0, .25, 1.45))); g.push(cyl(0, .1, .3, 4, '#dfe9ee', mat(0, .33, 3.02, Math.PI / 2))); g.push(cyl(.11, .11, .16, 8, '#ffb52e', mat(0, .42, 1.8, 0, 0, Math.PI / 2))); }
   return merBody(id,g,reef);
 }
+// The copper sailback is a grazing marine reptile. Four hydrofoils
+// drive the stroke in pairs while its neck stays clear of the wake.
+function sailbackGeo() {
+  const jade=col('#145355'), sand=col('#d9c49c'), copper=col('#bb642e');
+  const hide=(z,a,x,y)=>{
+    const ripple=Math.sin(3*z+1.8*Math.sin(3*y)+x*.7);
+    return jade.clone().lerp(copper,.54*smooth(.65,.99,ripple))
+      .lerp(sand,.79*smooth(1.51,2.42,a)).multiplyScalar(.72+.52*noise(x*2,z*4));
+  };
+  const g=[solidLoft([[-12,.035,.062,.8],[-9,.46,.55,.21],[-6,1.33,.97],
+    [-3,2.62,1.68],[.7,2.81,1.96],[3,1.68,1.53,.41],[4.3,1,1.26,1.46],
+    [5.4,.78,1.3,3.38],[6.3,.64,1.14,5.24],[7.5,.59,.73,6.37],
+    [8.6,.84,.82,6.72],[9.5,.77,.61,6.63],[10.84,.48,.34,6.51],[11.1,.05,.06,6.52]],125,48,hide)];
+  const sail=[[-8,.5],[-6,1.48],[-4,2.64],[-1,4.31],[1,4.65],[2,3.87],[3.5,1.5]];
+  g.push(solidLoft(sail.map(([z,h])=>[z,.116,h*.5,h*.5]),52,14,
+    (z,a,x,y)=>copper.clone().lerp(sand,.49*smooth(.81,1,Math.cos(15*z-3*y))).lerp(jade,smooth(3.5,.8,y))));
+  for(const s of [-1,1]){
+    for(const rear of [true,false]){
+      const blade=solidLoft([[0,.73,.34],[1.84,1.12,.37],[3.7,.81,.25],[5.38,.32,.1],[6,.014,.02]],28,16,hide);
+      blade.rotateY(s*2.14).rotateZ(-s*.21);
+      blade.scale(rear?.81:1,1,1).translate(s*1.82,-.38,rear?-3.24:1.66);
+      g.push(blade);
+    }
+    g.push(ball(.19,copper,mat(s*.779,6.86,9.03),20),
+      ball(.121,BLACK,mat(s*.897,6.87,9.08),14),
+      ball(.029,sand,mat(s*1.001,6.913,9.109)),
+      ball(.082,BLACK,mat(s*.294,6.771,10.61)),
+      taper([[s*.71,6.36,9.32],[s*.62,6.32,10.04],[s*.462,6.41,10.84],[0,6.436,11.08]],.044,.018,BLACK));
+  }
+  return merge(g);
+}
+
+function sailbackMesh(){
+  const m=new THREE.MeshLambertMaterial({vertexColors:true});
+  m.clock={value:0};
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.sailTime=m.clock;
+    shader.vertexShader='uniform float sailTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      float paddle=max(0.,abs(position.x)-2.36);
+      float phase=sailTime*1.6+step(position.z,-3.)*1.2;
+      transformed.y+=paddle*.42*sin(phase);
+      transformed.z+=paddle*.25*cos(phase);
+      transformed.x+=smoothstep(5.,12.,-position.z)*1.22*sin(sailTime+position.z*.56);
+      transformed.y+=smoothstep(1.,6.,position.y)*.34*sin(sailTime*.75);`);
+  };
+  const mesh=new THREE.Mesh(sailbackGeo(),m);
+  mesh.geometry.boundingSphere.radius+=3;
+  mesh.name='Copper Sailback';
+  return mesh;
+}
+
 function octopusGeo() {
-  const skin = '#b54743', g = [
-    ball(.68, skin, mat(0, .52, -.16, -.51, 0, 0, .96, 1.22, 1), 18),
-    ball(.54, '#c95846', mat(0, .14, .32, 0, 0, 0, 1.1, .87, 1), 14)];
+  const skin=(x,y,z)=>col('#78352c').lerp(col('#da9561'),.61*noise(8*x+z,8*y)+.21*noise(x*36,y*36)).lerp(col('#ffce9d'),.38*smooth(.24,-.42,y));
+  const g=[ball(.63,skin,mat(0,.49,-.23,-.86,0,0,1,1.52,1),32),
+    ball(.54,skin,mat(0,.14,.32,0,0,0,1.1,.87,1),24)];
   for (let i = 0; i < 8; i++) {
     const a = TAU * i / 8, curl = i % 2 ? .44 : -.36;
     const path = Array.from({length: 9}, (_, j) => {
@@ -431,20 +482,22 @@ function octopusGeo() {
       return [r * Math.cos(a + t * curl), -.1 + .63 * r * Math.sin(a + t * curl) - .45 * Math.sin(t * 3),
         .32 - (2.05 + .22 * Math.cos(3 * a)) * t + .12 * Math.sin(8 * t)];
     });
-    g.push(taper(path, .19, .012, i % 2 ? skin : '#cc6149', 18));
+    g.push(taper(path, .19, .012, skin, 24, 9));
     for (let j = 1; j <= 6; j++) {
       const [x,y,z] = path[j], r = .18 - j * .021;
-      g.push(ball(r * .41, '#f3bc96', mat(x, y - r, z), 5));
+      for (const side of [-1,1]) g.push(paint(new THREE.TorusGeometry(.32*r,.13*r,4,7),'#edb583',mat(x+side*r*.4,y-.85*r,z,1.57)));
     }
   }
   for (const s of [-1,1]) {
     g.push(ball(.158, skin, mat(s * .415, .35, .62)),
       ball(.114, '#dfb15e', mat(s * .446, .356, .687)),
-      ball(.088, BLACK, mat(s * .47, .36, .766, 0, s * .4, 0, 1, .29, .32)));
+      ball(.088, BLACK, mat(s * .488, .36, .789, 0, s * .4, 0, 1, .31, .32)));
   }
-  g.push(cyl(.4, .4, .05, 16, '#222633', mat(0, 1.19, -.4, -.3)),
-    cyl(.27, .27, .55, 16, '#222633', mat(0, 1.45, -.48, -.3)),
-    cyl(.275, .275, .08, 16, '#974336', mat(0, 1.28, -.43, -.3)));
+  for(let i=0;i<48;i++){
+    const a=i*2.4, y=.12+.86*hash2(i,32), r=Math.sqrt(1-y*y);
+    const v=V(.63*r*Math.sin(a),.956*y,.63*r*Math.cos(a)).applyAxisAngle(V(1,0,0),-.86);
+    g.push(ball(.024+.035*hash2(i,3),skin,mat(v.x,.49+v.y,v.z-.23),6));
+  }
   return merge(g);
 }
 
