@@ -114,7 +114,7 @@ function initCits() {
   for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < CAP; i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
 }
 function sidewalk(x, z, out) { // nearest-ish spot on a pavement
-  if (Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, groundAt(x, z) + rnd(3, 14), z);
+  if (Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), -150) + rnd(3, 14), z);
   const s = pick([-1, 1]) * rnd(10, 13); if (rnd() < .5) x = Math.round(x / PITCH) * PITCH + s; else z = Math.round(z / PITCH) * PITCH + s; return out.set(x, rnd() < .75 ? rnd(1.8, 6) : rnd(8, 40), z);
 }
 function spawnCit(c, x, z) { sidewalk(x, z, c.pos); collide(c.pos, 1.2); c.on = true; c.scare = 0; c.vel.set(0, 0, 0); newGoal(c); }
@@ -269,8 +269,10 @@ function initAmbient() {
   for (let i = 0; i < n; i++) { amb.f.push({ s: S[i % 14], o: V(sr(-7, 7), sr(-3.5, 3.5), sr(-7, 7)), p: V(0, -99, 0), k: srand() * 6 }); amb.m.setColorAt(i, col(S[i % 14].col)); } G.scene.add(amb.m);
   amb.j = new THREE.InstancedMesh(jellyGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .62, emissive: '#6a3a7a' }), 46); amb.j.frustumCulled = false; amb.jl = [...Array(46)].map((_, i) => { const x = sr(-780, 780), z = sr(-780, 780); amb.j.setColorAt(i, col(spick(['#ff9ed2', '#9ed8ff', '#d2a0ff', '#a8ffe0']))); return [x, Math.max(groundAt(x, z), 0) + sr(35, 90), z, sr(1.5, 4.5), srand() * 6]; }); G.scene.add(amb.j);
   const wm = bodyMat(1); wm.uB.value.y = 0; amb.w = new THREE.Mesh(whaleGeo(), wm); amb.w.scale.setScalar(1.7); amb.w.frustumCulled = false; G.scene.add(amb.w);
+  Deep.init();
 }
 function updateAmbient(dt) {
+  Deep.update(dt);
   for (const s of amb.s) { s.a += s.w * dt; const x = s.x + Math.sin(s.a) * s.r, z = s.z + Math.cos(s.a) * s.r; s.v = Math.atan2(Math.cos(s.a) * s.w, -Math.sin(s.a) * s.w); s.c.set(x, s.y + Math.sin(s.a * 2.3) * 7, z); }
   amb.f.forEach((f, i) => { _a.copy(f.s.c).add(f.o); _a.y += Math.sin(G.t + f.k); const d = f.p.distanceTo(P.pos); if (d < 13) _a.add(_b.copy(f.p).sub(P.pos).normalize().multiplyScalar(26 - d)); f.p.lerp(_a, 1 - Math.exp(-(d < 14 ? 5 : 2) * dt)); amb.m.setMatrixAt(i, _m4.compose(f.p, _qq.setFromEuler(_eu.set(0, f.s.v + Math.sin(G.t * 1.5 + f.k) * .25, 0)), _one)); }); amb.m.instanceMatrix.needsUpdate = true;
   amb.jl.forEach((j, i) => { const b = Math.sin(G.t * 1.4 + j[4]); amb.j.setMatrixAt(i, _m4.compose(_a.set(j[0] + Math.sin(G.t * .06 + j[4]) * 20, j[1] + b * 1.4 + Math.sin(G.t * .05 + j[4]) * 12, j[2]), _qq.identity(), _b.set(j[3] * (1 + b * .1), j[3] * (1 - b * .12), j[3] * (1 + b * .1)))); }); amb.j.instanceMatrix.needsUpdate = true;
@@ -305,7 +307,7 @@ function doBite() {
   // lunge toward the best thing in front of the teeth
   let best = null, bs = 1e9; const f = P.fwd, test = (o, p, r, kind) => { const d = _a.copy(p).sub(P.pos), l = d.length(); if (l > 11 + r) return; const k = d.dot(f) / l; if (k < .45 && l > 4 + r) return; if (k < -.1) return; const s = l - r + (1 - k) * 8; if (s < bs) { bs = s; best = { o, p, r, kind, l }; } };
   for (const c of cits) if (c.on) test(c, c.pos, 1, 'cit'); for (const c of cops) test(c, c.pos, c.d.r, 'cop'); for (const t of items) if (t.kind === 'clam' && !t.open) test(t, t.p, 2, 'clam'); for (const v of cars) if (!v.sink && v.ai !== 'pool') test(v, v.pos, v.d.r, 'car'); for (const n of War.targets()) test(n, n.pos, n.r, 'navy');
-  for (const m of Gangs.targets()) if (!m.ally) test(m, m.pos, m.r, 'gang');
+  for (const m of Gangs.targets()) if (!m.ally) test(m, m.pos, m.r, 'gang'); for (const a of Deep.targets()) test(a, a.pos, a.r, 'deep');
   if (best) { _a.copy(best.p).sub(P.pos).normalize(); P.vel.addScaledVector(_a, 20); P.lock = { ...best, t: .28 }; } else P.vel.addScaledVector(f, 13);
 }
 function resolveBite(b) {
@@ -313,6 +315,7 @@ function resolveBite(b) {
   if (b.kind === 'cit') { chompCit(b.o); scareAt(at, 34, 6); ui.pop('CHOMP', at); crime(.95, 'Eating a resident'); }
   else if (b.kind === 'cop') { ui.pop('CRUNCH', at); hurtCop(b.o, 40); scareAt(at, 30); }
   else if (b.kind === 'navy') War.bite(b.o, at);
+  else if (b.kind === 'deep') { ui.pop('CRUNCH', at); Deep.hurt(b.o, 40, at); }
   else if (b.kind === 'gang') { ui.pop('CRUNCH', at); Gangs.hurt(b.o, 40, at); }
   else if (b.kind === 'clam') { b.o.open = 1; b.o.cd = 180; b.o.pearl.visible = false; P.cash += 150; ui.pop('PEARL S$150', at); FX.flash(at, 5, [1, .8, .95], .5); FX.bubbles(at, 30, 6, .4); Sound.star(); ui.stats(); }
   else { const v = b.o; ui.pop('CLANG', at); v.vel.addScaledVector(P.fwd, 9); if (v.ai === 'traffic') v.panic = 6; damageCar(v, 26, true); FX.bubbles(at, 16, 5, .35); Sound.hit(); if (!v.sink) crime(.3, 'Chewing on traffic'); }

@@ -13,6 +13,7 @@ Open `index.html` in a browser.
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
+- `js/deep.js` Rock Bottom, the 600 m shaft at the end of Midnight Trench: digging it, its scenery and its glowing animals
 - `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
@@ -27,7 +28,7 @@ Open `index.html` in a browser.
 Every change goes through a pull request. Merging to `main` updates the live game.
 
 ## Status
-The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass and **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned.
+The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.
