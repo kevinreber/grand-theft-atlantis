@@ -14,6 +14,7 @@ Open `index.html` in a browser.
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
 - `js/deep.js` Rock Bottom, the 600 m shaft at the end of Midnight Trench: digging it, its scenery and its glowing animals
+- `js/squid.js` Big Squidney, the giant squid that hunts in Rock Bottom
 - `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
@@ -27,7 +28,7 @@ Open `index.html` in a browser.
 Every change goes through a pull request. Merging to `main` updates the live game.
 
 ## Status
-The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Thirteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you. Follow **F** for the School of Bass and **J** for Davy Jones. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned.
+The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Thirteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you, and mind the giant squid. Follow **F** for the School of Bass and **J** for Davy Jones. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.

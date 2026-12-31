@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=which('chromium'), args=['--enable-unsafe-swiftshader'])
-    for scenario in ['side-jobs', 'act-two', 'deep']:
+    for scenario in ['side-jobs', 'act-two', 'deep', 'squid']:
         page = browser.new_page()
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))

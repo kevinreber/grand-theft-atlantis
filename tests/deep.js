@@ -1,6 +1,6 @@
 // Playwright evaluates this in a fresh test-mode game.
 ()=>{
- const check=(ok,label)=>{if(!ok)throw Error(label)},A=ABYSS,still=()=>{phoneQ.length=0;P.hp=100;clearWanted();for(const k in keys)keys[k]=false};
+ const check=(ok,label)=>{if(!ok)throw Error(label)},A=ABYSS,_=(Squid.update=()=>{}),still=()=>{phoneQ.length=0;P.hp=100;clearWanted();for(const k in keys)keys[k]=false};
  const go=(n,f)=>{for(let i=0;i<n;i++){f&&f(i);step(.04)}};
  // the lowest point is about 600 m down, and the floor is wide open
  check(SURF-Math.min(...HM)>=580,'depth'); check(groundAt(A.x,A.z)<-395,'floor');
@@ -13,7 +13,7 @@
  check(up<25,'climbed '+up); check(cam<16,'camera '+cam);
  // an anglerfish lunges, bites, and can be bitten back
  still(); const a=Deep.anglers[0]; for(const b of Deep.anglers)if(b!==a)b.pos.set(A.x,-250,A.z); P.pos.set(A.x,-370,A.z);P.vel.set(0,0,0);a.pos.set(A.x+9,-370,A.z);a.cd=0;P.hp=100; let low=100; go(60,()=>{P.vel.set(0,0,0);low=Math.min(low,P.hp)}); check(low<100,'angler bite');
- const cash=P.cash; for(let i=0;i<5&&a.hp>0;i++){a.pos.copy(P.pos).addScaledVector(P.fwd,5);P.biteCd=0;doBite();go(8)} check(a.hp<=0,'bite back'); go(20); check([...Arms.targets()].filter(t=>t[2]==='deep').length===6,'gun targets');
+ const cash=P.cash; for(let i=0;i<5&&a.hp>0;i++){a.pos.copy(P.pos).addScaledVector(P.fwd,5);P.biteCd=0;doBite();go(8)} check(a.hp<=0,'bite back'); go(20); check([...Arms.targets()].filter(t=>t[2]==='deep').length===6+Squid.targets().length,'gun targets');
  // the dark hides a shark from the cops
  still(); P.pos.set(A.x,-380,A.z);P.vel.set(0,0,0);go(2);check(W.cover==='dark'&&W.sight<=16,'hidden');
  // back up top nothing changed
