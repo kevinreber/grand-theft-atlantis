@@ -120,38 +120,184 @@ function taper(points, start, end, color, steps = 12, sides = 7) {
   return paint(tube, color);
 }
 
+// A swept, cambered tail blade. Rays radiate from the peduncle to the edge.
+function fluke(side, tint) {
+  const points = [], colors = [], indices = [];
+  const n = 22, rows = 6;
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) {
+    const u = i / n, v = j / rows;
+    const x = .98 * u;
+    const y = -.1 + .18 * u * u - .09 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u);
+    const leading = -2.16 - .98 * u ** 1.7;
+    const chord = .42 * (1 - u) + .38 * Math.sin(Math.PI * u) + .018;
+    const z = leading - chord * v;
+    points.push(side * x, y, z);
+    const shade = tint.clone().multiplyScalar(.58 + .32 * v + (i % 2 ? .08 : 0)).lerp(WHITE, .32 * v ** 4);
+    colors.push(shade.r,shade.g,shade.b);
+    if (j && i) {
+      const a = j * (n + 1) + i, b = a - n - 1;
+      indices.push(b-1,b,a, b-1,a,a-1);
+    }
+  }
+  const surface = new THREE.BufferGeometry();
+  surface.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  surface.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  surface.setIndex(indices); surface.computeVertexNormals();
+  const upper = surface.toNonIndexed();
+  surface.setIndex(indices.reverse()); surface.computeVertexNormals();
+  return merge([upper,surface.toNonIndexed()]);
+}
+
+// Fit a shell to a lofted body: hair, beards and bodices follow the skin under
+// them and end on a smooth curve instead of a ring of triangles.
+// from(a) and to(a) give the two edges at angle a, thick(t, a) the gap to the skin.
+function fitted(keys, seg, rows, from, to, thick, colour, a0 = 0, a1 = TAU) {
+  const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  const table = [], last = keys.length - 1;
+  for (let i = 0; i <= last * 12; i++) {
+    const k = Math.min(i / 12 | 0, last - 1), key = j => keys[clamp(j, 0, last)];
+    table.push([0, 1, 2, 3].map(q => cr(key(k - 1)[q], key(k)[q], key(k + 1)[q], key(k + 2)[q], i / 12 - k)));
+  }
+  const at = z => {
+    let i = 1; while (i < table.length - 1 && table[i][0] < z) i++;
+    const p = table[i - 1], q = table[i], t = clamp((z - p[0]) / (q[0] - p[0]), 0, 1); return p.map((v, k) => lerp(v, q[k], t));
+  };
+  const pos = [], cols = [], idx = [];
+  for (let i = 0; i <= rows; i++) for (let j = 0; j <= seg; j++) {
+    const t = i / rows, a = lerp(a0, a1, j / seg), z = lerp(from(a), to(a), t), [, w, h, y] = at(z), k = thick(t, a);
+    pos.push(Math.sin(a) * Math.max(w + k, .001), Math.cos(a) * Math.max(h + k, .001) + y, z);
+    const c = colour(z, a > Math.PI ? TAU - a : a, t, a); cols.push(c.r, c.g, c.b);
+    if (i && j) { const q = i * (seg + 1) + j, p = q - seg - 1; idx.push(p - 1, q, p, p - 1, q - 1, q); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (a1 - a0 > 6.28) { // one normal on both sides of the seam
+    const n = g.attributes.normal; for (let i = 0; i <= rows; i++) { const p = i * (seg + 1), v = V().fromBufferAttribute(n, p).add(V().fromBufferAttribute(n, p + seg)).normalize(); n.setXYZ(p, v.x, v.y, v.z); n.setXYZ(p + seg, v.x, v.y, v.z); }
+  }
+  return g.toNonIndexed();
+}
+
+// Sections of the skull from chin to crown. Angle 0 is the back of the head.
+const SKULL = [[-.232,.04,.055,-.092],[-.18,.108,.125,-.053],[-.08,.151,.166,-.026],[.015,.174,.199,0],[.12,.17,.186,.012],[.195,.115,.123,.014],[.22,.03,.04,0]];
+const onHead = g => { g.rotateX(-Math.PI / 2); g.translate(0, .966, 1.27); return g; };
+
+// One flat lock of hair. Its width swells, then runs out to a fine tip.
+// turn rolls it about its length, so locks at the side of the head lie flat against it.
+function hairLock(points, width, color, turn, steps = 9) {
+  const curve = new THREE.CatmullRomCurve3(points.map(q => V(...q))), pos = [], idx = [], side = V(), up = V();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, c = curve.getPointAt(t), d = curve.getTangentAt(t), w = width * Math.min(1, .55 + t * 2) * (1 - t ** 3) + .001;
+    side.set(Math.cos(turn), -Math.sin(turn), 0); side.addScaledVector(d, -side.dot(d)).normalize(); up.crossVectors(d, side);
+    for (const [u, v] of [[-1, 0], [0, .2], [1, 0], [0, -.2]]) { const p = c.clone().addScaledVector(side, u * w).addScaledVector(up, v * w); pos.push(p.x, p.y, p.z); }
+    if (i) for (let j = 0; j < 4; j++) { const q = i * 4 + j, r = i * 4 + (j + 1) % 4; idx.push(q - 4, q, r, q - 4, r, r - 4); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return paint(g, color);
+}
+
+function merHead(g, sk, hr, long, beard) {
+  // Elliptical horizontal sections from chin through cheekbones to the crown.
+  g.push(onHead(solidLoft(SKULL, 20, 20, z => sk.clone().multiplyScalar(.84 + .16 * smooth(-.18, .015, z)))));
+  const brow = hr.clone().multiplyScalar(.29), lips = sk.clone().lerp(col('#8e4042'),.62);
+  for (const s of [-1,1]) {
+    const x = s * .071;
+    g.push(ball(.04, '#ece5d4', mat(x,.968,1.449,0,s*.42,0,1,.41,.36),10),
+      ball(.015, '#385052', mat(x,.968,1.462,0,s*.42,0,1,1,.45),8),
+      ball(.008,BLACK,mat(x,.968,1.468),6),
+      ball(.0038,WHITE,mat(x-.004,.973,1.476),5),
+      taper([[s*.032,.966,1.465],[s*.071,.985,1.457],[s*.115,.977,1.422]],.005,.003,brow,6,4),
+      taper([[s*.033,1.01,1.464],[s*.082,1.025,1.449],[s*.126,1.012,1.42]],.009,.003,brow,6,4),
+      ball(.037,sk,mat(s*.165,.936,1.244,0,0,0,.56,1.42,.78),8));
+    if (long) g.push(paint(new THREE.TorusGeometry(.032,.006,4,12),'#dcb566',mat(s*.184,.868,1.25,0,s*1.3)));
+  }
+  g.push(taper([[0,.995,1.458],[0,.936,1.477],[0,.906,1.496]],.014,.022,sk,6),
+    ball(.022,sk,mat(0,.904,1.49,0,0,0,1.13,.76,1)),
+    taper([[-.05,.854,1.452],[0,.849,1.462],[.05,.854,1.452]],.008,.006,lips,7),
+    ball(.021,lips,mat(0,.84,1.455,0,0,0,1.72,.44,.4),8));
+  // Combed hair on the scalp: forehead, over the ears, down to the nape.
+  const strand = (a, k = 1) => hr.clone().multiplyScalar(k * (.78 + .13 * Math.sin(a * 17) + .09 * Math.sin(a * 41)));
+  g.push(onHead(fitted(SKULL, 48, 9, a => { const f = Math.abs(a - Math.PI); return lerp(lerp(.128, .02, smooth(.55, 1.25, f)), -.15, smooth(1.5, 2.3, f)); }, () => .238,
+    (t, a) => t === 1 ? -1 : lerp(-.006, .022 + .003 * Math.sin(a * 17), Math.min(1, t * 5)) + .03 * smooth(.6, .9, t), (z, _, t, a) => strand(a, .9 + .2 * t))));
+  if (long) { // three layers, longest underneath. They share one wave in the shader.
+    for (const [row, n, root, fall, end, wide] of [[0, 13, -.06, -.15, -.62, .05], [1, 14, .05, -.07, -.42, .034], [2, 12, .15, .015, -.12, .032]]) for (let i = 0; i < n; i++) {
+      const u = Math.sin((i / (n - 1) - .5) * Math.PI), j = Math.sin(i * 12.9 + row * 7.3), w = lerp(.15, .1, row / 2);
+      const x = u * w, y = .966 + root - Math.abs(u) * .05 + (i % 3 - 1) * .036 * Math.abs(u), back = 1.27 - .16 * Math.sqrt(1 - u * u * .8);
+      const tip = end + .16 * j, low = .966 + fall - Math.abs(u) * .06 + (i % 3 - 1) * .05;
+      const p = hairLock([[x * .9, y, back + .05], [x * 1.12, y + .012, back - .07], [x * 1.25 + j * .01, low + .05, lerp(back, tip, .4)], [x * 1.15 - j * .025, low + .03 * j, lerp(back, tip, .72)], [x * .8 + j * .05, low - .035 + .035 * Math.sin(i * 2), tip]],
+        wide * (.8 + .2 * Math.cos(i * 3)) * (1 - .3 * Math.abs(u)), hr.clone().multiplyScalar(.66 + .12 * row + .17 * j), u * 1.25);
+      p.hair = true; g.push(p);
+    }
+  }
+  if (beard) {
+    // A full beard along the jaw, cut under the lip and joined to the hair.
+    g.push(onHead(fitted(SKULL, 26, 7, a => -.232 - .05 * (1 - smooth(0, .8, Math.abs(a - Math.PI))), a => lerp(lerp(-.148, -.095, smooth(.18, .5, Math.abs(a - Math.PI))), .045, smooth(.7, 1.36, Math.abs(a - Math.PI))),
+      (t, a) => lerp(-.004, .012 + .022 * (1 - smooth(.2, 1.1, Math.abs(a - Math.PI))), Math.min(1, (1 - t) * 4)) + .003 * Math.sin(a * 21), (z, _, t, a) => strand(a, .86), Math.PI - 1.42, Math.PI + 1.42)));
+    for (const s of [-1, 1]) g.push(taper([[s*.004,.876,1.476],[s*.04,.874,1.464],[s*.082,.846,1.428]],.014,.004,strand(1),6,5));
+  }
+}
+
+function merHat(g, hat, cop) {
+  // Everything sits on the same oval: a little wider than the hair at the temples.
+  const on = (y, rx = 0) => mat(0, y, 1.268, rx, 0, 0, 1, 1, 1.12), felt = '#26282f', gold = '#e0ac45';
+  if (hat === 'bowler') g.push(paint(new THREE.SphereGeometry(1, 20, 8, 0, TAU, 0, Math.PI / 2), felt, mat(0, 1.098, 1.268, -.07, 0, 0, .203, .182, .226)),
+    cyl(.206, .206, .036, 20, '#7a3d31', on(1.113, -.07)), cyl(.292, .285, .014, 24, felt, on(1.095, -.07)), paint(new THREE.TorusGeometry(.29, .011, 5, 24), felt, on(1.1, -.07).multiply(mat(0, 0, 0, Math.PI / 2))));
+  if (hat === 'crown') {
+    g.push(paint(new THREE.CylinderGeometry(.204, .192, .045, 24, 1, true), gold, on(1.112, -.1)), paint(new THREE.TorusGeometry(.193, .009, 5, 24), '#f4cf71', on(1.09, -.1).multiply(mat(0, 0, 0, Math.PI / 2))), paint(new THREE.TorusGeometry(.204, .007, 5, 24), '#f4cf71', on(1.134, -.1).multiply(mat(0, 0, 0, Math.PI / 2))));
+    for (let i = 0; i < 9; i++) { const a = i * TAU / 9, tall = i ? .062 : .092, at = on(1.134, -.1).multiply(mat(Math.sin(a) * .204, tall / 2, Math.cos(a) * .204, 0, a)); g.push(cyl(.004, .026, tall, 4, gold, at), ball(.0105, i % 3 ? '#fff4dc' : '#e2486f', at.clone().multiply(mat(0, tall / 2, 0)), 6)); }
+  }
+  if (cop) { const navy = '#17233f', dark = '#0b1020';
+    g.push(cyl(.205, .2, .055, 20, dark, on(1.112, -.08)), cyl(.268, .206, .075, 20, navy, on(1.176, -.08)), cyl(.21, .268, .022, 20, navy, on(1.224, -.08)),
+      paint(new THREE.CylinderGeometry(.212, .222, .012, 16, 1, false, -1.15, 2.3), dark, mat(0, 1.108, 1.31, .14, 0, 0, .93, 1, 1.15)), cyl(.036, .036, .016, 6, '#ffd23d', mat(0, 1.178, 1.523, 1.3))); }
+}
+
 function merGeo({ skin, hair, tail, top, long, cop, hat, beard }) {
   const sk = col(skin), tl = col(tail), t2 = tl.clone().lerp(WHITE, .35), tp = col(top), hr = col(hair), g = [];
-  g.push(solidLoft([[-2.3, .05, .06, -.1], [-1.6, .12, .13, -.08], [-.8, .24, .24, -.04], [0, .33, .29, 0], [.35, .27, .23, .06]], 40, 24, (z, a) => tl.clone().multiplyScalar(.66 + .18 * Math.cos(26 * z + Math.cos(a * 12))).lerp(t2, .58 * smooth(.65, 2.7, a))));
-  for (const s of [-1, 1]) { g.push(fin([0, .1, s * .15, .12, s * .75, -.5, s * .85, -.95, s * .4, -.62, 0, -.3], .05, 'xz', t2, mat(0, -.1, -2.25))); g.push(fin([0, 0, s * .3, -.1, s * .35, -.4, 0, -.2], .04, 'xz', t2, mat(s * .28, 0, -.2))); }
-  g.push(solidLoft([[.25, .27, .22, .05], [.6, .23, .19, .22], [.95, .34, .22, .45], [1.12, .3, .17, .58], [1.2, .1, .09, .66]], 18, 14, z => cop || !long ? (z > .4 ? tp : sk) : (z > .72 && z < 1.02 ? tp : sk)));
-  g.push(cyl(.09, .1, .22, 8, sk, mat(0, .72, 1.18, .5))); g.push(ball(.25, sk, mat(0, .96, 1.27, 0, 0, 0, 1, 1.12, 1), 12));
-  for (const s of [-1, 1]) {
-    g.push(ball(.033, BLACK, mat(s * .096, .985, 1.5, 0, 0, 0, .84, 1, .55), 8));
-    g.push(ball(.046, sk, mat(s * .232, .94, 1.26), 7));
-    g.push(taper([[s * .053, 1.045, 1.497], [s * .1, 1.054, 1.483], [s * .14, 1.04, 1.47]], .011, .005, hr, 4));
-    const elbow = [s * .46, .32, cop ? 1.37 : 1.18];
-    const hand = cop ? [s * .12, .31, 1.81] : [s * .52, .08, 1.62];
-    g.push(taper([[s * .25, .55, 1.05], [s * .36, .5, 1.09], elbow], .108, .069, cop ? tp : sk, 7),
-      ball(.07, sk, mat(...elbow), 8), taper([elbow, hand], .069, .042, sk, 6),
-      ball(.063, sk, mat(...hand, .45, 0, 0, .86, .68, 1.55), 9));
+  const scales = (c, z, a) => c.multiplyScalar(.66 + .18 * Math.cos(26 * z + Math.cos(a * 12)));
+  g.push(solidLoft([[-2.3, .05, .06, -.1], [-1.6, .12, .13, -.08], [-.8, .24, .24, -.04], [0, .33, .29, 0], cop ? [.35, .27, .23, .06] : [.3, .2, .16, .05]], 40, 24, (z, a) => scales(tl.clone(), z, a).lerp(t2, .58 * smooth(.65, 2.7, a))));
+  for (const s of [-1,1]) g.push(fluke(s, tl),
+    fin([0,0,s*.26,-.12,s*.33,-.47,0,-.2],.014,'xz',t2,mat(s*.23,0,-.28,0,0,-s*.42)));
+  const shoulder = long ? .28 : .317;
+  const torso = [[.25,.27,.22,.05],[.47,.235,.178,.144],[.67,.222,.174,.263],[.93,shoulder,.206,.456],[1.074,shoulder,.155,.565],[1.2,.097,.09,.66]];
+  g.push(solidLoft(torso, 26, 18, (z, a) => cop ? tp.clone().multiplyScalar(.54+.32*Math.sin(a)+.1*Math.cos(14*a)) : sk));
+  if (!cop) {
+    // The tail's scales climb into a bodice, turning from tail to costume colour.
+    // It is cut low behind the shoulders. On mermen it stops at the ribs.
+    const edge = a => { const f = Math.abs(a - Math.PI); return long ? lerp(1.05 - .035 * Math.exp(-((f / .22) ** 2)), .68, smooth(.75, 2.5, f)) : lerp(.6, .48, smooth(.4, 2.6, f)); };
+    g.push(fitted([[-.06,.334,.292,-.002],[.12,.314,.268,.016], ...torso], 32, 20, () => -.05, edge, t => .016 * Math.sin(Math.PI * Math.min(1, .12 + t * .6)) - (t === 1 ? .012 : 0),
+      (z, a, t) => { const c = scales(tl.clone(), z, a).lerp(t2, .58 * smooth(.65, 2.7, a) * (1 - smooth(.1, .5, z))); return c.lerp(scales(tp.clone(), z, a).multiplyScalar(1.12), smooth(.25, long ? .72 : .6, z) * (long ? 1 : .55)).lerp(long ? WHITE : t2, t > .94 ? .35 : 0); }));
   }
-  g.push(ball(.033, sk, mat(0, .932, 1.51), 8),
-    taper([[-.06,.88,1.498],[0,.868,1.506],[.06,.88,1.498]], .011, .009, '#984942', 5));
-  g.push(paint(new THREE.SphereGeometry(.285, 18, 10, 0, TAU, 0, 1.75), hr, mat(0, .99, 1.23, -.55)));
-  if (long) for (let i = -2; i <= 2; i++) {
-    const x = i * .081, y = 1.1 - Math.abs(x) * .7;
-    g.push(taper([[x, y, 1.22], [x, y, .9], [x + .08, y - .14, .46],
-      [x - .04, y - .09, .12], [x + .13, y - .22, -.53 + Math.abs(x) * 2]],
-      .117, .005, hr.clone().multiplyScalar(.84 + .08 * i)));
+  g.push(taper([[0,.576,1.104],[0,.71,1.174],[0,.86,1.255]],.104,.081,sk,6,10));
+  merHead(g,sk,hr,long,beard);
+  const trim = tp.clone().lerp(col('#ffd58a'),.58);
+  for (const s of [-1,1]) {
+    const elbow = [s*.417,.321,cop?1.37:1.18], wrist = cop?[s*.138,.315,1.75]:[s*.49,.107,1.566];
+    g.push(ball(cop ? .112 : .102,cop?tp:sk,mat(s*shoulder*.87,.535,1.044),12),
+      taper([[s*shoulder*.87,.535,1.044],[s*.353,.47,1.1],elbow],.092,.059,cop?tp:sk,8),
+      ball(.06,sk,mat(...elbow),8),ball(.038,sk,mat(...wrist),6),taper([elbow,wrist],.063,.036,sk,7));
+    if (cop) g.push(taper([[s*shoulder*.87,.535,1.044],[s*.353,.47,1.1],[s*.377,.423,1.19]],.106,.087,tp,7),
+      taper([[s*.371,.437,1.163],[s*.383,.411,1.208]],.092,.087,trim,2));
+    const hand = mat(...wrist, cop?0:.43, cop?-s*.89:0, s*.27);
+    g.push(ball(.049,sk,hand.clone().multiply(mat(0,0,.056,0,0,0,1,.56,1.48)),8));
+    for (let i = 0; i < 4; i++) {
+      const x = s*(i-1.5)*.021;
+      g.push(taper([[x,0,.096],[x*1.1,-.009,.14],[x*1.19,-.023,.179-Math.abs(i-1)*.014]],.012,.006,sk,4,4).applyMatrix4(hand));
+    }
+    g.push(taper([[-s*.036,0,.035],[-s*.067,-.008,.09],[-s*.058,-.018,.116]],.017,.009,sk,4,5).applyMatrix4(hand));
   }
-  if (beard) g.push(ball(.19, hr, mat(0, .8, 1.4, .3, 0, 0, .95, 1.1, .7), 8));
-  if (hat === 'bowler') { g.push(cyl(.4, .4, .04, 14, '#26282f', mat(0, 1.16, 1.24, -.1))); g.push(ball(.27, '#26282f', mat(0, 1.2, 1.23), 10)); }
-  if (hat === 'crown') { g.push(cyl(.24, .2, .14, 10, '#ffd23d', mat(0, 1.26, 1.2, -.2))); }
-  if (hat === 'bag') g.push(box(.12, .32, .42, '#8a5a2e', mat(.56, -.12, 1.62)));
-  if (cop) { g.push(cyl(.33, .27, .14, 12, '#17233f', mat(0, 1.23, 1.22, -.1))); g.push(cyl(.27, .27, .07, 12, '#0b1020', mat(0, 1.14, 1.23, -.1))); g.push(box(.36, .03, .2, '#0b1020', mat(0, 1.12, 1.52, .2))); g.push(cyl(.07, .07, .03, 6, '#ffd23d', mat(0, 1.25, 1.53, 1.5))); g.push(cyl(.06, .06, .03, 6, '#ffd23d', mat(.14, .66, 1.16, 1)));
+  merHat(g, hat, cop);
+  if (hat === 'bag') g.push(box(.12,.32,.42,'#754124',mat(.5,-.13,1.66)),
+    box(.13,.055,.425,'#ac7146',mat(.5,.01,1.66)),
+    taper([[.5,0,1.55],[.5,.088,1.63],[.5,0,1.77]],.016,.016,'#613721',7));
+  if (cop) { g.push(cyl(.06, .06, .03, 6, '#ffd23d', mat(.14, .66, 1.16, 1)));
     g.push(cyl(.05, .06, 1.7, 7, '#59636d', mat(0, .33, 2.05, Math.PI / 2))); g.push(box(.1, .24, .5, '#5a3a24', mat(0, .25, 1.45))); g.push(cyl(0, .1, .3, 4, '#dfe9ee', mat(0, .33, 3.02, Math.PI / 2))); g.push(cyl(.11, .11, .16, 8, '#ffb52e', mat(0, .42, 1.8, 0, 0, Math.PI / 2))); }
-  return merge(g).scale(1.25, 1.25, 1.25);
+  const mesh = merge(g).scale(1.25, 1.25, 1.25);
+  if (long) { // how freely each point drifts: 0 at the scalp, 1 at the tips
+    const sway = new Float32Array(mesh.attributes.position.count); let o = 0;
+    for (const p of g) { const q = p.attributes.position; if (p.hair) for (let i = 0; i < q.count; i++) sway[o + i] = smooth(1.12, -.5, q.getZ(i)); o += q.count; }
+    mesh.setAttribute('sway', new THREE.BufferAttribute(sway, 1));
+  }
+  return mesh;
 }
 function octopusGeo() {
   const skin = '#b54743', g = [

@@ -110,7 +110,7 @@ function updateCar(v, dt) {
 const cits = []; const CAP = 13; let citMesh = [];
 const LINES = { scared: ['SHARK!', 'My tail!', 'Not again!', 'Swim for it!', 'Call the A.P.D.!', 'I taste terrible!', 'Aaaagh!', 'He has a SHIRT!'], jack: ['Hey! My ride!', 'I just had it waxed!', 'That was a lease!', 'Somebody stop that fish!'], idle: ['Nice shirt.', 'Lovely current today.', 'Rent in Pearl Heights is criminal.', 'Did you see the game?', 'Is that Vinnie Mako?', 'Water you looking at?'] };
 function initCits() {
-  citMesh = CITIZENS.map(c => { const g = c.make(), m = bodyMat(c.mode); m.uB.value.y = c.mode === 2 ? .12 : .16; const M = new THREE.InstancedMesh(g, m, CAP); M.frustumCulled = false; for (let i = 0; i < CAP; i++) M.setMatrixAt(i, _hide); G.scene.add(M); return M; });
+  citMesh = CITIZENS.map(c => { const g = c.make(), m = bodyMat(c.mode, { hair: !!g.attributes.sway }); m.uB.value.y = c.mode === 2 ? .12 : .16; const M = new THREE.InstancedMesh(g, m, CAP); M.frustumCulled = false; for (let i = 0; i < CAP; i++) M.setMatrixAt(i, _hide); G.scene.add(M); return M; });
   for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < CAP; i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
 }
 function sidewalk(x, z, out) { // nearest-ish spot on a pavement
