@@ -43,7 +43,7 @@ function press(k) {
   if (k === 'Tab' && G.mode !== 'map') { Arms.openWheel(); return; } if (k === 'KeyE' && G.mode === 'shop') { setMode('play'); return; }
   if (k === 'KeyM' || k === 'Tab') { if (G.mode === 'play') setMode('map'); else if (G.mode === 'map') setMode('play'); return; }
   if (G.mode === 'title' && (k === 'Enter' || k === 'Space')) return begin(); if (G.mode !== 'play') return;
-  if (k === 'KeyE') useKey(); if (k === 'KeyQ') dropInk(); if (k === 'KeyF') doBite(); if (k.startsWith('Digit')) Arms.slot(+k[5]); if (k === 'arm') Arms.cycle(1); if (k === 'KeyR') Radio.cycle(); if (k === 'KeyH') Sound.honk(P.pos, 1);
+  if (k === 'KeyE') useKey(); if (k === 'KeyQ') dropInk(); if (k === 'KeyF') doBite(); if (k.startsWith('Digit')) Arms.slot(+k[5]); if (k === 'arm') Arms.cycle(1); if (k === 'KeyR') Radio.cycle(); if (k === 'KeyG') Gangs.call(); if (k === 'KeyH') Sound.honk(P.pos, 1);
 }
 const stick = { x: 0, y: 0, v: 0, boost: false };
 function readInput(dt) {
@@ -57,7 +57,7 @@ function bindInput() {
   document.addEventListener('pointerlockchange', () => { const was = lock; lock = document.pointerLockElement === cv; if (was && !lock && G.mode === 'play') setMode('pause'); else if (lock && G.mode !== 'play' && G.mode !== 'down') document.exitPointerLock(); /* the grant can arrive after a quick pause */ });
   if (!TOUCH) { cv.addEventListener('mousedown', e => { if (G.mode !== 'play') return; if (!lock) grab(); if (e.button === 0) Arms.trigger(true); if (e.button === 2) dropInk(); }); addEventListener('mouseup', e => { if (e.button === 0) Arms.trigger(false); }); addEventListener('wheel', e => { if (G.mode !== 'play' || !e.deltaY || G.t < (Arms.rollT || 0)) return; const d = Math.sign(e.deltaY); if (Arms.wheel !== null) Arms.spin(d); else { Arms.rollT = G.t + .12; Arms.cycle(d); } }, { passive: true }); addEventListener('mousemove', e => { if (G.mode !== 'play') return; const x = clamp(e.movementX, -150, 150), y = clamp(e.movementY, -150, 150); if (Arms.wheel !== null) Arms.steer(x, y); else look(x, y); }); addEventListener('contextmenu', e => e.preventDefault()); }
   $('go').onclick = begin; $('resume').onclick = () => setMode('play'); $('closemap').onclick = $('closeshop').onclick = () => setMode('play'); $('openmap').onclick = () => setMode('map');
-  $('gfx').value = GFX.choice; $('gfx').onchange = e => { save.gfx = e.target.value; GFX.set(save.gfx); store(); }; $('vol').oninput = e => { Sound.vol = +e.target.value; }; $('reset').onclick = () => { save.conch = []; save.found = []; War.reset(); Arms.reset(); P.cash = 0; for (const t of items) if (t.kind === 'conch') { t.gone = false; t.m.visible = true; } store(); $('reset').textContent = 'Progress cleared'; };
+  $('gfx').value = GFX.choice; $('gfx').onchange = e => { save.gfx = e.target.value; GFX.set(save.gfx); store(); }; $('vol').oninput = e => { Sound.vol = +e.target.value; }; $('reset').onclick = () => { save.conch = []; save.found = []; War.reset(); Gangs.reset(); Arms.reset(); P.cash = 0; for (const t of items) if (t.kind === 'conch') { t.gone = false; t.m.visible = true; } store(); $('reset').textContent = 'Progress cleared'; };
   // touch: left half steers, right half looks
   if (TOUCH) { let sid = null, lid = null, ox = 0, oy = 0, lx = 0, ly = 0; const nub = $('nub'), base = $('stick');
     cv.addEventListener('pointerdown', e => { if (e.clientX < innerWidth * .45 && sid === null) { sid = e.pointerId; ox = e.clientX; oy = e.clientY; base.style.left = ox + 'px'; base.style.top = oy + 'px'; base.classList.add('on'); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } });
@@ -67,7 +67,7 @@ function bindInput() {
   }
 }
 function step(dt) { // one tick of the world. Tests call this directly.
-  const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); War.update(d); Arms.update(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
+  const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); War.update(d); Gangs.update(d); Arms.update(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
   updateCamera(dt); updateSky(run ? dt : 0); world.update(G.cam.pos, G.t); if (G.mode !== 'title') updateHud(dt, camera); Sound.update(dt);
 }
 function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); GFX.resize(); }
@@ -76,7 +76,7 @@ function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; $('view').append(renderer.domElement);
   const scene = G.scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0, .001); camera = new THREE.PerspectiveCamera(64, 1, .3, 1900); scene.add(camera);
   sunL = new THREE.DirectionalLight('#fff', 2); hemi = new THREE.HemisphereLight('#fff', '#234', 1.4); glowL = new THREE.PointLight('#8fefff', 0, 60, 1.6); copL = [0, 1].map(() => new THREE.PointLight('#f00', 0, 70, 1.5)); scene.add(sunL, hemi, glowL, ...copL);
-  GFX.init(renderer, scene, camera, sunL, save.gfx); world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); War.init(); Arms.init(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
+  GFX.init(renderer, scene, camera, sunL, save.gfx); world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); War.init(); Gangs.init(); Arms.init(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
   resize(); addEventListener('resize', resize); bindInput(); ui.stars(); ui.stats(); setInterval(() => G.mode === 'play' && store(), 8000);
   let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.TEST) return; const raw = (now - last) / 1000; last = now; step(clamp(raw, .001, .05)); GFX.render();
     // keep it smooth: drop resolution when slow, restore when there is room
