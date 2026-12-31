@@ -62,7 +62,10 @@ function collide(p, r) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
       if (p.y + r < c.y0 || p.y - r > c.y1) continue;
-      if (c.r) {
+      if (c.blob) { // a stretched ball lying along the trench: part of the Kraken
+        const x = p.x - c.cx, z = p.z - c.cz, y = p.y - c.cy, s = x * -.687 + z * .726, w = x * .726 + z * .687, [a, b, e] = c.blob, d = Math.hypot(s / (a + r), y / (b + r), w / (e + r)) || .01; if (d >= 1) continue;
+        const k = 1 / d - 1; p.x += x * k; p.y += y * k; p.z += z * k; const nx = s / (a * a), ny = y / (b * b), nw = w / (e * e), l = Math.hypot(nx, ny, nw) || 1; hit = _n.set((nx * -.687 + nw * .726) / l, ny / l, (nx * .726 + nw * .687) / l);
+      } else if (c.r) {
         const dx = p.x - c.cx, dz = p.z - c.cz, d = Math.hypot(dx, dz) || .01; if (d > c.r + r) continue;
         const side = c.r + r - d, top = c.y1 + r - p.y;
         if (top < side && p.y > c.y1 - 1) { p.y = c.y1 + r; hit = _n.set(0, 1, 0); }
@@ -93,6 +96,10 @@ function segHit(a, b, ground = true) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
       if (c.st === _stamp) continue; c.st = _stamp;
+      if (c.blob) {
+        const [ra, rb, re] = c.blob, x = a.x - c.cx, z = a.z - c.cz, os = (x * -.687 + z * .726) / ra, ow = (x * .726 + z * .687) / re, oy = (a.y - c.cy) / rb, ds = (dx * -.687 + dz * .726) / ra, dw = (dx * .726 + dz * .687) / re, vy = dy / rb;
+        const A = ds * ds + dw * dw + vy * vy, B = os * ds + ow * dw + oy * vy, C = os * os + ow * ow + oy * oy - 1, D = B * B - A * C; if (C <= 0 || A < 1e-9 || D < 0) continue; const t = (-B - Math.sqrt(D)) / A; if (t > 0 && t < best) best = t; continue;
+      }
       let t0 = 0, t1 = best;
       const ax = (o, d, lo, hi) => { if (Math.abs(d) < 1e-6) return o > lo && o < hi; let p = (lo - o) / d, q = (hi - o) / d; if (p > q) { const t = p; p = q; q = t; } if (p > t0) t0 = p; if (q < t1) t1 = q; return t0 < t1; };
       if (!ax(a.y, dy, c.y0, c.y1)) continue;
@@ -313,7 +320,7 @@ for (let i = 0; i < 190; i++) {
   const t = srand(), x = lerp(TR[0], TR[2], t) + sr(-75, 75), z = lerp(TR[1], TR[3], t) + sr(-75, 75), g = groundAt(x, z); if (g > -25 || Math.abs(x) > 860 || Math.abs(z) > 860) continue;
   const c = spick(['#38ffd0', '#7a5cff', '#22b8ff', '#ff4fd8']), h = sr(2, 11); pCyl(x, g - .5, z, .35, h, '#1d3a4a', { seg: 5 }); pDome(x, g + h - .8, z, sr(1, 3), c, { emi: 1.1, seg: 8, sy: .6 }); glow(x, g + h, z, sr(9, 18), c);
 }
-// The Kraken itself is built in locker.js. Its old sleeping body used eight random
+// The Kraken itself is built in kraken.js. Its old sleeping body used eight random
 // numbers here, and everything planted below depends on that count.
 const KRAKEN = V(595, 0, 580); KRAKEN.y = groundAt(595, 580);
 for (let i = 0; i < 8; i++) srand();
@@ -324,8 +331,8 @@ for (let i = 0; i < 1500; i++) { const d = srand() < .6, x = d ? sr(-800, -440) 
 for (let i = 0; i < 420; i++) { const x = sr(-840, 840), z = sr(-840, 840); if (!isWild(x, z) || Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < 100) continue; const s = Math.pow(srand(), 3) * 13 + 1.5; ROCK.push([x, z, s]); if (s > 4) colCyl(x, z, s * .85, groundAt(x, z) - s, groundAt(x, z) + s * .7); }
 for (const [x, z, r] of [[-560, 420, 30], [-660, 560, 38], [-520, 640, 26]]) for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, px = x + Math.cos(a) * r, g = groundAt(x, z) - 4; pBall(px, g + Math.sin(a) * r, z, 5.5 + noise(i, x) * 3, i % 2 ? '#d9705f' : '#c95a78', { seg: 16 }); if (i < 3 || i > 11) colCyl(px, z, 6, g - 4, g + r * .5); }
 // --- collectables --------------------------------------------------------------------------------------
-for (const [x, z] of [[-560, 420], [-660, 560], [610, 640], [700, 480], [0, -560], [-90, 560], [140, 640], [-740, -300], [250, -600], [760, 0], [-700, 100], [420, 540]]) POI.clams.push(V(x, groundAt(x, z), z));
-for (const [x, y, z] of [[-42, 162, -42], [0, 74, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [595, 28, 545], [210, 3, 210], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
+for (const [x, z] of [[-560, 420], [-660, 560], [425, 440], [860, 300], [0, -560], [-90, 560], [140, 640], [-740, -300], [250, -600], [760, 0], [-700, 100], [365, 462]]) POI.clams.push(V(x, groundAt(x, z), z));
+for (const [x, y, z] of [[-42, 162, -42], [0, 74, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [580, 62, 595], [210, 3, 210], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
 for (let i = 0; i < 44; i++) { const r = (Math.floor(sr(-ROADS, ROADS + 1))) * PITCH, t = (Math.floor(sr(-ROADS, ROADS)) + sr(.3, .7)) * PITCH, s = spick([-1, 1]); POI.parked.push(srand() < .5 ? [r + s * 7.6, t, s > 0 ? Math.PI : 0] : [t, r + s * 7.6, s > 0 ? Math.PI / 2 : -Math.PI / 2]); }
 POI.parked.push([446, 40, 0], [560, 0, 1], [0, -505, 0], [-440, 330, 1], [60, 470, 2]);
 

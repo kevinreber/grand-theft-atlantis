@@ -26,7 +26,7 @@ const Gangs = {
   spotsOf(t) {
     const [x0, z0, x1, z1] = t.at, L = [], city = Math.max(Math.abs(x0), Math.abs(x1)) <= CITY && Math.max(Math.abs(z0), Math.abs(z1)) <= CITY;
     if (city) for (let x = x0; x <= x1; x += PITCH) for (let z = z0; z <= z1; z += PITCH) { const a = x === x0 ? 1 : x === x1 ? -1 : hash2(x, z) < .5 ? 1 : -1, b = z === z0 ? 1 : z === z1 ? -1 : hash2(z, x) < .5 ? 1 : -1; if (hash2(x + 3, z) < .75) L.push(V(x + a * 13, 0, z + b * 13)); }
-    else for (let i = 0; L.length < 8 && i < 60; i++) { const x = t.step ? 479 + 34 * Math.floor(hash2(i, x0) * 6) : lerp(x0 + 25, x1 - 25, hash2(i, x0)), z = t.step ? -161 + 46 * Math.floor(hash2(i, z1) * 8) : lerp(z0 + 25, z1 - 25, hash2(i, z1)); if (L.every(q => Math.hypot(q.x - x, q.z - z) > 45)) L.push(V(x, 0, z)); }
+    else for (let i = 0; L.length < 8 && i < 60; i++) { const x = t.step ? 479 + 34 * Math.floor(hash2(i, x0) * 6) : lerp(x0 + 25, x1 - 25, hash2(i, x0)), z = t.step ? -161 + 46 * Math.floor(hash2(i, z1) * 8) : lerp(z0 + 25, z1 - 25, hash2(i, z1)); if (Kraken.top(x, z, 10) < -900 && L.every(q => Math.hypot(q.x - x, q.z - z) > 45)) L.push(V(x, 0, z)); }
     for (const s of L) { s.y = groundAt(s.x, s.z) + 3; collide(s, 2); } return L;
   },
   paintFlags() { for (const t of TURF) for (const s of t.spots) this.flags.setColorAt(s.i, col(GANGS[this.owner(t)].c)); this.flags.instanceColor.needsUpdate = true; },
@@ -45,7 +45,7 @@ const Gangs = {
   },
   remove(m) { const i = this.mem.indexOf(m); if (i >= 0) { this.mem.splice(i, 1); G.scene.remove(m.mesh); m.hp = 0; } },
   // a clear spot around the player for people who come looking for trouble
-  ring(r0, r1, a = rnd() * TAU) { const r = rnd(r0, r1), p = V(clamp(P.pos.x + Math.sin(a) * r, -840, 840), 0, clamp(P.pos.z + Math.cos(a) * r, -840, 840)); if (this.war) this.keepIn(p); p.y = clamp(P.pos.y + rnd(-2, 8), groundAt(p.x, p.z) + 3, SURF - 8); collide(p, 2); return p; },
+  ring(r0, r1, a = rnd() * TAU) { const r = rnd(r0, r1), p = V(clamp(P.pos.x + Math.sin(a) * r, -840, 840), 0, clamp(P.pos.z + Math.cos(a) * r, -840, 840)); if (this.war) this.keepIn(p); p.y = clamp(P.pos.y + rnd(-2, 8), Math.max(groundAt(p.x, p.z), Kraken.top(p.x, p.z)) + 3, SURF - 8); collide(p, 2); return p; },
   keepIn(p) { const a = this.war.t.at; p.x = clamp(p.x, a[0] - 8, a[2] + 8); p.z = clamp(p.z, a[1] - 8, a[3] + 8); return p; },
   *targets() { for (const m of this.mem) if (m.hp > 0) yield m; },
 

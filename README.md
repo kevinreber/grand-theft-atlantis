@@ -20,7 +20,8 @@ Open `index.html` in a browser.
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
-- `js/sidejobs.js` and `js/locker.js` run the club investigation and the Kraken encounter.
+- `js/sidejobs.js` and `js/locker.js` run the club investigation and the Locker Bell
+- `js/kraken.js` the Kraken: its body, arms, skin, eyes and collision shapes. Move an arm in `KARMS`
 - `js/graveyard.js` the Ship Graveyard: extra wrecks, Mort, Bess, the ghosts and the Lost Souls job
 - `js/gangsters.js` who the gangs are, their turf and their models
 - `js/gangs.js` gang behaviour: turf wars, grudges, brawls, your crew. The rules are in `GANGS.md`

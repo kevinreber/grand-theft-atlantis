@@ -68,7 +68,7 @@ const Arms = {
     const ng = nautilusGeo(), sg = new THREE.TorusGeometry(10.5, .22, 6, 48).rotateX(Math.PI / 2), sm = glowMat('#ff8a3d');
     this.shops = SHOPS.map(([x, y, z]) => { const p = V(x, y, z), m = new THREE.Group(); m.add(new THREE.Mesh(ng, this.mat), new THREE.Mesh(sg, sm)); m.position.copy(p); m.add(...this.signs()); G.scene.add(m); return { p, m }; });
     // a few weapons lie about in the wild and come back after a while
-    for (const [id, x, y, z] of [['pistol', -84, 9, 72], ['blade', 0, 0, -600], ['shotgun', 610, 0, -430], ['smg', 610, 0, 600], ['harpoon', -210, 0, 172], ['grenade', -40, 0, 560], ['rocket', -42, 162, -34], ['pistol', 300, 0, 210], ['grenade', 540, 0, 130], ['shotgun', -610, 0, 470], ['smg', -560, 0, -560]]) { const p = V(x, Math.max(y, groundAt(x, z) + 4), z); collide(p, 2); this.place(id, p, WEAPONS[id].pack || 0, 0); }
+    for (const [id, x, y, z] of [['pistol', -84, 9, 72], ['blade', 0, 0, -600], ['shotgun', 610, 0, -430], ['smg', 470, 0, 440], ['harpoon', -210, 0, 172], ['grenade', -40, 0, 560], ['rocket', -42, 162, -34], ['pistol', 300, 0, 210], ['grenade', 540, 0, 130], ['shotgun', -610, 0, 470], ['smg', -560, 0, -560]]) { const p = V(x, Math.max(y, groundAt(x, z) + 4), z); collide(p, 2); this.place(id, p, WEAPONS[id].pack || 0, 0); }
     this.photos(); this.load(); this.buildUI();
   },
   signs() {

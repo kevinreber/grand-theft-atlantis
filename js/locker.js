@@ -36,23 +36,6 @@ function whiteWhale() {
   return merge(g);
 }
 
-// Built small and shown at four times the size: the body fills the trench floor.
-const KRAKEN_SIZE = 4;
-function krakenBody() {
-  const skin = (dark, light) => { const a = col(dark), b = col(light); return (x, y, z) => a.clone().lerp(b, clamp(.5 + .3 * Math.sin(x * 1.7 + Math.sin(y * 1.3) * 2) + .3 * Math.sin(z * 1.9 + y * .8), 0, 1)); };
-  const g = [ball(1, skin('#7a2c4a', '#b8506a'), mat(0,4,0,0,0,0,9,13,9), 56), ball(1, skin('#8f3750', '#c4637a'), mat(0,-4,2,0,0,0,11,7,10), 56)];
-  const eye = col('#ffa634').multiplyScalar(1.5); // above 1, so the eyes glow in the dark
-  for (const s of [-1,1]) g.push(ball(2.1, eye, mat(s*5,-2,10), 28), ball(1.6, BLACK, mat(s*5,-2,11.4,0,0,0,.32,1,.65), 20),
-    ball(1, '#7a2c4a', mat(s*5,.75,10,.3,0,-s*.25,2.6,.7,2.2), 24));
-  return merge(g);
-}
-function krakenArm(i) {
-  const path = [[6,-6,0],[15,-9,1],[23,-4,2],[28,6,0],[25,15,-3],[20,16,-4],[19,12,-3]], curve = new THREE.CatmullRomCurve3(path.map(p => V(...p)));
-  const parts = [taper(path, 3.2, .12, i % 2 ? '#c2506a' : '#9c3f5c', 56, 18)];
-  for (let j = 0; j < 17; j++) { const t = .12 + j * .05, p = curve.getPointAt(t), r = lerp(3.2, .12, t); parts.push(ball(r * .34, '#de997f', mat(p.x, p.y, p.z + r * .9, 0, 0, 0, 1, 1, .5), 10)); }
-  return merge(parts);
-}
-
 // A coral lunch counter and a pineapple garden float beside the old pier.
 function bellPier() {
   const g = [cyl(18,17,1,32,'#534240',mat(0,-.5,0))];
@@ -83,7 +66,7 @@ function bellPier() {
 const Locker = {
   init() {
     const pier = V(487, groundAt(487,390)+17,390);
-    const whale = V(546,68,481), beast = V(KRAKEN.x,KRAKEN.y+38,KRAKEN.z);
+    const whale = V(546,68,481);
     const material = new THREE.MeshLambertMaterial({vertexColors:true});
     const place = (geo, p, m = material) => {
       const obj = new THREE.Mesh(geo,m); obj.position.copy(p); G.scene.add(obj); return obj;
@@ -93,15 +76,8 @@ const Locker = {
     colCyl(pier.x-8,pier.z-3,5,pier.y,pier.y+7);
     this.jones = place(lockerCaptain(),pier.clone().add(V(0,3,5)));
     this.whale = place(whiteWhale(),whale,bodyMat(1)); this.whale.material.uB.value.y = .38;
-    this.head = place(krakenBody(),beast); this.head.rotation.y = Math.PI; this.head.scale.setScalar(KRAKEN_SIZE);
-    colCyl(beast.x,beast.z,40,KRAKEN.y-5,beast.y+4); colCyl(beast.x,beast.z,31,beast.y,beast.y+58);
-    this.arms = [];
-    for (let i = 0; i < 8; i++) { // long arms run down the trench, short ones climb its walls
-      const arm = place(krakenArm(i),beast), a = arm.rotation.y = (i+.5)*TAU/8, along = (Math.cos(a)*(TR[2]-TR[0]) - Math.sin(a)*(TR[3]-TR[1])) / Math.hypot(TR[2]-TR[0],TR[3]-TR[1]);
-      const reach = lerp(2.5,3.7,along*along); arm.scale.set(reach,KRAKEN_SIZE*1.12,lerp(reach,KRAKEN_SIZE,.5)); this.arms.push(arm);
-    }
     this.nodes = [this.jones.position,whale.clone().add(V(-6,0,7)),
-      beast.clone().add(V(-42,62,-36)),beast.clone().add(V(0,8,-66)),beast.clone().add(V(46,52,-40)),this.jones.position];
+      kPt(-185,0,122),kPt(150,0,-20),kPt(KEYE.s-14,-KEYE.w-38,KEYE.y+26),this.jones.position]; // over its back, in front of its arms, then eye to eye
     const ring = new THREE.TorusGeometry(3,.24,8,40);
     this.bell = place(merge([cyl(.44,.8,.8,16,'#e0ac49'), ball(.16,'#da9b42',mat(0,-.45,0))]),this.nodes[4]);
     this.marker = place(ring,pier,new THREE.MeshBasicMaterial({color:'#72ffe0'}));
@@ -119,7 +95,7 @@ const Locker = {
   update(dt) {
     const t = G.t;
     this.whale.material.uB.value.x = t*1.4;
-    this.arms.forEach((arm,i) => { arm.rotation.z = .07*Math.sin(t*.5+i); });
+    Kraken.update(dt,this.alarm); this.alarm = 0;
     this.sync();
     if (!this.marker.visible || G.mode !== 'play') return;
     this.marker.lookAt(camera.position);
@@ -132,6 +108,7 @@ const Locker = {
       const phase = (G.t + stage * 1.7) % 5, danger = phase < 2;
       this.fill = danger ? phase/2 : (5-phase)/3;
       if (danger) {
+        this.alarm = 1;
         this.marker.material.color.set('#ff5849');
         this.goal = 'Kraken surge • stay 16 m clear';
         if (near(P.pos,this.target,16) && t >= (this.hitAt || 0)) {
