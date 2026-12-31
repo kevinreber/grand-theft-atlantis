@@ -80,6 +80,7 @@ function explode(v, byPlayer) {
   if (P.veh === v) { leaveCar(true); hurt(35, 'blast'); } else if (near(p, P.pos, 11)) hurt(18, 'blast');
   for (const c of [...cits]) if (near(c.pos, p, 11)) chompCit(c, false); for (const c of [...cops]) if (near(c.pos, p, 12)) hurtCop(c, 70);
   for (const w of cars) if (w !== v && !w.sink && near(w.pos, p, 10)) { w.vel.add(_a.copy(w.pos).sub(p).normalize().multiplyScalar(20)); w.ai === 'traffic' && (w.panic = 6); setTimeout(() => damageCar(w, 60, byPlayer), 260); }
+  Gangs.blast(p, 12, 70, byPlayer ? undefined : {});
   if (byPlayer) crime(.8, 'Blowing up a ride');
 }
 function updateCar(v, dt) {
@@ -303,6 +304,7 @@ function doBite() {
   // lunge toward the best thing in front of the teeth
   let best = null, bs = 1e9; const f = P.fwd, test = (o, p, r, kind) => { const d = _a.copy(p).sub(P.pos), l = d.length(); if (l > 11 + r) return; const k = d.dot(f) / l; if (k < .45 && l > 4 + r) return; if (k < -.1) return; const s = l - r + (1 - k) * 8; if (s < bs) { bs = s; best = { o, p, r, kind, l }; } };
   for (const c of cits) if (c.on) test(c, c.pos, 1, 'cit'); for (const c of cops) test(c, c.pos, c.d.r, 'cop'); for (const t of items) if (t.kind === 'clam' && !t.open) test(t, t.p, 2, 'clam'); for (const v of cars) if (!v.sink && v.ai !== 'pool') test(v, v.pos, v.d.r, 'car'); for (const n of War.targets()) test(n, n.pos, n.r, 'navy');
+  for (const m of Gangs.targets()) if (!m.ally) test(m, m.pos, m.r, 'gang');
   if (best) { _a.copy(best.p).sub(P.pos).normalize(); P.vel.addScaledVector(_a, 20); P.lock = { ...best, t: .28 }; } else P.vel.addScaledVector(f, 13);
 }
 function resolveBite(b) {
@@ -310,6 +312,7 @@ function resolveBite(b) {
   if (b.kind === 'cit') { chompCit(b.o); scareAt(at, 34, 6); ui.pop('CHOMP', at); crime(.95, 'Eating a resident'); }
   else if (b.kind === 'cop') { ui.pop('CRUNCH', at); hurtCop(b.o, 40); scareAt(at, 30); }
   else if (b.kind === 'navy') War.bite(b.o, at);
+  else if (b.kind === 'gang') { ui.pop('CRUNCH', at); Gangs.hurt(b.o, 40, at); }
   else if (b.kind === 'clam') { b.o.open = 1; b.o.cd = 180; b.o.pearl.visible = false; P.cash += 150; ui.pop('PEARL S$150', at); FX.flash(at, 5, [1, .8, .95], .5); FX.bubbles(at, 30, 6, .4); Sound.star(); ui.stats(); }
   else { const v = b.o; ui.pop('CLANG', at); v.vel.addScaledVector(P.fwd, 9); if (v.ai === 'traffic') v.panic = 6; damageCar(v, 26, true); FX.bubbles(at, 16, 5, .35); Sound.hit(); if (!v.sink) crime(.3, 'Chewing on traffic'); }
   G.shake = Math.max(G.shake, .3); Sound.crunch(); return true;
