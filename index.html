@@ -57,6 +57,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
 @media(max-width:760px){#arm,#arm img{width:84px}#arm img{height:42px}#arm{margin-right:8px}#arm b{font-size:20px}#arm span{display:none}#bl,#radar{width:140px;height:140px}#bl{left:10px;bottom:auto;top:46px}#ink{left:4px;bottom:-22px}#speed{left:146px;bottom:4px}#phone{top:212px;left:10px;width:250px}#phone p{font-size:16px}#cash{font-size:32px}#stars svg{width:22px}#place{font-size:32px;bottom:250px}#tl{left:12px;font-size:17px}}
 @media(max-height:520px){#radar,#bl{width:150px;height:150px}#bl{bottom:8px}#ink{left:154px;bottom:4px}#speed{left:156px;bottom:28px}#phone p{font-size:15px;line-height:1.2}#phone{padding:8px 12px}h1{font-size:19vh}#title p{margin:8px 0 10px}.sheet h2{font-size:44px}}
 @media(prefers-reduced-motion:reduce){#big.show b{animation:none}}
+#soulgoal{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(6,24,42,.82);color:#7dffcf;border-radius:6px;padding:7px 18px;font-size:20px;font-weight:800;white-space:nowrap}#soulgoal[hidden]{display:none}
 .touch #place{bottom:auto;top:176px;font-size:32px;right:16px}
 #sidegoal{position:absolute;left:50%;top:10%;transform:translateX(-50%);width:max-content;max-width:49vw;text-align:center;background:#051a29e8;padding:8px 14px;border-radius:6px;font-size:clamp(14px,2.3vh,21px)}
 #sidegoal small{display:block;color:white}#sidegoal i{display:block;height:3px;background:currentColor;margin-top:5px}
@@ -81,6 +82,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
   <div id="hint" class="out"><kbd>E</kbd> <span></span></div>
   <div id="sidegoal" hidden><b></b><small></small><i></i></div>
   <div id="goal"><span></span><p><i></i></p></div>
+  <div id="soulgoal" hidden></div>
   <div id="turf"><span></span><p><i></i></p></div>
   <div id="note"><b></b><span></span></div>
   <div id="net"><i></i></div>
@@ -113,6 +115,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
 <script src="js/core.js"></script>
 <script src="js/gfx.js"></script>
 <script src="js/world.js"></script>
+<script src="js/graveyard.js"></script>
 <script src="js/creatures.js"></script>
 <script src="js/actors.js"></script>
 <script src="js/audio.js"></script>
