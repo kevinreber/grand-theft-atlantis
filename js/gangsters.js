@@ -79,6 +79,14 @@ const GANGSTER = {
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2; for (let k = 0; k < 5; k++) g.push(ball(.15 - k * .02, k % 2 ? w : p, mat(Math.sin(a) * (.22 + k * .05), -.08 + Math.cos(a) * (.2 + k * .03) - k * .04, 1.45 + k * .2), 6)); }
     g.push(box(1, .22, .1, BLACK, mat(0, .22, 1.46)), ...hatGeo(0, .55, .85, .95, '#f6eedd', c, .15), paint(new THREE.TorusGeometry(.5, .07, 6, 20), '#ffd23d', mat(0, 0, .72))); return merge(g);
   },
+  bones(c) { // a fish skeleton in a pirate's bandana
+    const b = col('#ece4ca'), d = col('#b7ab88'), g = [ball(.62, b, mat(0, .12, 1.25, 0, 0, 0, .8, .85, 1.1), 14), loft([[-.1, .3, .16], [.5, .42, .14], [1, .1, .08]], 8, 12, () => b, true).applyMatrix4(mat(0, -.42, 1.1, .25))];
+    for (let i = 0; i < 12; i++) { const z = .55 - i * .27, k = Math.sin((i + 2) / 13 * Math.PI); g.push(ball(.15, i % 2 ? b : d, mat(0, .12, z), 7), cyl(.02, .07, .3 + k * .5, 5, b, mat(0, .3 + k * .25, z - .08, -.4))); if (i < 9) for (const s of [-1, 1]) g.push(paint(new THREE.TorusGeometry(.62 * k + .05, .045, 5, 12, 2.2), b, mat(s * .04, .1 - .62 * k, z, 0, s > 0 ? 0 : Math.PI, 0).multiply(mat(0, 0, 0, 0, 0, -.65)))); }
+    for (let i = 0; i < 7; i++) { const a = (i - 3) * .36; g.push(cyl(.03, .07, 1.2, 5, b, mat(0, .12 + Math.sin(a) * .6, -2.7 - Math.cos(a) * .55, -Math.PI / 2 - a))); }
+    for (let i = 0; i < 7; i++) g.push(cyl(0, .05, .2, 4, WHITE, mat((i - 3) * .1, -.24, 1.86 - Math.abs(i - 3) * .07, Math.PI)));
+    g.push(ball(.2, BLACK, mat(.33, .22, 1.62), 9), ball(.08, col(c).multiplyScalar(1.6), mat(.42, .24, 1.8), 7), cyl(.24, .24, .06, 14, BLACK, mat(-.38, .22, 1.64, Math.PI / 2, 0, .5)), ...wrapGeo(.4, 1.2, .52, c, .55), paint(new THREE.SphereGeometry(.56, 14, 7, 0, TAU, 0, 1.35), c, mat(0, .3, 1.18, -.12)));
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.push(cyl(.025, .06, .95, 5, b, mat(s * (.5 + i * .04), -.2 - i * .06, .35 - i * .16, .5 + i * .2, 0, s * 1.1))); return merge(g);
+  },
   narwhal(c) {
     const b = col('#8fa3b3'), d = col('#5d7182'), w = col('#eef4f6'), coat = col('#2a4256'), g = [loft([[-3, .1, .1, .05], [-2.2, .24, .26], [-.9, .66, .7], [.4, .86, .88], [1.4, .74, .76], [2, .48, .46, .04], [2.25, .14, .14, .04]], 48, 26, (z, a) => z > -1 && z < .7 ? (a > 2.75 ? w : z > .52 ? w : coat) : a > 2.1 ? w : noise(z * 4 + 9, a * 5) > .58 ? d : b)];
     g.push(cyl(.015, .13, 3, 8, (x, y) => Math.floor(y * 6 + Math.atan2(x, 1) * 2) % 2 ? col('#fff8e0') : col('#cdbb90'), mat(0, .22, 3.5, Math.PI / 2)), ...eyesOf(.56, .2, 1.65, .1), paint(new THREE.TorusGeometry(.88, .16, 7, 26), c, mat(0, 0, .95)), box(.26, .9, .1, c, mat(.45, -.75, 1.05, .3)), paint(new THREE.SphereGeometry(.56, 14, 8, 0, TAU, 0, 1.45), c, mat(0, .5, 1.35, .15)), ball(.17, WHITE, mat(0, 1.08, 1.42), 8));
@@ -103,6 +111,7 @@ const GANGS = {
   dungeness: { name: 'The Dungeness Family', c: '#ff9a3d', tier: 3, model: 'crab', r: 1.7, spd: 19, gun: .8, boss: 'Sideways Sid', rivals: ['thermidors', 'cuttlebones'], biz: 'Protection. It comes with a shell.', idle: ['We take a cut. Snip snip.', 'Everything here is above board. Sideways, but above.', 'Mister Sid sends his regards.', 'Shellfish? Yes. We never share.'], fight: ['Cut him down to sardine size!', 'Nobody walks forward on Mister Sid!'], down: ['I am... cracked...'] },
   cuttlebones: { name: 'The Cuttlebone Family', c: '#ff6fc4', tier: 3, model: 'cuttle', r: 1.4, spd: 25, gun: .8, boss: 'Madam Cuttlebone', rivals: ['thermidors', 'dungeness'], biz: 'Card tables. The house changes colour.', idle: ['The house always wins, darling.', 'Pick a card. Pick a tentacle.', 'Madam does not see walk-ins.', 'That was not cheating. That was camouflage.'], fight: ['Show him out, darling.', 'He is counting cards!'], down: ['I fold...'] },
   coldfront: { name: 'The Cold Front', c: '#d9f2ff', tier: 3, model: 'narwhal', r: 1.8, spd: 24, gun: .8, boss: 'The Icicle', rivals: ['lanterns', 'eels'], biz: 'Weapons, straight off the wreck.', idle: ['Buy something or leave.', 'We have a point to make.', 'Everything is fresh from the wreck.', 'Cold hands, cold cash.'], fight: ['Charge!', 'No refunds!'], down: ['I am... melting...'] },
+  bones: { name: 'The Skeleton Crew', c: '#b8ff4a', tier: 2, model: 'bones', r: 1.4, spd: 24, gun: .55, temper: 7, boss: 'Captain Marrow', rivals: ['coldfront', 'hermits'], biz: 'Pirates. Dead ones. Still on the clock.', idle: ['No body told me you were coming.', 'I have a bone to pick with you.', 'Arrr. Humerus, aren\'t ye.', 'Died in 1720. Still no pension.', 'Seen me other leg?'], fight: ['All hands on neck!', 'Rattle him!', 'Ye will join the crew!'], down: ['Not... again...'] },
 };
 const GTIER = [null, { hp: 40, dmg: 5, shot: 4, grudge: 40, cash: 25, rent: 40 }, { hp: 75, dmg: 6, shot: 4, grudge: 70, cash: 50, rent: 70 }, { hp: 110, dmg: 7, shot: 5, grudge: 150, cash: 90, rent: 120 }];
 
@@ -122,5 +131,6 @@ const TURF = [
   { id: 'claw', name: 'The Gilded Claw', gang: 'thermidors', at: [-420, 252, -84, 420], home: 1 },
   { id: 'house', name: 'The House of Cards', gang: 'cuttlebones', at: [-84, 252, 168, 420], home: 1 },
   { id: 'shell', name: 'Shell Corporate', gang: 'dungeness', at: [168, 252, 420, 420], home: 1 },
-  { id: 'wreck', name: 'Icebreaker Row', gang: 'coldfront', at: [440, -690, 800, -270], home: 1 },
+  { id: 'wreck', name: 'Icebreaker Row', gang: 'coldfront', at: [440, -480, 800, -225], home: 1 },
+  { id: 'yard', name: 'The Ship Graveyard', gang: 'bones', at: [290, -800, 790, -490], home: 1 },
 ];

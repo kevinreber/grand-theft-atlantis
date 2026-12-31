@@ -1,6 +1,6 @@
 # The gangs of Atlantis
 
-Thirteen gangs share fifteen pieces of turf. Flags on the street corners show who owns a block, and the map is tinted to match. The numbers are in `js/gangsters.js`.
+Fourteen gangs share sixteen pieces of turf. Flags on the street corners show who owns a block, and the map is tinted to match. The numbers are in `js/gangsters.js`.
 
 | Gang | Who they are | Turf | Tier |
 |---|---|---|---|
@@ -12,6 +12,7 @@ Thirteen gangs share fifteen pieces of turf. Flags on the street corners show wh
 | The Harbor Hermits | Smugglers who live in the cans | The Container Yard | Crew |
 | The Slick Syndicate | Moray eels in suits, dealing glow algae | The Algae Farm | Crew |
 | The Salt Riders | Seahorses. Bikers who are also the bikes | Handlebar Reef | Crew |
+| The Skeleton Crew | Dead pirates, still on the clock | The Ship Graveyard | Crew |
 | The Lantern Society | Anglerfish. Old, quiet and very deep | Lantern Deep | Professional |
 | The Thermidor Family | Lobsters in pinstripes | The Gilded Claw | Professional |
 | The Dungeness Family | Crabs who take a cut | Shell Corporate | Professional |
@@ -20,7 +21,7 @@ Thirteen gangs share fifteen pieces of turf. Flags on the street corners show wh
 
 ## How it plays
 
-- **Manners.** The Urchins, Yellow Bellies and Hermits warn you, then attack if you hang around. The rest leave you alone until you bite one.
+- **Manners.** The Urchins, Yellow Bellies, Hermits and Skeleton Crew warn you, then attack if you hang around. The rest leave you alone until you bite one.
 - **Grudges.** Hurt a member and the whole gang is after you for a while. Professionals also send a squad after you anywhere in the city.
 - **Brawls.** Rivals raid each other's blocks. Join in or watch.
 - **Turf wars.** Knock out three members on their own turf to start one. Beat three waves without leaving, and the block is yours. The boss turns up in the last wave on a gang's home turf.

@@ -40,6 +40,7 @@ const DISTRICTS = [
   ['Little Lagoon', (x, z) => Math.abs(x) < CITY + 12 && z < -168 && z > -CITY - 12],
   ['Eastfin', (x, z) => Math.abs(x) < CITY + 12 && Math.abs(z) < CITY + 12],
   ['Smugglers Kelp', (x, z) => z > CITY && x > -330],
+  ['The Ship Graveyard', (x, z) => x > 285 && x < 800 && z < -488 && z > -810],
   ['Shipwreck Shallows', (x, z) => x > CITY && z < -200],
   ['Coral Gables', (x, z) => x < -330 && z > 200],
   ['The Open Blue', () => true],

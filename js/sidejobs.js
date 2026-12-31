@@ -14,7 +14,7 @@ const SideJobs = {
     this.deal = this.ring.clone(); this.deal.material = new THREE.MeshBasicMaterial({color:'#ffc759'});
     this.deal.position.copy(this.buyer);
     G.scene.add(this.ring,this.courier,this.deal);
-    $('dropjob').onclick = () => { this.drop(); drawFull(); };
+    $('dropjob').onclick = () => { Yard.on ? Yard.drop() : this.drop(); drawFull(); };
     this.sync();
   },
   busy() { return !!save.side; },
@@ -32,7 +32,7 @@ const SideJobs = {
     this.courier.position.copy(this.route[0]);
   },
   offer() {
-    if (this.busy() || War.on || Gangs.war || P.veh || G.mode !== 'play') return '';
+    if (this.busy() || Yard.busy() || War.on || Gangs.war || P.veh || G.mode !== 'play') return '';
     if (!save.mix && near(P.pos,this.club,11)) return 'School of Bass • Off the Record';
     if (save.locker !== 6 && near(P.pos,Locker.jones.position,11)) return 'Davy Jones • The Locker Bell';
     return '';
@@ -89,7 +89,7 @@ const SideJobs = {
     this.sync();
     this.ring.lookAt(camera.position); this.deal.lookAt(camera.position);
     if (G.mode !== 'play' || War.on) return;
-    if (!this.busy() && !Gangs.war) {
+    if (!this.busy() && !Yard.busy() && !Gangs.war) {
       const host = !save.mix && near(P.pos,this.club,38) ? this.club :
         save.locker !== 6 && near(P.pos,Locker.jones.position,38) ? Locker.jones.position : null;
       if (host && !this.offer()) {
@@ -137,7 +137,7 @@ const SideJobs = {
     const mix = save.mix === 'aired' ? 'On air • free ink' : save.mix === 'sold' ? 'Tape sold' : ['Tail the wagon','Collect the tape','Deliver the tape'][save.tape || 0];
     const bell = ['Meet Jones','Find Moby Dick','First echo','Second echo','Recover the bell','Return to Jones','Complete'][save.locker || 0];
     const story = War.next ? War.next.name : save.anchorDeal === 'family' ? 'Double bounties' : 'Reduced patrols';
-    $('jobs').textContent = '⚓ '+save.war+'/'+MISSIONS.length+'  '+story+'   ·   J   The Locker Bell — '+bell+'   ·   F   School of Bass — '+mix;
-    $('dropjob').hidden = !this.busy();
+    $('jobs').textContent = '⚓ '+save.war+'/'+MISSIONS.length+'  '+story+'   ·   J   The Locker Bell — '+bell+'   ·   F   School of Bass — '+mix+'   ·   M   Lost Souls — '+(Yard.on ? Yard.held+' of 6' : save.souls ? 'At rest, for now' : 'Meet Mort');
+    $('dropjob').hidden = !this.busy() && !Yard.on;
   }
 };
