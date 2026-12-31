@@ -136,6 +136,7 @@ function updateCits(dt) {
 
 // --- crime and witnesses --------------------------------------------------------------------------------
 function crime(n, what, always) {
+  if (War.on) return; // the A.P.D. looks away while Vinnie fights the navy
   let w = always || W.stars > 0;
   if (!w) for (const c of cops) if (near(c.pos, P.pos, 90) && segHit(c.pos, P.pos) >= 1) { w = 1; break; }
   if (!w) for (const c of cits) if (c.on && near(c.pos, P.pos, 38) && segHit(c.pos, P.pos, false) >= 1) { w = 1; break; }
@@ -283,7 +284,7 @@ function initPlayer() { hero = HEROES.shark.make(); G.scene.add(hero.group); }
 function hurt(n, why) { if (G.mode !== 'play') return; P.hp -= n; P.hurtT = 0; ui.flash(); G.shake = Math.max(G.shake, .25); if (P.hp <= 0) lose('FILLETED', '#ff4a5e', 'You wake up at Mercy Reef. They kept some cash for stitches.', POI.hospitals[0], .15); }
 function hurtRide(n, why) { if (P.veh) damageCar(P.veh, n * 1.6); else hurt(n, why); }
 function lose(title, c, sub, at, fee) {
-  if (G.mode !== 'play') return; G.mode = 'down'; G.slow = .3; W.seen = false; if (P.veh) leaveCar(true); ui.big(title, c, sub, 4.2); Sound.lose();
+  if (G.mode !== 'play') return; G.mode = 'down'; G.slow = .3; War.fail(); W.seen = false; if (P.veh) leaveCar(true); ui.big(title, c, sub, 4.2); Sound.lose();
   setTimeout(() => ui.fade(() => { G.slow = 1; P.cash = Math.floor(P.cash * (1 - fee)); P.hp = 100; P.st = 1; P.ink = Math.max(P.ink, 2); P.tethers = []; P.net = 0; W.heat = 0; W.stars = 0; W.evade = 0; ui.stars(); for (const c of [...cops]) removeCop(c); harps.length = 0; P.pos.copy(at); P.vel.set(0, 0, 0); P.yaw = G.cam.yaw = 0; G.mode = 'play'; ui.stats(); store(); }), 2600);
 }
 function findCar() { let b = null, bd = 9.5; for (const v of cars) { if (v.sink || v.ai === 'pool') continue; const d = v.pos.distanceTo(P.pos) - v.d.r * .5; if (d < bd) { bd = d; b = v; } } return b; }
@@ -300,13 +301,14 @@ function doBite() {
   P.bite = 1; P.biteCd = .48; Sound.bite();
   // lunge toward the best thing in front of the teeth
   let best = null, bs = 1e9; const f = P.fwd, test = (o, p, r, kind) => { const d = _a.copy(p).sub(P.pos), l = d.length(); if (l > 11 + r) return; const k = d.dot(f) / l; if (k < .45 && l > 4 + r) return; if (k < -.1) return; const s = l - r + (1 - k) * 8; if (s < bs) { bs = s; best = { o, p, r, kind, l }; } };
-  for (const c of cits) if (c.on) test(c, c.pos, 1, 'cit'); for (const c of cops) test(c, c.pos, c.d.r, 'cop'); for (const t of items) if (t.kind === 'clam' && !t.open) test(t, t.p, 2, 'clam'); for (const v of cars) if (!v.sink && v.ai !== 'pool') test(v, v.pos, v.d.r, 'car');
+  for (const c of cits) if (c.on) test(c, c.pos, 1, 'cit'); for (const c of cops) test(c, c.pos, c.d.r, 'cop'); for (const t of items) if (t.kind === 'clam' && !t.open) test(t, t.p, 2, 'clam'); for (const v of cars) if (!v.sink && v.ai !== 'pool') test(v, v.pos, v.d.r, 'car'); for (const n of War.targets()) test(n, n.pos, n.r, 'navy');
   if (best) { _a.copy(best.p).sub(P.pos).normalize(); P.vel.addScaledVector(_a, 20); P.lock = { ...best, t: .28 }; } else P.vel.addScaledVector(f, 13);
 }
 function resolveBite(b) {
   const d = b.p.distanceTo(P.pos) - b.r; if (d > 4.6) return false; const at = _d.copy(b.p);
   if (b.kind === 'cit') { chompCit(b.o); scareAt(at, 34, 6); ui.pop('CHOMP', at); crime(.95, 'Eating a resident'); }
   else if (b.kind === 'cop') { ui.pop('CRUNCH', at); hurtCop(b.o, 40); scareAt(at, 30); }
+  else if (b.kind === 'navy') War.bite(b.o, at);
   else if (b.kind === 'clam') { b.o.open = 1; b.o.cd = 180; b.o.pearl.visible = false; P.cash += 150; ui.pop('PEARL S$150', at); FX.flash(at, 5, [1, .8, .95], .5); FX.bubbles(at, 30, 6, .4); Sound.star(); ui.stats(); }
   else { const v = b.o; ui.pop('CLANG', at); v.vel.addScaledVector(P.fwd, 9); if (v.ai === 'traffic') v.panic = 6; damageCar(v, 26, true); FX.bubbles(at, 16, 5, .35); Sound.hit(); if (!v.sink) crime(.3, 'Chewing on traffic'); }
   G.shake = Math.max(G.shake, .3); Sound.crunch(); return true;
@@ -322,12 +324,13 @@ function updatePlayer(dt) {
   const max = (v ? v.d.max * (boosting ? 1.25 : .72) : boosting ? 42 : 21) * drag, acc = v ? v.d.acc : boosting ? 3.6 : 3, turn = v ? v.d.turn : 7;
   if (water) {
     if (P.air > .25) { // splash down
-      const h = P.airTop - SURF; Sound.splash(); FX.bubbles(P.pos, 60, 11, .8); G.shake = .5; if (h > 5) { const cash = Math.round(h * 6 + P.air * 20); P.cash += cash; G.stats.bestAir = Math.max(G.stats.bestAir, h); ui.big(h > 22 ? 'INSANE BREACH' : 'BREACH BONUS', '#7df3ff', `${h.toFixed(0)} m high, ${P.air.toFixed(1)} s of air, S$${cash}`); ui.stats(); } }
+      const h = P.airTop - SURF; Sound.splash(); FX.bubbles(P.pos, 60, 11, .8); G.shake = .5; if (h > 5) { const cash = Math.round(h * 6 + P.air * 20); P.cash += cash; G.stats.bestAir = Math.max(G.stats.bestAir, h); if (War.on) ui.pop(`+S$${cash}`, P.pos); else ui.big(h > 22 ? 'INSANE BREACH' : 'BREACH BONUS', '#7df3ff', `${h.toFixed(0)} m high, ${P.air.toFixed(1)} s of air, S$${cash}`); ui.stats(); } }
     P.air = 0; P.airTop = SURF;
     if (mag) { const ty = Math.atan2(want.x, want.z), h = Math.hypot(want.x, want.z), dy = h > .15 ? angDiff(P.yaw, ty) : 0, step = clamp(dy * (v ? 3 : 7), -turn, turn) * dt; P.yaw += step; P.turn = damp(P.turn || 0, clamp(dy, -1, 1), 6, dt); P.pitch = damp(P.pitch, clamp(Math.asin(clamp(want.y, -1, 1)), v ? -.6 : -1.35, v ? .6 : 1.35), v ? 3 : 6, dt); } else { P.turn = damp(P.turn || 0, 0, 5, dt); P.pitch = damp(P.pitch, 0, 1.5, dt); }
     dirOf(P.yaw, P.pitch, P.fwd); const tv = _a.copy(P.fwd).multiplyScalar(max * mag);
     const k = 1 - Math.exp(-(mag ? acc : v ? .7 : 1.1) * dt); P.vel.lerp(tv, k); if (P.pos.y > SURF - 3 && P.vel.y > 0 && P.vel.length() < 26) P.vel.y *= Math.exp(-5 * dt);
   } else { // flying!
+    P.vel.x += want.x * mag * 16 * dt; P.vel.z += want.z * mag * 16 * dt; // a little steering in the air
     P.vel.y -= 27 * dt; P.air += dt; P.airTop = Math.max(P.airTop, P.pos.y); const h = Math.hypot(P.vel.x, P.vel.z); if (h > 1) P.yaw += angDiff(P.yaw, Math.atan2(P.vel.x, P.vel.z)) * dt * 3; P.pitch = damp(P.pitch, clamp(Math.atan2(P.vel.y, h), -1.3, 1.3), 5, dt); dirOf(P.yaw, P.pitch, P.fwd); if (P.air < .1 && P.vel.y > 14) { Sound.splash(); FX.bubbles(P.pos, 30, 9, .6); }
   }
   for (const t of P.tethers) if (P.pos.distanceTo(t.c.pos) > 14) { _a.copy(t.c.pos).sub(P.pos).normalize(); _a.y *= .2; P.vel.addScaledVector(_a, dt * 20); }
