@@ -1,0 +1,11 @@
+# Merfolk mesh sources
+
+The adult upper bodies in `lib/merfolk.js` were adapted from [MakeHuman data at a8bc2d5](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data). The source assets are released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Credits include Manuel Bastioni, Data Collection AB, Joel Palmius, Jonas Hauquier and the MakeHuman community.
+
+To rebuild, copy these files into a single directory, preserving the filenames.
+
+- `3dobjs/base.obj`
+- `rigs/default.mhskel` and `rigs/default_weights.mhw`
+- From `targets/macrodetails/`, copy `african-female-young.target`, `african-male-young.target`, `asian-female-young.target`, `caucasian-female-young.target` and `caucasian-male-young.target`.
+
+With NumPy and SciPy installed, run `python tools/bake_merfolk.py /path/to/directory`. The script shapes, poses and colors the upper bodies and packs the shared triangle indices and per-model vertex data. The game adds fins, hair, eyes, accessories and tails locally in `js/creatures.js`. No MakeHuman installation or network access is required at runtime.
