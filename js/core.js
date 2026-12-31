@@ -209,12 +209,13 @@ const ball = (r, c, m, s = 12) => paint(new THREE.SphereGeometry(r, s, Math.ceil
 
 // Body material: vertex colours plus a swim wave.
 // uB = phase, amplitude, turn, mode (0 fish: side to side, 1 whale: up and down, 2 manta: flap)
+// opts.hair: the mesh has a 'sway' weight, and those points trail the swim wave together
 function bodyMat(mode, opts = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: opts.side ?? THREE.FrontSide });
   m.uB = { value: { x: 0, y: .2, z: 0, w: mode } };
   m.onBeforeCompile = s => {
     s.uniforms.uB = m.uB;
-    s.vertexShader = 'uniform vec4 uB;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'uniform vec4 uB;\n' + (opts.hair ? 'attribute float sway;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float ph=uB.x;
       #ifdef USE_INSTANCING
         ph+=oT.x*9.+float(gl_InstanceID)*1.7;
@@ -222,8 +223,9 @@ function bodyMat(mode, opts = {}) {
       float tw=smoothstep(1.4,-3.6,position.z);
       if(uB.w<.5){ transformed.x+=sin(position.z*.85+ph)*uB.y*(tw+.06)+uB.z*tw*tw*1.6; }
       else if(uB.w<1.5){ transformed.y+=sin(position.z*.8+ph)*uB.y*(tw+.05); transformed.x+=uB.z*tw*tw*1.6; }
-      else { transformed.y+=sin(ph-abs(position.x)*.45)*abs(position.x)*uB.y; }`);
+      else { transformed.y+=sin(ph-abs(position.x)*.45)*abs(position.x)*uB.y; }${opts.hair ? `
+      transformed.xy+=sway*vec2(.11*sin(position.z*2.1+ph*.37),.08*sin(position.z*2.6+ph*.5));` : ''}`);
   };
-  m.customProgramCacheKey = () => 'body';
+  m.customProgramCacheKey = () => opts.hair ? 'body-hair' : 'body';
   return m;
 }
