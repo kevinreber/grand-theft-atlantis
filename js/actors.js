@@ -169,7 +169,7 @@ function spawnCop(type, x, y, z) {
   cops.push(c); return c;
 }
 function removeCop(c) { const i = cops.indexOf(c); if (i < 0) return; cops.splice(i, 1); G.scene.remove(c.mesh); c.mesh.material.dispose(); if (c.cone) { G.scene.remove(c.cone); c.cone.material.dispose(); } for (const t of P.tethers) if (t.c === c) t.t = 0; }
-function hurtCop(c, n) { c.hp -= n; c.stun = .7; FX.bubbles(c.pos, 18, 6, .4); FX.puff(c.pos, 3, 2, .6, 2.5, [.95, .4, .5], .5, .6); c.state = 'chase'; if (c.hp <= 0) { FX.bubbles(c.pos, 60, 10, .6); FX.flash(c.pos, 7, [.5, .8, 1]); drop(c.pos, 80); crime(1.6, 'Eating an officer', true); removeCop(c); } else crime(.95, 'Biting an officer', true); }
+function hurtCop(c, n, shot) { c.hp -= n; c.stun = .7; FX.bubbles(c.pos, 18, 6, .4); FX.puff(c.pos, 3, 2, .6, 2.5, [.95, .4, .5], .5, .6); c.state = 'chase'; if (c.hp <= 0) { FX.bubbles(c.pos, 60, 10, .6); FX.flash(c.pos, 7, [.5, .8, 1]); drop(c.pos, 80); if ((c.type === 'mer' || c.type === 'orca') && rnd() < .4) Arms.drop('harpoon', c.pos, 4); crime(1.6, shot ? 'Shooting down an officer' : 'Eating an officer', true); removeCop(c); } else crime(shot ? Math.min(.95, n * .024) : .95, shot ? 'Shooting an officer' : 'Biting an officer', true); }
 function copWaypoint(c) { // where should this cop swim right now?
   if (c.state === 'patrol') { if (near(c.pos, c.goal, 10) || rnd() < .02) { const a = rnd() * TAU; c.goal.set(clamp(c.pos.x + Math.sin(a) * 90, -820, 820), 0, clamp(c.pos.z + Math.cos(a) * 90, -820, 820)); c.goal.y = groundAt(c.goal.x, c.goal.z) + rnd(6, 26); } return c.goal; }
   if (c.sees) { if (c.type === 'manta') return _c.set(W.last.x, Math.min(W.last.y + 34, SURF - 12), W.last.z); if (c.type === 'sword') return c.cd < 1.4 ? _c.copy(P.pos).addScaledVector(P.vel, .35) : _c.copy(P.pos).add(_d.set(Math.sin(c.phase) * 38, 9, Math.cos(c.phase) * 38)); const a = Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) + .35, r = c.type === 'orca' ? 11 : 19; return _c.set(P.pos.x + Math.sin(a) * r, P.pos.y + Math.sin(c.phase * .1) * 3, P.pos.z + Math.cos(a) * r); }
@@ -284,11 +284,12 @@ function initPlayer() { hero = HEROES.shark.make(); G.scene.add(hero.group); }
 function hurt(n, why) { if (G.mode !== 'play') return; P.hp -= n; P.hurtT = 0; ui.flash(); G.shake = Math.max(G.shake, .25); if (P.hp <= 0) lose('FILLETED', '#ff4a5e', 'You wake up at Mercy Reef. They kept some cash for stitches.', POI.hospitals[0], .15); }
 function hurtRide(n, why) { if (P.veh) damageCar(P.veh, n * 1.6); else hurt(n, why); }
 function lose(title, c, sub, at, fee) {
-  if (G.mode !== 'play') return; G.mode = 'down'; G.slow = .3; War.fail(); W.seen = false; if (P.veh) leaveCar(true); ui.big(title, c, sub, 4.2); Sound.lose();
+  if (G.mode !== 'play') return; G.mode = 'down'; G.slow = .3; War.fail(); Arms.down(title === 'NETTED'); W.seen = false; if (P.veh) leaveCar(true); ui.big(title, c, sub, 4.2); Sound.lose();
   setTimeout(() => ui.fade(() => { G.slow = 1; P.cash = Math.floor(P.cash * (1 - fee)); P.hp = 100; P.st = 1; P.ink = Math.max(P.ink, 2); P.tethers = []; P.net = 0; W.heat = 0; W.stars = 0; W.evade = 0; ui.stars(); for (const c of [...cops]) removeCop(c); harps.length = 0; P.pos.copy(at); P.vel.set(0, 0, 0); P.yaw = G.cam.yaw = 0; G.mode = 'play'; ui.stats(); store(); }), 2600);
 }
 function findCar() { let b = null, bd = 9.5; for (const v of cars) { if (v.sink || v.ai === 'pool') continue; const d = v.pos.distanceTo(P.pos) - v.d.r * .5; if (d < bd) { bd = d; b = v; } } return b; }
 function useKey() {
+  if (Arms.atShop()) { Arms.openShop(); return; }
   if (P.veh) { leaveCar(false); return; } const v = findCar(); if (!v) return;
   const driven = v.drv.visible; setDriver(v, false); P.veh = v; const owned = v.owned; v.owned = true; v.ai = 'player'; v.vel.set(Math.sin(v.yaw) * v.spd * .5, 0, Math.cos(v.yaw) * v.spd * .5); P.vel.copy(v.vel); P.pos.copy(v.pos); P.yaw = v.yaw; P.pitch = 0; P.tethers = []; Sound.door(); FX.bubbles(v.pos, 24, 6, .4); G.stats.boosted++;
   if (driven) { const c = cits.find(c => !c.on && c.k < 5) || cits.find(c => !near(c.pos, P.pos, 60)); if (c) { c.on = true; c.pos.copy(v.pos).add(_a.set(Math.cos(v.yaw) * 4, 2, -Math.sin(v.yaw) * 4)); collide(c.pos, 1.2); c.vel.set(0, 6, 0); c.scare = 6; c.from = P.pos.clone(); ui.say(pick(LINES.jack), c.pos); } }
