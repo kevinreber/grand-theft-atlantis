@@ -120,35 +120,108 @@ function taper(points, start, end, color, steps = 12, sides = 7) {
   return paint(tube, color);
 }
 
+// A swept, cambered tail blade. Rays radiate from the peduncle to the edge.
+function fluke(side, tint) {
+  const points = [], colors = [], indices = [];
+  const n = 22, rows = 6;
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) {
+    const u = i / n, v = j / rows;
+    const x = .98 * u;
+    const y = -.1 + .18 * u * u - .09 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u);
+    const leading = -2.16 - .98 * u ** 1.7;
+    const chord = .42 * (1 - u) + .38 * Math.sin(Math.PI * u) + .018;
+    const z = leading - chord * v;
+    points.push(side * x, y, z);
+    const shade = tint.clone().multiplyScalar(.58 + .32 * v + (i % 2 ? .08 : 0)).lerp(WHITE, .32 * v ** 4);
+    colors.push(shade.r,shade.g,shade.b);
+    if (j && i) {
+      const a = j * (n + 1) + i, b = a - n - 1;
+      indices.push(b-1,b,a, b-1,a,a-1);
+    }
+  }
+  const surface = new THREE.BufferGeometry();
+  surface.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  surface.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  surface.setIndex(indices); surface.computeVertexNormals();
+  const upper = surface.toNonIndexed();
+  surface.setIndex(indices.reverse()); surface.computeVertexNormals();
+  return merge([upper,surface.toNonIndexed()]);
+}
+
+function merHead(g, sk, hr, long, beard) {
+  // Elliptical horizontal sections from chin through cheekbones to the crown.
+  const head = solidLoft([[-.232,.04,.055,-.092],[-.18,.108,.125,-.053],[-.08,.151,.166,-.026],
+    [.015,.174,.199,0],[.12,.17,.186,.012],[.195,.115,.123,.014],[.22,.03,.04,0]],
+    20,20,(z,a,x,y) => sk.clone().multiplyScalar(.84 + .16 * smooth(-.18,.015,z)));
+  head.rotateX(-Math.PI/2); head.translate(0,.966,1.27); g.push(head);
+  const brow = hr.clone().multiplyScalar(.29), lips = sk.clone().lerp(col('#8e4042'),.62);
+  for (const s of [-1,1]) {
+    const x = s * .071;
+    g.push(ball(.04, '#ece5d4', mat(x,.968,1.449,0,s*.42,0,1,.41,.36),10),
+      ball(.015, '#385052', mat(x,.968,1.462,0,s*.42,0,1,1,.45),8),
+      ball(.008,BLACK,mat(x,.968,1.468),6),
+      ball(.0038,WHITE,mat(x-.004,.973,1.476),5),
+      taper([[s*.032,.966,1.465],[s*.071,.985,1.457],[s*.115,.977,1.422]],.005,.003,brow,6,4),
+      taper([[s*.033,1.01,1.464],[s*.082,1.025,1.449],[s*.126,1.012,1.42]],.009,.003,brow,6,4),
+      ball(.037,sk,mat(s*.165,.936,1.244,0,0,0,.56,1.42,.78),8));
+    if (long) g.push(paint(new THREE.TorusGeometry(.032,.006,4,12),'#dcb566',mat(s*.184,.868,1.25,0,s*1.3)));
+  }
+  g.push(taper([[0,.995,1.458],[0,.936,1.477],[0,.906,1.496]],.014,.022,sk,6),
+    ball(.022,sk,mat(0,.904,1.49,0,0,0,1.13,.76,1)),
+    taper([[-.05,.854,1.452],[0,.849,1.462],[.05,.854,1.452]],.008,.006,lips,7),
+    ball(.021,lips,mat(0,.84,1.455,0,0,0,1.72,.44,.4),8));
+  g.push(paint(new THREE.SphereGeometry(1,18,10,0,TAU,0,1.8), hr, mat(0,1.012,1.235,-.58,0,0,.2,.203,.223)));
+  for (let i = -4; i <= 4; i++) {
+    const x = i * .042, offset = Math.abs(x), y = 1.158 - offset * .83;
+    const path = [[x*.58,y-.047,1.357-offset*.28],[x,y,1.23],[x*1.14,y-.064,1.09]];
+    if (long) path.push([x*1.32+.07,y-.16,.7],[x*1.3-.06,y-.12,.25],[x+.06,y-.23+.07*Math.sin(i*2),-.5+offset*2+.12*Math.cos(i*2)]);
+    else path.push([x*.81,.89,1.122]);
+    g.push(taper(path,.064,.002,hr.clone().multiplyScalar(.68 + .14 * ((i+4)%4)),long?22:7,6));
+  }
+  if (beard) for (let i = -3; i <= 3; i++) {
+    const t = Math.abs(i)/3;
+    g.push(taper([[i*.04,.818+t*.1,1.419-t*.056],[i*.035,.745+t*.06,1.407-t*.034],[i*.026,.653+t*.074,1.37]],.044,.004,hr,6,5));
+  }
+}
+
 function merGeo({ skin, hair, tail, top, long, cop, hat, beard }) {
   const sk = col(skin), tl = col(tail), t2 = tl.clone().lerp(WHITE, .35), tp = col(top), hr = col(hair), g = [];
   g.push(solidLoft([[-2.3, .05, .06, -.1], [-1.6, .12, .13, -.08], [-.8, .24, .24, -.04], [0, .33, .29, 0], [.35, .27, .23, .06]], 40, 24, (z, a) => tl.clone().multiplyScalar(.66 + .18 * Math.cos(26 * z + Math.cos(a * 12))).lerp(t2, .58 * smooth(.65, 2.7, a))));
-  for (const s of [-1, 1]) { g.push(fin([0, .1, s * .15, .12, s * .75, -.5, s * .85, -.95, s * .4, -.62, 0, -.3], .05, 'xz', t2, mat(0, -.1, -2.25))); g.push(fin([0, 0, s * .3, -.1, s * .35, -.4, 0, -.2], .04, 'xz', t2, mat(s * .28, 0, -.2))); }
-  g.push(solidLoft([[.25, .27, .22, .05], [.6, .23, .19, .22], [.95, .34, .22, .45], [1.12, .3, .17, .58], [1.2, .1, .09, .66]], 18, 14, z => cop || !long ? (z > .4 ? tp : sk) : (z > .72 && z < 1.02 ? tp : sk)));
-  g.push(cyl(.09, .1, .22, 8, sk, mat(0, .72, 1.18, .5))); g.push(ball(.25, sk, mat(0, .96, 1.27, 0, 0, 0, 1, 1.12, 1), 12));
-  for (const s of [-1, 1]) {
-    g.push(ball(.033, BLACK, mat(s * .096, .985, 1.5, 0, 0, 0, .84, 1, .55), 8));
-    g.push(ball(.046, sk, mat(s * .232, .94, 1.26), 7));
-    g.push(taper([[s * .053, 1.045, 1.497], [s * .1, 1.054, 1.483], [s * .14, 1.04, 1.47]], .011, .005, hr, 4));
-    const elbow = [s * .46, .32, cop ? 1.37 : 1.18];
-    const hand = cop ? [s * .12, .31, 1.81] : [s * .52, .08, 1.62];
-    g.push(taper([[s * .25, .55, 1.05], [s * .36, .5, 1.09], elbow], .108, .069, cop ? tp : sk, 7),
-      ball(.07, sk, mat(...elbow), 8), taper([elbow, hand], .069, .042, sk, 6),
-      ball(.063, sk, mat(...hand, .45, 0, 0, .86, .68, 1.55), 9));
+  for (const s of [-1,1]) g.push(fluke(s, tl),
+    fin([0,0,s*.26,-.12,s*.33,-.47,0,-.2],.014,'xz',t2,mat(s*.23,0,-.28,0,0,-s*.42)));
+  const shoulder = long ? .28 : .317;
+  const trim = tp.clone().lerp(col('#ffd58a'),.58);
+  g.push(solidLoft([[.25,.27,.22,.05],[.47,.235,.178,.144],[.67,.222,.174,.263],
+    [.93,shoulder,.206,.456],[1.074,shoulder,.155,.565],[1.2,.097,.09,.66]],26,18,
+    (z,a) => z < .35 ? trim : tp.clone().multiplyScalar(.54+.32*Math.sin(a)+.1*Math.cos(14*a))));
+  g.push(taper([[0,.576,1.104],[0,.71,1.174],[0,.86,1.255]],.104,.081,sk,6,10));
+  merHead(g,sk,hr,long,beard);
+  for (const s of [-1,1]) {
+    const elbow = [s*.417,.321,cop?1.37:1.18], wrist = cop?[s*.138,.315,1.75]:[s*.49,.107,1.566];
+    g.push(ball(.112,tp,mat(s*shoulder*.87,.535,1.044),12),
+      taper([[s*shoulder*.87,.535,1.044],[s*.353,.47,1.1],elbow],.092,.059,cop?tp:sk,8),
+      taper([[s*shoulder*.87,.535,1.044],[s*.353,.47,1.1],[s*.377,.423,cop?1.19:1.126]],.106,.087,tp,7),
+      taper([[s*.371,.437,cop?1.163:1.119],[s*.383,.411,cop?1.208:1.133]],.092,.087,trim,2),
+      ball(.06,sk,mat(...elbow),8),taper([elbow,wrist],.063,.036,sk,7));
+    const hand = mat(...wrist, cop?0:.43, cop?-s*.89:0, s*.27);
+    g.push(ball(.049,sk,hand.clone().multiply(mat(0,0,.056,0,0,0,1,.56,1.48)),8));
+    for (let i = 0; i < 4; i++) {
+      const x = s*(i-1.5)*.021;
+      g.push(taper([[x,0,.096],[x*1.1,-.009,.14],[x*1.19,-.023,.179-Math.abs(i-1)*.014]],.012,.006,sk,4,4).applyMatrix4(hand));
+    }
+    g.push(taper([[-s*.036,0,.035],[-s*.067,-.008,.09],[-s*.058,-.018,.116]],.017,.009,sk,4,5).applyMatrix4(hand));
   }
-  g.push(ball(.033, sk, mat(0, .932, 1.51), 8),
-    taper([[-.06,.88,1.498],[0,.868,1.506],[.06,.88,1.498]], .011, .009, '#984942', 5));
-  g.push(paint(new THREE.SphereGeometry(.285, 18, 10, 0, TAU, 0, 1.75), hr, mat(0, .99, 1.23, -.55)));
-  if (long) for (let i = -2; i <= 2; i++) {
-    const x = i * .081, y = 1.1 - Math.abs(x) * .7;
-    g.push(taper([[x, y, 1.22], [x, y, .9], [x + .08, y - .14, .46],
-      [x - .04, y - .09, .12], [x + .13, y - .22, -.53 + Math.abs(x) * 2]],
-      .117, .005, hr.clone().multiplyScalar(.84 + .08 * i)));
+  if (hat === 'bowler') { g.push(cyl(.31, .31, .03, 18, '#26282f', mat(0, 1.16, 1.24, -.1))); g.push(ball(.218, '#26282f', mat(0, 1.16, 1.23), 10)); }
+  if (hat === 'crown') {
+    g.push(cyl(.205,.177,.075,14,'#d79e42',mat(0,1.19,1.21,-.2)));
+    for (let i = 0; i < 7; i++) {
+      const a = i*TAU/7;
+      g.push(cyl(.006,.063,.106,5,'#f4cf71',mat(.165*Math.sin(a),1.254,1.21+.165*Math.cos(a))));
+    }
   }
-  if (beard) g.push(ball(.19, hr, mat(0, .8, 1.4, .3, 0, 0, .95, 1.1, .7), 8));
-  if (hat === 'bowler') { g.push(cyl(.4, .4, .04, 14, '#26282f', mat(0, 1.16, 1.24, -.1))); g.push(ball(.27, '#26282f', mat(0, 1.2, 1.23), 10)); }
-  if (hat === 'crown') { g.push(cyl(.24, .2, .14, 10, '#ffd23d', mat(0, 1.26, 1.2, -.2))); }
-  if (hat === 'bag') g.push(box(.12, .32, .42, '#8a5a2e', mat(.56, -.12, 1.62)));
+  if (hat === 'bag') g.push(box(.12,.32,.42,'#754124',mat(.5,-.13,1.66)),
+    box(.13,.055,.425,'#ac7146',mat(.5,.01,1.66)),
+    taper([[.5,0,1.55],[.5,.088,1.63],[.5,0,1.77]],.016,.016,'#613721',7));
   if (cop) { g.push(cyl(.33, .27, .14, 12, '#17233f', mat(0, 1.23, 1.22, -.1))); g.push(cyl(.27, .27, .07, 12, '#0b1020', mat(0, 1.14, 1.23, -.1))); g.push(box(.36, .03, .2, '#0b1020', mat(0, 1.12, 1.52, .2))); g.push(cyl(.07, .07, .03, 6, '#ffd23d', mat(0, 1.25, 1.53, 1.5))); g.push(cyl(.06, .06, .03, 6, '#ffd23d', mat(.14, .66, 1.16, 1)));
     g.push(cyl(.05, .06, 1.7, 7, '#59636d', mat(0, .33, 2.05, Math.PI / 2))); g.push(box(.1, .24, .5, '#5a3a24', mat(0, .25, 1.45))); g.push(cyl(0, .1, .3, 4, '#dfe9ee', mat(0, .33, 3.02, Math.PI / 2))); g.push(cyl(.11, .11, .16, 8, '#ffb52e', mat(0, .42, 1.8, 0, 0, Math.PI / 2))); }
   return merge(g).scale(1.25, 1.25, 1.25);
