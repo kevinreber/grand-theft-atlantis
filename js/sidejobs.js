@@ -39,7 +39,7 @@ const SideJobs = {
   },
   accept() {
     if (!this.offer()) return false;
-    if (W.stars) { ui.note('Lose the cops first'); return true; }
+    if (W.stars) { ui.note('Lose the cops first'); return !findCar(); } // never block a getaway ride
     save.side = near(P.pos,this.club,11) ? 'club' : 'bell';
     if (save.side === 'club') {
       if (!save.tape) {
