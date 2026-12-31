@@ -203,7 +203,7 @@ function updateCops(dt) {
     for (const c of [...cops]) if (!near(c.pos, P.pos, 330)) removeCop(c);
   }
   // how well hidden are we?
-  const spd = P.vel.length(); W.cover = inkHide() ? 'ink' : coverAt(P.pos); const night = 1 - OC.oT.value.y;
+  const spd = P.vel.length(); W.cover = Gladys.riding ? 'coral' : inkHide() ? 'ink' : coverAt(P.pos); const night = 1 - OC.oT.value.y;
   W.sight = (125 - night * 40) * (P.veh ? 1.15 : spd < 5 ? .75 : 1); if (W.cover === 'ink') W.sight = 5; else if (W.cover === 'kelp') W.sight = P.veh ? 45 : spd < 12 ? 9 : 24; else if (W.cover) W.sight = spd < 12 ? 16 : 30;
   if (P.pos.y > SURF + 2) W.sight = 60;
   let seen = false;
@@ -318,7 +318,7 @@ function lose(title, c, sub, at, fee) {
 }
 function findCar() { let b = null, bd = 9.5; for (const v of cars) { if (v.sink || v.ai === 'pool') continue; const d = v.pos.distanceTo(P.pos) - v.d.r * .5; if (d < bd) { bd = d; b = v; } } return b; }
 function useKey() {
-  if (SideJobs.accept() || Yard.accept()) return;
+  if (Gladys.riding && Gladys.use()) return; if (SideJobs.accept() || Yard.accept() || Gladys.use()) return;
   if (Arms.atShop()) { Arms.openShop(); return; }
   if (P.veh) { leaveCar(false); return; } const v = findCar(); if (!v) return;
   const driven = v.drv.visible; setDriver(v, false); P.veh = v; const owned = v.owned; v.owned = true; v.ai = 'player'; v.vel.set(Math.sin(v.yaw) * v.spd * .5, 0, Math.cos(v.yaw) * v.spd * .5); P.vel.copy(v.vel); P.pos.copy(v.pos); P.yaw = v.yaw; P.pitch = 0; P.tethers = []; Sound.door(); FX.bubbles(v.pos, 24, 6, .4); G.stats.boosted++;

@@ -34,5 +34,19 @@
  C.go('inhale',3.4);C.nip=0;P.hp=100;const far0=P.pos.set(C.mouth.x,C.mouth.y,C.mouth.z+70).distanceTo(C.mouth);P.vel.set(0,0,0);go(25);check(P.pos.distanceTo(C.mouth)<far0-8,'pulled in');
  C.go('raise',1.05);C.side='L';C.struck=0;P.hp=100;C.madness(0);go(60,()=>{const h=C.parts.find(p=>p.n==='handL').pos;P.pos.copy(h).x+=14;P.vel.set(0,0,0)});const slam=100-P.hp;check(slam>5&&slam<50,'slam '+slam);out.push('Cthulhu: stare '+(gaze|0)+', slam '+(slam|0));
  P.hp=100;cash=P.cash;G.t+=1;Beasts.hurt(C.parts[0],99999,C.pos.clone());check(P.cash===cash+CT.prize,'paid 3');C.t=-1;go(3,()=>P.pos.set(0,20,0));check(C.alive()&&C.state==='sleep','sleeps again '+C.state);
+ // --- crabs and lobsters lie buried, dig themselves out, snap, and go back to sleep
+ for(const c of Crabs){const kd=c.K.name,by=(d,y)=>{const s=Math.sin(c.yaw),k=Math.cos(c.yaw);P.pos.set(c.pos.x+s*d,c.pos.y+y,c.pos.z+k*d);P.vel.set(0,0,0)};
+  P.pos.set(c.pos.x,150,c.pos.z);go(5);check(c.state==='hide','buried '+kd+c.state);by(30,8);go(3);check(c.state==='rise',kd+' rises '+c.state);
+  let snapped=0,most=0,m=0;for(;m<900&&!snapped;m++){P.hp=100;by(27,3);go(1);most=Math.max(most,100-P.hp);if(most>5)snapped=1;check(c.B.every(b=>finite(b.position)&&Number.isFinite(b.quaternion.x)),'crab pose')}check(snapped&&most<40,kd+' snap '+most);
+  check(c.legs.every(l=>l.k<1||Math.abs(l.p.y-groundAt(l.p.x,l.p.z))<1.5),kd+' feet on the sea bed');
+  const shell=c.hp;G.t+=1;Beasts.hurt(c.parts[0],40,c.pos);const a=shell-c.hp;G.t+=1;Beasts.hurt(c.parts[1],40,c.pos);check(shell-a-c.hp>a*3,kd+' soft face');
+  go(260,()=>{P.pos.set(c.pos.x,150,c.pos.z);P.vel.set(0,0,0)});check(c.state==='hide',kd+' digs in '+c.state);cash=P.cash;G.t+=1;Beasts.hurt(c.parts[1],9999,c.pos);check(P.cash===cash+600,'paid '+kd);out.push(kd+' snap '+(most|0))}
+ // --- the Red Tide leaves strangers alone, then circles and dives when crossed
+ const R=RedTide;R.go('glide');R.pos.set(5,96,640);P.pos.set(0,20,0);go(700,()=>{P.pos.set(0,20,0);P.vel.set(0,0,0);check(finite(R.pos),'red lost')});check(R.state==='glide'&&Math.hypot(R.pos.x-RT.x,R.pos.z-RT.z)<190,'red patrol');
+ const st=()=>{P.pos.set(-120,95,640);P.vel.set(0,0,0)},rs=new Set();R.anger();P.hp=100;let worst=0,sum=0;go(520,()=>{st();rs.add(R.state);sum+=100-P.hp;worst=Math.max(worst,100-P.hp);P.hp=100});check(['circle','aim','dive','tired'].every(s=>rs.has(s))&&sum>12&&worst<30,'red dives '+[...rs]+' '+sum+' '+worst);out.push('Red Tide, three dives standing still: '+(sum|0));
+ cash=P.cash;G.t+=1;Beasts.hurt(R.parts[1],99999,R.pos);check(P.cash===cash+RT.prize,'paid red');go(10);R.t=-1;go(2);check(R.alive()&&R.state==='glide','red returns');
+ // --- Gladys: a ride heals, hides, steers and lets go
+ const g=Gladys;P.pos.copy(g.seat).y+=6;go(1);check(g.offer()==='Ride Gladys','offer');P.hp=40;P.vel.set(0,0,0);useKey();check(g.riding,'aboard');W.stars=2;const outward=Math.sign(angDiff(g.yaw,Math.atan2(g.pos.x,g.pos.z)))<0?'KeyD':'KeyA';keys[outward]=keys.KeyW=true;const y1=g.yaw;go(70);keys[outward]=keys.KeyW=false;
+ check(P.hp>55,'heals '+P.hp);check(Math.abs(angDiff(y1,g.yaw))>.5&&P.pos.distanceTo(g.seat)<2,'steers '+angDiff(y1,g.yaw)+' '+P.pos.distanceTo(g.seat));W.stars=0;useKey();check(!g.riding,'hops off');go(700,()=>{P.pos.set(0,20,0);P.vel.set(0,0,0)});check(Math.hypot(g.pos.x,g.pos.z)>330&&Math.hypot(g.pos.x,g.pos.z)<470,'back on her round '+Math.hypot(g.pos.x,g.pos.z));
  return 'monster checks passed: '+out.join('; ');
 }

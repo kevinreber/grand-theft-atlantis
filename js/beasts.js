@@ -106,7 +106,7 @@ const Beasts = {
     if (b.hp <= 0) { b.hp = 0; P.cash += b.prize; ui.big(b.beaten[0], '#ffd23d', `${b.beaten[1]}, S$${b.prize.toLocaleString('en-US')}`, 5); ui.stats(); Sound.boom(P.pos); Sound.star(); G.shake = 1; b.fall(); store(); } else b.stung?.(n);
   },
   update(dt) { for (const b of this.L) { b.sore = Math.max(0, (b.sore || 0) - dt); b.flash = damp(b.flash || 0, 0, 5, dt); b.update(dt); } },
-  radar(edge) { for (const b of this.L) if (b.alive()) edge(b.pos.x, b.pos.z, 13, b.tint, b.icon); },
+  radar(edge) { for (const b of this.L) if (b.alive() && (!b.quiet || b.angry)) edge(b.pos.x, b.pos.z, 13, b.tint, b.icon); edge(Gladys.pos.x, Gladys.pos.z, 13, '#9ff0c0', 'G'); },
   // a health bar for whichever monster is after you
   hud() { const b = this.L.find(b => b.alive() && b.on && (b.sore > 0 || b.angry)), e = $('beast'); e.classList.toggle('show', !!b && G.mode === 'play'); if (b) { e.querySelector('span').textContent = b.name; e.querySelector('i').style.width = b.hp / b.max * 100 + '%'; } },
   // keep the shark outside a solid ball. Returns true on contact
