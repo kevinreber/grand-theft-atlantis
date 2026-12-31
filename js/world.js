@@ -78,6 +78,7 @@ function collide(p, r) {
       }
     }
   }
+  hit = Deep.wall(p, r) || hit;
   const g = groundAt(p.x, p.z) + r * .8;
   if (p.y < g) { p.y = g; if (!hit) hit = _n.set(0, 1, 0); }
   return hit;
