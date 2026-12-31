@@ -110,8 +110,21 @@ function updateCar(v, dt) {
 const cits = []; const CAP = 13; let citMesh = [];
 const LINES = { scared: ['SHARK!', 'My tail!', 'Not again!', 'Swim for it!', 'Call the A.P.D.!', 'I taste terrible!', 'Aaaagh!', 'He has a SHIRT!'], jack: ['Hey! My ride!', 'I just had it waxed!', 'That was a lease!', 'Somebody stop that fish!'], idle: ['Nice shirt.', 'Lovely current today.', 'Rent in Pearl Heights is criminal.', 'Did you see the game?', 'Is that Vinnie Mako?', 'Water you looking at?'] };
 function initCits() {
-  citMesh = CITIZENS.map(c => { const g = c.make(), m = bodyMat(c.mode, { hair: !!g.attributes.sway }); m.uB.value.y = c.mode === 2 ? .12 : .16; const M = new THREE.InstancedMesh(g, m, CAP); M.frustumCulled = false; for (let i = 0; i < CAP; i++) M.setMatrixAt(i, _hide); G.scene.add(M); return M; });
-  for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < CAP; i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
+  citMesh = CITIZENS.map(c => {
+    const g = c.make(), mer = !!g.attributes.stroke, m = bodyMat(c.mode, {mer});
+    m.uB.value.y = c.mode === 2 ? .12 : .16;
+    function batch(geometry) {
+      const mesh = new THREE.InstancedMesh(geometry,m,CAP);
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      G.scene.add(mesh);
+      return mesh;
+    }
+    const mesh = batch(g);
+    if (mer) mesh.farBatch = batch(distantSwimmer(g));
+    return mesh;
+  });
+  for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < (CITIZENS[k].mode === 1 ? 8 : CAP); i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
 }
 function sidewalk(x, z, out) { // nearest-ish spot on a pavement
   if (Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), -150) + rnd(3, 14), z);
@@ -120,19 +133,26 @@ function sidewalk(x, z, out) { // nearest-ish spot on a pavement
 function spawnCit(c, x, z) { sidewalk(x, z, c.pos); collide(c.pos, 1.2); c.on = true; c.scare = 0; c.vel.set(0, 0, 0); newGoal(c); }
 function newGoal(c) { sidewalk(c.pos.x + rnd(-50, 50), c.pos.z + rnd(-50, 50), c.goal); }
 function scareAt(p, r, t = 5) { for (const c of cits) if (c.on && near(c.pos, p, r)) { if (c.scare <= 0 && rnd() < .4) ui.say(pick(LINES.scared), c.pos); c.scare = t; c.from = p.clone(); } }
-function chompCit(c, eaten = true) { if (!c.on) return; FX.bubbles(c.pos, 26, 6, .4); FX.puff(c.pos, 5, 3, .5, 2.2, [.95, .4, .5], .5, .7); c.on = false; c.cd = rnd(4, 9); citMesh[c.k].setMatrixAt(c.i, _hide); citMesh[c.k].instanceMatrix.needsUpdate = true; const n = rnd(5, 60) | 0; drop(c.pos, n); if (eaten) { P.hp = Math.min(100, P.hp + 12); G.stats.chomps++; } }
+function chompCit(c, eaten = true) { if (!c.on) return; FX.bubbles(c.pos, 26, 6, .4); FX.puff(c.pos, 5, 3, .5, 2.2, [.95, .4, .5], .5, .7); c.on = false; c.cd = rnd(4, 9); if (c.batch) { c.batch.setMatrixAt(c.slot, _hide); c.batch.instanceMatrix.needsUpdate = true; } const n = rnd(5, 60) | 0; drop(c.pos, n); if (eaten) { P.hp = Math.min(100, P.hp + 12); G.stats.chomps++; } }
 function updateCits(dt) {
+  for (const m of citMesh) { m.count = 0; if (m.farBatch) m.farBatch.count = 0; }
   for (const c of cits) {
     if (!c.on) { c.cd -= dt; if (c.cd < 0) { c.cd = rnd(.2, 1.2); const o = offscreen(60, 200); if (o && Math.max(Math.abs(o[0]), Math.abs(o[1])) < 860) spawnCit(c, o[0], o[1]); } continue; }
-    const d2 = c.pos.distanceToSquared(P.pos); if (d2 > 250 * 250) { c.on = false; citMesh[c.k].setMatrixAt(c.i, _hide); continue; }
+    const d2 = c.pos.distanceToSquared(P.pos); if (d2 > 250 * 250) { c.on = false; c.batch = null; continue; }
     let sp = c.k === 5 ? 2.6 : 4.2; c.scare -= dt;
     if (c.scare > 0) { _a.copy(c.pos).sub(c.from || P.pos); _a.y = Math.abs(_a.y) * .4 + 3; _a.normalize(); sp = 14; }
     else { _a.copy(c.goal).sub(c.pos); if (_a.lengthSq() < 9) newGoal(c); _a.normalize(); if (d2 < 90 && !P.veh && rnd() < dt * .12) ui.say(pick(LINES.idle), c.pos); }
     c.vel.lerp(_a.multiplyScalar(sp), 1 - Math.exp(-2.5 * dt)); c.pos.addScaledVector(c.vel, dt); if (d2 < 120 * 120 && collide(c.pos, 1.1) && c.scare <= 0 && rnd() < .05) newGoal(c);
     const h = Math.hypot(c.vel.x, c.vel.z); if (h > .3) c.yaw += angDiff(c.yaw, Math.atan2(c.vel.x, c.vel.z)) * (1 - Math.exp(-5 * dt)); c.pitch = damp(c.pitch, Math.atan2(c.vel.y, h + 1) * .8, 4, dt);
-    _eu.set(-c.pitch, c.yaw, 0); _m4.compose(c.pos, _qq.setFromEuler(_eu), _one); citMesh[c.k].setMatrixAt(c.i, _m4);
+    _eu.set(-c.pitch, c.yaw, 0); _m4.compose(c.pos, _qq.setFromEuler(_eu), _one); const mesh = citMesh[c.k];
+    c.batch = mesh.farBatch && c.pos.distanceToSquared(G.cam.pos)>45*45 ? mesh.farBatch : mesh;
+    c.slot = c.batch.count++;
+    c.batch.setMatrixAt(c.slot, _m4);
   }
-  for (const m of citMesh) m.instanceMatrix.needsUpdate = true;
+  for (const m of citMesh) {
+    m.instanceMatrix.needsUpdate = true;
+    if (m.farBatch) m.farBatch.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // --- crime and witnesses --------------------------------------------------------------------------------
@@ -158,13 +178,13 @@ const COP = {
 };
 const ROSTER = [{ mer: 4, orca: 1 }, { mer: 4, orca: 1 }, { mer: 4, orca: 2 }, { mer: 4, orca: 3, manta: 1 }, { mer: 4, orca: 4, manta: 1, sword: 2 }, { mer: 5, orca: 6, manta: 2, sword: 3 }];
 function initCops() {
-  copGeo = { mer: merGeo({ skin: '#c98d66', hair: '#241d22', tail: '#24407a', top: '#1b2c55', cop: 1 }), orca: orcaGeo(), sword: swordGeo(), manta: mantaGeo() };
+  copGeo = { mer: merGeo({ id: 5, tail: '#24407a', cop: 1 }), orca: orcaGeo(), sword: swordGeo(), manta: mantaGeo() };
   harpMesh = new THREE.InstancedMesh(harpoonGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), 40); harpMesh.frustumCulled = false; for (let i = 0; i < 40; i++) harpMesh.setMatrixAt(i, _hide); G.scene.add(harpMesh);
   ropeGeo = new THREE.BufferGeometry(); ropeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 6), 3)); const rl = new THREE.LineSegments(ropeGeo, new THREE.LineBasicMaterial({ color: '#ffe2a8' })); rl.frustumCulled = false; G.scene.add(rl);
   spotCone = new THREE.ConeGeometry(1, 1, 24, 1, true); spotCone.translate(0, -.5, 0);
 }
 function spawnCop(type, x, y, z) {
-  const d = COP[type], m = bodyMat(d.mode); m.uB.value.y = d.amp; const mesh = new THREE.Mesh(copGeo[type], m); mesh.scale.setScalar(d.size); mesh.frustumCulled = false; G.scene.add(mesh);
+  const d = COP[type], m = bodyMat(d.mode, {mer: type === 'mer'}); m.uB.value.y = d.amp; const mesh = new THREE.Mesh(copGeo[type], m); mesh.scale.setScalar(d.size); mesh.frustumCulled = false; G.scene.add(mesh);
   const c = { type, d, mesh, uB: m.uB.value, pos: mesh.position.set(x, y, z), vel: V(), yaw: rnd() * TAU, pitch: 0, hp: d.hp, state: 'patrol', goal: V(x, y, z), cd: rnd(1, 2.5), think: rnd(0, .25), dir: V(0, 0, 1), phase: rnd() * 6, sees: false, stun: 0 };
   if (type === 'manta') { c.cone = new THREE.Mesh(spotCone, new THREE.MeshBasicMaterial({ color: '#fff4c0', transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); c.cone.material.defines = { GLOW: 1 }; c.cone.frustumCulled = false; G.scene.add(c.cone); c.spot = V(x, 0, z); }
   cops.push(c); return c;
@@ -296,7 +316,7 @@ function useKey() {
   if (Arms.atShop()) { Arms.openShop(); return; }
   if (P.veh) { leaveCar(false); return; } const v = findCar(); if (!v) return;
   const driven = v.drv.visible; setDriver(v, false); P.veh = v; const owned = v.owned; v.owned = true; v.ai = 'player'; v.vel.set(Math.sin(v.yaw) * v.spd * .5, 0, Math.cos(v.yaw) * v.spd * .5); P.vel.copy(v.vel); P.pos.copy(v.pos); P.yaw = v.yaw; P.pitch = 0; P.tethers = []; Sound.door(); FX.bubbles(v.pos, 24, 6, .4); G.stats.boosted++;
-  if (driven) { const c = cits.find(c => !c.on && c.k < 5) || cits.find(c => !near(c.pos, P.pos, 60)); if (c) { c.on = true; c.pos.copy(v.pos).add(_a.set(Math.cos(v.yaw) * 4, 2, -Math.sin(v.yaw) * 4)); collide(c.pos, 1.2); c.vel.set(0, 6, 0); c.scare = 6; c.from = P.pos.clone(); ui.say(pick(LINES.jack), c.pos); } }
+  if (driven) { const c = cits.find(c => !c.on && CITIZENS[c.k].mode === 1) || cits.find(c => !near(c.pos, P.pos, 60)); if (c) { c.on = true; c.pos.copy(v.pos).add(_a.set(Math.cos(v.yaw) * 4, 2, -Math.sin(v.yaw) * 4)); collide(c.pos, 1.2); c.vel.set(0, 6, 0); c.scare = 6; c.from = P.pos.clone(); ui.say(pick(LINES.jack), c.pos); } }
   if (!owned) { if (v.d.cop) crime(2, 'Stealing a police cruiser', true); else if (driven) crime(1, 'Grand theft aqua'); else crime(.6, 'Hotwiring a ride'); }
   ui.car(v.d.name); Radio.enter(); ui.phoneOnce('car', 'Cousin Hammer', "Sweet ride. R changes the station. If it gets hot, Inky's Respray (pink on your map) wipes your stars for S$100.");
 }

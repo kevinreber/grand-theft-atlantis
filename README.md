@@ -34,6 +34,8 @@ The open world is in place: swimming, residents, traffic, wanted stars, hiding, 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.
 
+The swimmers in `lib/merfolk.js` use [MakeHuman CC0 assets](docs/merfolk/SOURCES.md).
+
 ## Story checks
 
 With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. The checks use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, a way into every graveyard wreck, mission failure, retries and both sets of choices. They do not test live driving or combat balance.
