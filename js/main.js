@@ -67,7 +67,7 @@ function bindInput() {
   }
 }
 function step(dt) { // one tick of the world. Tests call this directly.
-  const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); War.update(d); Gangs.update(d); Arms.update(d); SideJobs.update(d); Locker.update(d); Yard.update(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
+  const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); War.update(d); Gangs.update(d); Arms.update(d); SideJobs.update(d); Locker.update(d); Yard.update(d); Beasts.update(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
   updateCamera(dt); updateSky(run ? dt : 0); Yard.mist(G.cam.pos); world.update(G.cam.pos, G.t); if (G.mode !== 'title') updateHud(dt, camera); Sound.update(dt);
 }
 function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); GFX.resize(); }
@@ -76,7 +76,7 @@ function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; $('view').append(renderer.domElement);
   const scene = G.scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0, .001); camera = new THREE.PerspectiveCamera(64, 1, .3, 1900); scene.add(camera);
   sunL = new THREE.DirectionalLight('#fff', 2); hemi = new THREE.HemisphereLight('#fff', '#234', 1.4); glowL = new THREE.PointLight('#8fefff', 0, 60, 1.6); copL = [0, 1].map(() => new THREE.PointLight('#f00', 0, 70, 1.5)); scene.add(sunL, hemi, glowL, ...copL);
-  GFX.init(renderer, scene, camera, sunL, save.gfx); world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); War.init(); Gangs.init(); Arms.init(); Locker.init(); SideJobs.init(); Yard.init(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
+  GFX.init(renderer, scene, camera, sunL, save.gfx); world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); War.init(); Gangs.init(); Arms.init(); Locker.init(); SideJobs.init(); Yard.init(); Beasts.init(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
   resize(); addEventListener('resize', resize); bindInput(); ui.stars(); ui.stats(); setInterval(() => G.mode === 'play' && store(), 8000);
   let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.TEST) return; const raw = (now - last) / 1000; last = now; step(clamp(raw, .001, .05)); GFX.render();
     // keep it smooth: drop resolution when slow, restore when there is room
