@@ -381,11 +381,15 @@ function buildWorld(scene) {
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.6,.55)*(.8+.4*b.b),curb*.6);
           diffuseColor.rgb*=1.-.5*smoothstep(1.2,0.,abs(d-9.5))*(1.-road);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.07,.095)*(.55+.9*b.b)*(.8+.4*c.b),road);
+          // Sediment settles against the kerb and wears through lane paint.
+          float silt=smoothstep(6.7,9.4,d+1.7*(b.b-.5))*road*near;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.26,.18)*(.45+c.b),silt*.56);
+          float wear=1.-near*.65*smoothstep(.55,.78,c.b*.7+b.b*.3);
           float cross_=step(max(g.x,g.y),10.5);
           float along=g.x<g.y?p.y:p.x; float dash=step(fract(along/9.),.5);
           float mk=(1.-smoothstep(.22,.22+aa,d))*dash*(1.-cross_)+(1.-smoothstep(.16,.16+aa,abs(d-8.3)))*(1.-cross_);
           float zm=max(g.x,g.y), za=max(fwidth(zm),.02), zf=abs(fract(d/2.4)-.5)*2.4; float zeb=smoothstep(9.8-za,9.8+za,zm)*(1.-smoothstep(14.-za,14.+za,zm))*step(d,7.5)*smoothstep(.6-aa,.6+aa,zf);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.95,.9),(mk+zeb*.7)*road*far);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.95,.9),clamp(mk+zeb*.7,0.,1.)*road*far*wear);
           totalEmissiveRadiance+=vec3(.05,.9,.8)*mk*road*far*(1.05-oT.y); oGlow+=vec3(.02,.3,.28)*mk*road*far*(1.-oT.y);
         } }`);
   };
@@ -403,14 +407,33 @@ function buildWorld(scene) {
       diffuseColor.rgb*=mix(1.,(.84+.34*a.b)*(.86+.28*b.b)*(an.y>.6?1.:.86+.28*st.b),solid);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.36,.6,.42),solid*smoothstep(.5,.68,a.b+(b.b-.5)*.4)*smoothstep(38.,0.,vOW.y)*.4); // algae climbs from the seabed
       vec3 bn=an.y>.6?vec3(b.r-.5,0.,b.g-.5):an.x>an.z?vec3(0.,b.g-.5,b.r-.5):vec3(b.r-.5,b.g-.5,0.); vec3 wb=wn+bn*.5*near*solid;
+      // Staggered stone courses on the solid street-level walls.
+      vec2 block=uw/vec2(2.4,.76), pixel=max(fwidth(block),vec2(.001));
+      block.x+=.5*mod(floor(block.y),2.);
+      vec2 seam=abs(fract(block+.5)-.5);
+      vec2 mortar=1.-smoothstep(vec2(.009,.026)-pixel,vec2(.009,.026)+pixel,seam);
+      float stone=solid*near*(1.-smoothstep(3.,6.,vOW.y))*(1.-step(.5,vWin.z))*(1.-smoothstep(.02,.1,an.y));
+      float bevel=exp(-fract(block.y)*16.)-exp((fract(block.y)-1.)*16.);
+      diffuseColor.rgb*=1.+stone*(.23*(h21(floor(block))-.5)-.46*max(mortar.x,mortar.y)+.29*bevel);
       if(vWin.z>.5){ bool rnd=vWin.z>150.; vec3 T=rnd?normalize(vec3(wn.z,0.,-wn.x)):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.);
         vec2 q=vWin.xy/vec2(3.1,3.7),id=floor(q),f=q-id,aa=fwidth(q)*.7+.004; float farW=smoothstep(130.,280.,dd);
         vec2 e=min(f-vec2(.15,.18),vec2(.85,.84)-f)/aa; float w=clamp(min(e.x,e.y)+.5,0.,1.); vec2 e2=min(f-vec2(.09,.11),vec2(.91,.91)-f)/aa; float fr=clamp(min(e2.x,e2.y)+.5,0.,1.)-w; w=mix(w,.42,farW); fr*=1.-farW;
         float r=h21(id+floor(vWin.z+.5)*7.3),r2=h21(id.yx+3.); float on=smoothstep(.7-.22*nite,.74-.22*nite,r);
         vec3 lc=r>.9?vec3(1.,.35,.7):r>.8?vec3(.3,1.,.95):vec3(1.,.72,.36);
+        // Recessed glazing with vertical mullions, transoms and a shaded reveal.
+        vec2 bars=1.-smoothstep(vec2(.009)-aa,vec2(.009)+aa,abs(f-vec2(.5,.69)));
+        float detail=1.-smoothstep(38.,105.,dd);
+        float frame=max(bars.x,bars.y)*detail*w;
+        float reveal=(1.-smoothstep(.0,.075,min(f.x-.15,.84-f.y)))*detail*w;
+        diffuseColor.rgb*=1.-.46*reveal;
+        w-=frame;
         // look into a little room behind each pane
         vec3 rd=vec3(dot(V,T)/3.1,V.y/3.7,max(-dot(V,wn),.02)/4.6); vec3 k=vec3(((rd.x>0.?1.:0.)-f.x)/rd.x,((rd.y>0.?1.:0.)-f.y)/rd.y,1./rd.z); float m=min(k.x,min(k.y,k.z)); vec3 h=vec3(f,0.)+rd*m;
-        float room=m==k.z?.85:m==k.y?(rd.y>0.?1.25:.4):.6; room*=1.-.35*h.z; if(m==k.z) room*=1.-.75*step(h.y,.22+.4*r2)*step(abs(h.x-.25-.5*r2),.2); room=mix(room,.75,smoothstep(60.,150.,dd));
+        float room=m==k.z?.85:m==k.y?(rd.y>0.?1.25:.4):.6; room*=1.-.35*h.z;
+        // Floor skirting and a ceiling fixture follow the ray intersection.
+        room*=1.-.55*detail*(1.-smoothstep(.04,.065,h.y))*step(.015,h.y);
+        if(m==k.y && rd.y>0.) room+=detail*1.6*(1.-smoothstep(.08,.13,length((h.xz-.5)*vec2(1.,2.))));
+         if(m==k.z) room*=1.-.75*step(h.y,.22+.4*r2)*step(abs(h.x-.25-.5*r2),.2); room=mix(room,.75,smoothstep(60.,150.,dd));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.07,.1)*(.4+room),w*.92); diffuseColor.rgb*=1.+fr*(f.y<.5?.45:-.35);
         totalEmissiveRadiance+=lc*w*on*room*(.2+.62*nite)*(.55+.45*r2); oGlow+=lc*w*on*room*nite*.3*r2;
         vec3 rf=reflect(V,normalize(wn+bn*.12+vec3(h21(id)-.5,h21(id+9.)-.5,h21(id+5.)-.5)*.05)); vec3 env=oceanCol(rf); float fz=1.-abs(dot(V,wn)); totalEmissiveRadiance+=env*env*w*(.1+.75*fz*fz*fz)*(1.-.6*on*nite)*(.75+.5*a.b);
@@ -490,12 +513,16 @@ function buildWorld(scene) {
       vec4 A=texture2D(oN,p*.0045+vec2(t*.004,t*.0025)), B=texture2D(oN,p*.017-vec2(t*.007,-t*.005)), C=texture2D(oN,p.yx*.06+vec2(t*.016,t*.011));
       vec2 s=(A.rg-.5)*.7+(B.rg-.5)*.7*md+(C.rg-.5)*.5*nr; s+=vec2(cos(p.x*.045+t*1.1)*.05,cos(p.y*.06-t*.9)*.054); float c=caus(p*1.4,t*1.3); vec3 o; float a=1.;
       if(oT.w<.5){ // from below: a bright window straight up, a mirror of the deep around it
-        vec3 n=normalize(vec3(s.x*.8,1.,s.y*.8)); float cs=dot(d,n); vec3 base=oceanCol(d); float win=smoothstep(.5,.8,cs);
+        vec3 n=normalize(vec3(s.x*.8,1.,s.y*.8)); float cs=dot(d,n); vec3 base=oceanCol(d); // Snell’s window at the water-to-air critical angle, softened over one pixel.
+        const float eta=1.333;
+        float critical=sqrt(1.-1./(eta*eta)), edge=clamp(fwidth(cs),.012,.085);
+        float win=smoothstep(critical-edge,critical+edge,cs);
+        vec3 skyRay=refract(d,-n,eta);
         o=mix(oceanCol(reflect(d,-n)*vec3(1.,.6,1.))*.95,oUp.rgb*(1.02+.35*(B.b-.5))+.06*oT.y,win); o+=c*oUp.rgb*(.1+.4*win)*(.3+.7*oT.y)*md;
-        float sn=max(dot(normalize(d+vec3(s.x,0.,s.y)*.5),uSun),0.); o+=(pow(sn,220.)*1.6+pow(sn,14.)*.32)*vec3(1.,.96,.82)*(.15+.85*oT.y);
+        float sn=max(dot(skyRay,uSun),0.); o+=(pow(sn,220.)*1.6+pow(sn,14.)*.32)*win*vec3(1.,.96,.82)*(.15+.85*oT.y);
         float f=1.-exp(-pow(l*oT.z*.8,1.35)); o=mix(o,base,f); a=.95; }
       else { // from above: sky reflection, sun glitter, foam on the crests
-        vec3 n=normalize(vec3(s.x*.55,1.,s.y*.55)); vec3 r=reflect(d,n); r.y=abs(r.y); float fr=.03+.97*pow(1.-max(dot(-d,n),0.),5.);
+        vec3 n=normalize(vec3(s.x*.55,1.,s.y*.55)); vec3 r=reflect(d,n); r.y=abs(r.y); float fr=.0204+.9796*pow(1.-clamp(dot(-d,n),0.,1.),5.);
         float hh=sin(p.x*.045+t*1.1)*.55+sin(p.y*.06-t*.9)*.45; vec3 deep=mix(vec3(.0,.1,.19),vec3(.02,.42,.46),clamp(.35+hh*.22+(A.b-.5)*1.3,0.,1.))*(.12+.88*oT.y);
         o=mix(deep,skyCol(r,uSun),clamp(fr,0.,1.)); o+=pow(max(dot(r,uSun),0.),350.)*vec3(1.,.9,.7)*2.2*(.1+.9*oT.y); o+=pow(max(dot(r,uSun),0.),24.)*vec3(1.,.75,.45)*.16;
         float foam=smoothstep(.63,.8,B.b*.62+C.b*.42+hh*.07)*(.35+.65*smoothstep(.4,.6,texture2D(oN,p*.21-t*.01).b))*smoothstep(420.,40.,l); o=mix(o,vec3(.85,.96,1.)*(.2+.8*oT.y),foam*.6);

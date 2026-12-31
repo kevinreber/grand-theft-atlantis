@@ -65,7 +65,7 @@ const OCEAN_GLSL = `
 uniform vec4 oMid,oUp,oDown; uniform sampler2D oN;
 vec3 oceanCol(vec3 d){
   vec3 c=mix(oMid.rgb,oUp.rgb,smoothstep(0.02,.85,d.y));
-  return mix(c,oDown.rgb,smoothstep(0.02,-.6,d.y));
+  return mix(c,oDown.rgb,1.-smoothstep(-.6,.02,d.y));
 }
 float caus(vec2 p,float t){ // two webs drifting across each other
   vec2 w=(texture2D(oN,p*.011+t*.006).rg-.5)*.06;
@@ -91,16 +91,19 @@ vec3 lampLight(vec3 p){
   S.fog_pars_fragment = `uniform vec4 oT;\n${OCEAN_GLSL}\n#ifdef USE_FOG\nvarying vec3 vOW;\n#endif`;
   S.fog_fragment = `#ifdef USE_FOG
   vec3 oV=vOW-cameraPosition; float oD=length(oV);
-  float oF=1.-exp(-pow(oD*oT.z,1.35));
   #ifdef GLOW
-    gl_FragColor.rgb*=1.-oF;
+    gl_FragColor.rgb*=exp(-pow(oD*oT.z,1.35));
   #else
     float cz=caus(vOW.xz+vOW.y*.35,oT.x)*oT.y*smoothstep(-90.,60.,vOW.y)*exp(-oD*.01);
     #ifdef LAMBERT
       cz*=oLit; gl_FragColor.rgb+=oGlow;
     #endif
     if(vOW.y<${SURF.toFixed(1)}) gl_FragColor.rgb+=gl_FragColor.rgb*cz*(1.15-.75*dot(gl_FragColor.rgb,vec3(.33)));
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,oceanCol(oV/max(oD,.001)),oF);
+    // Water absorbs warm light faster. Keep nearby colours and air fog intact.
+    vec3 haze=oceanCol(oV/max(oD,.001));
+    float water=(1.-oT.w)*smoothstep(2.,30.,oD);
+    vec3 transmission=exp(-pow(oD*oT.z,1.35)*mix(vec3(1.),vec3(2.65,1.08,.88),water));
+    gl_FragColor.rgb=mix(haze,gl_FragColor.rgb,transmission);
   #endif
   #endif`;
   // Every Lambert material in the game gets wet highlights, reflections of the
