@@ -35,7 +35,8 @@ function begin() {
   if (G.mode !== 'title') return; Sound.start(); $('title').classList.add('gone'); setTimeout(() => $('title').remove(), 900); P.cash = save.cash; G.cam.yaw = P.yaw; G.cam.pitch = -.04; ui.stats(); ui.stars(); setMode('play'); lastDist = '';
   ui.phone('Cousin Hammer', TOUCH ? 'Vinnie! Fresh out of Alcatrawl and already in a loud shirt. Stick to swim, drag to look. Go and stretch your fins.' : 'Vinnie! Fresh out of Alcatrawl and already in a loud shirt. WASD to swim, mouse to steer, hold Shift to boost. Go and stretch your fins.');
   ui.phone('Cousin Hammer', TOUCH ? 'Need wheels? Get close to any ride and tap Ride. Bite chomps whatever is in front of you.' : 'Need wheels? Get close to any ride and press E. Click to chomp whatever is in front of you.');
-  ui.phone('Cousin Hammer', 'And swim straight up at full speed some time. You will like what happens.');
+  ui.phone('Cousin Hammer', TOUCH ? 'Near the surface, hold Boost and Up together. You will like what happens.' : 'Near the surface, hold Shift and Space together. You will like what happens.');
+  War.call();
 }
 function press(k) {
   if (k === 'KeyP' || k === 'Escape') { if (G.mode === 'play') setMode('pause'); else if (G.mode === 'pause' || G.mode === 'map') setMode('play'); return; }
@@ -55,7 +56,7 @@ function bindInput() {
   document.addEventListener('pointerlockchange', () => { const was = lock; lock = document.pointerLockElement === cv; if (was && !lock && G.mode === 'play') setMode('pause'); else if (lock && G.mode !== 'play' && G.mode !== 'down') document.exitPointerLock(); /* the grant can arrive after a quick pause */ });
   if (!TOUCH) { cv.addEventListener('mousedown', e => { if (G.mode !== 'play') return; if (!lock) grab(); if (e.button === 0) doBite(); if (e.button === 2) dropInk(); }); addEventListener('mousemove', e => { if (G.mode === 'play') look(clamp(e.movementX, -150, 150), clamp(e.movementY, -150, 150)); }); addEventListener('contextmenu', e => e.preventDefault()); }
   $('go').onclick = begin; $('resume').onclick = () => setMode('play'); $('closemap').onclick = () => setMode('play'); $('openmap').onclick = () => setMode('map');
-  $('vol').oninput = e => { Sound.vol = +e.target.value; }; $('reset').onclick = () => { save.conch = []; save.found = []; P.cash = 0; for (const t of items) if (t.kind === 'conch') { t.gone = false; t.m.visible = true; } store(); $('reset').textContent = 'Progress cleared'; };
+  $('vol').oninput = e => { Sound.vol = +e.target.value; }; $('reset').onclick = () => { save.conch = []; save.found = []; War.reset(); P.cash = 0; for (const t of items) if (t.kind === 'conch') { t.gone = false; t.m.visible = true; } store(); $('reset').textContent = 'Progress cleared'; };
   // touch: left half steers, right half looks
   if (TOUCH) { let sid = null, lid = null, ox = 0, oy = 0, lx = 0, ly = 0; const nub = $('nub'), base = $('stick');
     cv.addEventListener('pointerdown', e => { if (e.clientX < innerWidth * .45 && sid === null) { sid = e.pointerId; ox = e.clientX; oy = e.clientY; base.style.left = ox + 'px'; base.style.top = oy + 'px'; base.classList.add('on'); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } });
@@ -65,7 +66,7 @@ function bindInput() {
   }
 }
 function step(dt) { // one tick of the world. Tests call this directly.
-  const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
+  const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); War.update(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
   updateCamera(dt); updateSky(run ? dt : 0); world.update(G.cam.pos, G.t); if (G.mode !== 'title') updateHud(dt, camera); Sound.update(dt);
 }
 function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -74,7 +75,7 @@ function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; $('view').append(renderer.domElement);
   const scene = G.scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0, .001); camera = new THREE.PerspectiveCamera(64, 1, .3, 1900); scene.add(camera);
   sunL = new THREE.DirectionalLight('#fff', 2); hemi = new THREE.HemisphereLight('#fff', '#234', 1.4); glowL = new THREE.PointLight('#8fefff', 0, 60, 1.6); copL = [0, 1].map(() => new THREE.PointLight('#f00', 0, 70, 1.5)); scene.add(sunL, hemi, glowL, ...copL);
-  world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
+  world = buildWorld(scene); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); War.init(); drawMapBase(); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
   resize(); addEventListener('resize', resize); bindInput(); ui.stars(); ui.stats(); setInterval(() => G.mode === 'play' && store(), 8000);
   let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.TEST) return; const raw = (now - last) / 1000; last = now; step(clamp(raw, .001, .05)); renderer.render(scene, camera);
     // keep it smooth: drop resolution when slow, restore when there is room

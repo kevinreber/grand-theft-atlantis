@@ -14,12 +14,14 @@ Open `index.html` in a browser.
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
+- `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
+- `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
 - `js/main.js` input, camera, day and night, main loop
 
 Every change goes through a pull request. Merging to `main` updates the live game.
 
 ## Status
-The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Missions come next, and a playable mermaid may follow.
+The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Act 1 of the story, four missions against the Surface Navy, is playable. Acts 2 and 3 come next, and a playable mermaid may follow.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.

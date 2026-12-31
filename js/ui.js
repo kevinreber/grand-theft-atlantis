@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'grand-theft-atlantis';
-let save = { conch: [], cash: 0, found: [] }; try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { }
+let save = { conch: [], cash: 0, found: [], war: 0 }; try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { }
 function store() { save.cash = P.cash; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { } }
 const money = n => 'S$' + Math.floor(n).toLocaleString('en-US').padStart(1, '0');
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.6l3.1 6.9 7.4.8-5.5 5 1.6 7.4L12 17.9l-6.6 3.8L7 14.3l-5.5-5 7.4-.8z"/></svg>';
@@ -47,7 +47,7 @@ function drawRadar() {
   x.save(); x.translate(C, C); x.rotate(yaw + Math.PI); const k = HALF * 2 / MAPN * Z, [mx, mz] = m2(P.pos.x, P.pos.z); x.scale(k, k); x.drawImage(mapCv, -mx, -mz); x.restore();
   if (W.stars) { const [a, b] = T(W.last.x, W.last.z), r = (W.seen ? 26 : Math.min(26 + W.evade * 6, 110)) * Z; x.fillStyle = W.seen ? 'rgba(255,60,80,.3)' : 'rgba(255,205,60,.22)'; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); }
   const edge = (px, pz, r, c, ch) => { let [a, b] = T(px, pz); const d = Math.hypot(a - C, b - C); if (d > C - 30) { a = C + (a - C) / d * (C - 30); b = C + (b - C) / d * (C - 30); } icon(x, a, b, r, c, ch); };
-  { let s = POI.sprays[0]; for (const q of POI.sprays) if (q.distanceToSquared(P.pos) < s.distanceToSquared(P.pos)) s = q; edge(s.x, s.z, 12, '#ff4fd8', 'S'); }
+  { let s = POI.sprays[0]; for (const q of POI.sprays) if (q.distanceToSquared(P.pos) < s.distanceToSquared(P.pos)) s = q; edge(s.x, s.z, 12, '#ff4fd8', 'S'); } War.radar(edge);
   for (const t of items) if (!t.gone && t.kind !== 'ink' && !t.open && near(t.p, P.pos, 130)) { const [a, b] = T(t.p.x, t.p.z); x.fillStyle = t.kind === 'conch' ? '#ffd23d' : '#e6b6ff'; x.beginPath(); x.arc(a, b, 6, 0, TAU); x.fill(); }
   for (const c of cops) { const [a, b] = T(c.pos.x, c.pos.z), f = W.stars ? ((G.t * 5 | 0) % 2 ? '#ff4a5e' : '#4f8dff') : '#7fb0ff'; if (W.stars) { const h = Math.atan2(-c.dir.x * cs + c.dir.z * sn, c.dir.x * sn + c.dir.z * cs) - Math.PI / 2, R = Math.min(W.sight, 60) * Z; x.fillStyle = c.sees ? 'rgba(255,74,94,.35)' : 'rgba(120,180,255,.28)'; x.beginPath(); x.moveTo(a, b); x.arc(a, b, R, h - .55, h + .55); x.fill(); } x.fillStyle = f; x.strokeStyle = '#071420'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 7, 0, TAU); x.fill(); x.stroke(); }
   arrow(x, C, C, -(P.yaw - yaw), 15); x.restore();
@@ -58,12 +58,13 @@ function drawRadar() {
 function drawFull() {
   const cv = $('fullmap'), x = cv.getContext('2d'), S = 900; x.drawImage(mapCv, 0, 0, S, S); x.textAlign = 'center'; x.font = '26px Yellowtail, cursive'; x.lineWidth = 5; x.lineJoin = 'round';
   for (const [n, a, b] of [['Downtown Atlantis', 0, 95], ['Pearl Heights', -300, 60], ['The Neon Strip', 0, 336], ['Little Lagoon', 0, -300], ['Eastfin', 300, -60], ['Rust Harbor', 560, 90], ['Smugglers Kelp', -40, 640], ['Midnight Trench', 630, 620], ['Shipwreck Shallows', 640, -470], ['Temple of Poseidon', 0, -690], ['Mount Barnacle', -610, -680], ['Coral Gables', -610, 500]]) { const [p, q] = m2(a, b); x.strokeStyle = '#06182a'; x.strokeText(n, p, q); x.fillStyle = save.found.includes(n) ? '#fff' : '#9fc4cf'; x.fillText(n, p, q); }
-  for (const s of POI.sprays) icon(x, ...m2(s.x, s.z), 13, '#ff4fd8', 'S'); for (const s of POI.jails) icon(x, ...m2(s.x, s.z), 13, '#5aa0ff', 'P'); for (const s of POI.hospitals) icon(x, ...m2(s.x, s.z), 13, '#ff6a78', 'H'); arrow(x, ...m2(P.pos.x, P.pos.z), Math.PI - P.yaw, 17);
+  for (const s of POI.sprays) icon(x, ...m2(s.x, s.z), 13, '#ff4fd8', 'S'); for (const s of POI.jails) icon(x, ...m2(s.x, s.z), 13, '#5aa0ff', 'P'); for (const s of POI.hospitals) icon(x, ...m2(s.x, s.z), 13, '#ff6a78', 'H'); War.map((a, b, c, ch) => icon(x, ...m2(a, b), 14, c, ch)); arrow(x, ...m2(P.pos.x, P.pos.z), Math.PI - P.yaw, 17);
   $('mapstat').textContent = `${save.conch.length} of ${POI.conches.length} golden conches, ${save.found.length} of ${DISTRICTS.length - 1} districts found`;
 }
 // --- per-frame HUD --------------------------------------------------------------------------------------------
 let lastDist = '', hudT = 0; const _s = V();
 function updateHud(dt, camera) {
+  War.hud(camera);
   cashShown = Math.abs(P.cash - cashShown) < 1 ? P.cash : damp(cashShown, P.cash, 8, dt); $('cash').textContent = money(cashShown);
   $('stars').classList.toggle('lost', W.stars > 0 && !W.seen);
   hudT -= dt; if (hudT < 0) { hudT = .033; drawRadar(); }
