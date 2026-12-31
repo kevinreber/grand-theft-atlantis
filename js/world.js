@@ -311,13 +311,10 @@ for (let i = 0; i < 190; i++) {
   const t = srand(), x = lerp(TR[0], TR[2], t) + sr(-75, 75), z = lerp(TR[1], TR[3], t) + sr(-75, 75), g = groundAt(x, z); if (g > -25 || Math.abs(x) > 860 || Math.abs(z) > 860) continue;
   const c = spick(['#38ffd0', '#7a5cff', '#22b8ff', '#ff4fd8']), h = sr(2, 11); pCyl(x, g - .5, z, .35, h, '#1d3a4a', { seg: 5 }); pDome(x, g + h - .8, z, sr(1, 3), c, { emi: 1.1, seg: 8, sy: .6 }); glow(x, g + h, z, sr(9, 18), c);
 }
+// The Kraken itself is built in locker.js. Its old sleeping body used eight random
+// numbers here, and everything planted below depends on that count.
 const KRAKEN = V(595, 0, 580); KRAKEN.y = groundAt(595, 580);
-{
-  const k = KRAKEN, c = '#6b2f5c'; pBall(k.x, k.y + 4, k.z, 20, c, { sy: .8, seg: 32 }); pBall(k.x + 12, k.y + 22, k.z + 14, 15, '#7d3a6c', { seg: 32 }); colCyl(k.x, k.z, 19, k.y - 5, k.y + 20);
-  pBox(k.x - 9, k.y + 10, k.z - 16.4, 8, .8, 1.4, '#ffb52e', { emi: 1, ry: .4 }); pBox(k.x + 6, k.y + 10, k.z - 18.4, 8, .8, 1.4, '#ffb52e', { emi: 1, ry: -.3 });
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, w = sr(.5, 1.1); for (let q = 0; q < 52; q++) { const u = q / 52, r = 16 + u * 55, b = a + Math.sin(u * 6 + i) * w * u, x = k.x + Math.sin(b) * r, z = k.z + Math.cos(b) * r, g = groundAt(x, z); pBall(x, g + 1 + Math.max(0, Math.sin(u * 9 + i)) * 5, z, lerp(5.2, .8, u), c, { seg: 12 }); if (q % 5 === 0) pBall(x, g + 2.5 + Math.max(0, Math.sin(u * 9 + i)) * 5, z, lerp(4, .6, u), '#c77aa8', { seg: 6 }); } }
-  glow(k.x, k.y + 14, k.z - 16, 30, '#ffb52e');
-}
+for (let i = 0; i < 8; i++) srand();
 // --- wild planting ---------------------------------------------------------------------------------
 const isWild = (x, z) => rectD(x, z, -CITY - 16, -CITY - 16, CITY + 16, CITY + 16) > 0 && rectD(x, z, CITY, -210, 725, 210) > 0;
 for (let i = 0; i < 26; i++) { const x = sr(-290, 300), z = sr(470, 740); if (segDist(x, z, TR) < 130) continue; const r = sr(24, 42), hh = sr(30, 52); COVER.push({ x, z, r, y1: groundAt(x, z) + hh * .85, kind: 'kelp' }); for (let k = 0; k < r * 2.1; k++) { const a = srand() * TAU, q = Math.sqrt(srand()) * r; KELP.push([x + Math.sin(a) * q, z + Math.cos(a) * q, hh * sr(.7, 1.15)]); } }

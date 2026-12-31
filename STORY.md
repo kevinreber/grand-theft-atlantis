@@ -39,4 +39,4 @@ Take the recording back to **F** to expose the landlord on air for S$900 and fre
 
 ### J · The Locker Bell
 
-A retired ferryman named Davy Jones keeps a lunch pier southeast of the city. He blames Moby Dick for the disappearance of his bell. Swim alongside the white whale to hear the real thief ringing it from Midnight Trench. At the Kraken, wait outside nine metres during a red surge and swim through each echo when the ring turns teal. Return the bell for S$750. Each echo is a checkpoint. Finish before The Family Jewel for an extra clue in Hammer’s confession.
+A retired ferryman named Davy Jones keeps a lunch pier southeast of the city. He blames Moby Dick for the disappearance of his bell. Swim alongside the white whale to hear the real thief ringing it from Midnight Trench. At the Kraken, wait outside sixteen metres during a red surge and swim through each echo when the ring turns teal. Return the bell for S$750. Each echo is a checkpoint. Finish before The Family Jewel for an extra clue in Hammer’s confession.
