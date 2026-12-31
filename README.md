@@ -9,6 +9,7 @@ Plain scripts, no build step. three.js r160 is in `lib/`.
 Open `index.html` in a browser.
 
 - `js/core.js` helpers, ocean shader (fog, caustics), geometry tools
+- `js/gfx.js` how a frame is drawn: shadows, light shafts, glow, quality levels (use `GFX.render()`)
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
 - `js/actors.js` player, residents, traffic, cops, harpoons, items

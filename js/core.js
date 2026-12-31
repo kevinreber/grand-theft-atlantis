@@ -33,6 +33,23 @@ const fbm = (x, y) => noise(x, y) * .55 + noise(x * 2.1, y * 2.1) * .28 + noise(
 // yaw/pitch -> unit direction. Yaw 0 looks along +z.
 const dirOf = (yaw, pitch, out = V()) => out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
 
+// One tileable texture feeds every surface detail: sand grain, wall grime, water
+// ripples (rg = slope, b = height) and the caustic light web (a).
+function bakeNoise() {
+  const S = 512, H = new Float32Array(S * S), D = new Uint8Array(S * S * 4), M = S - 1;
+  const L = []; for (let o = 0, f = 8; o < 6; o++, f *= 2) { const g = new Float32Array(f * f); for (let i = 0; i < f * f; i++) g[i] = hash2(i % f + o * 17.3, (i / f | 0) + o * 9.1); L.push([f, g, .5 ** o * .52]); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let h = 0; for (const [f, g, a] of L) { const u = x / S * f, v = y / S * f, i = u | 0, j = v | 0, p = u - i, q = v - j, sx = p * p * (3 - 2 * p), sy = q * q * (3 - 2 * q), i1 = (i + 1) % f, j1 = (j + 1) % f; h += a * lerp(lerp(g[j * f + i], g[j * f + i1], sx), lerp(g[j1 * f + i], g[j1 * f + i1], sx), sy); } H[y * S + x] = h; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const o = y * S + x, k = o * 4, dx = H[y * S + (x + 1 & M)] - H[y * S + (x - 1 & M)], dy = H[(y + 1 & M) * S + x] - H[(y - 1 & M) * S + x];
+    // the light web: warped cell borders, bright where two cells meet
+    const C = 9, wu = x / S * C + Math.sin(y / S * TAU * 2 + 1) * .28 + Math.sin(y / S * TAU * 5) * .1, wv = y / S * C + Math.sin(x / S * TAU * 2) * .28 + Math.cos(x / S * TAU * 5) * .1, cu = Math.floor(wu), cv = Math.floor(wv); let f1 = 9, f2 = 9;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const gx = (cu + i + C) % C, gy = (cv + j + C) % C, q = Math.hypot(cu + i + hash2(gx + 3.1, gy) - wu, cv + j + hash2(gx, gy + 7.7) - wv); if (q < f1) { f2 = f1; f1 = q; } else if (q < f2) f2 = q; }
+    const c = Math.exp((f1 - f2) * 11) * .8 + Math.exp((f1 - f2) * 3) * .3;
+    D[k] = clamp(128 - dx * 900, 0, 255); D[k + 1] = clamp(128 - dy * 900, 0, 255); D[k + 2] = clamp(H[o] * 255, 0, 255); D[k + 3] = clamp(c * 255, 0, 255);
+  }
+  const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 // --- ocean uniforms ---------------------------------------------------------
 // Plain objects on purpose: three.js clones vectors per material but keeps a
 // plain object by reference, so one write here reaches every material.
@@ -41,17 +58,31 @@ const OC = {
   oMid: { value: { x: .1, y: .5, z: .6, w: 0 } },
   oUp: { value: { x: .4, y: .8, z: .9, w: 0 } },
   oDown: { value: { x: 0, y: .2, z: .3, w: 0 } },
+  oSun: { value: { x: 0, y: 1, z: 0 } },               // direction of the light
+  oN: { value: bakeNoise() },                          // detail texture: normal xy, height, caustics
 };
 const OCEAN_GLSL = `
-uniform vec4 oMid,oUp,oDown;
+uniform vec4 oMid,oUp,oDown; uniform sampler2D oN;
 vec3 oceanCol(vec3 d){
   vec3 c=mix(oMid.rgb,oUp.rgb,smoothstep(0.02,.85,d.y));
   return mix(c,oDown.rgb,smoothstep(0.02,-.6,d.y));
 }
-float caus(vec2 p,float t){
-  p*=.2; vec2 q=p+vec2(sin(p.y*1.7+t),cos(p.x*1.9-t*.8))*.6;
-  float a=abs(sin(q.x*2.+t*.6)+sin(q.y*2.3-t*.5)+sin((q.x+q.y)*1.6+t*.4));
-  float b=1.-min(a*.62,1.); return b*b*b;
+float caus(vec2 p,float t){ // two webs drifting across each other
+  vec2 w=(texture2D(oN,p*.011+t*.006).rg-.5)*.06;
+  float a=texture2D(oN,p*.021+w+vec2(t*.012,t*.008)).a, b=texture2D(oN,mat2(.8,.6,-.6,.8)*p*.0165-w-vec2(t*.01,-t*.011)).a;
+  return min(a,b)*1.1+a*b*1.3;
+}`;
+// light pools under the jellyfish street lamps, worked out from the street grid
+const LAMP_GLSL = `
+vec3 lampLight(vec3 p){
+  vec3 s=vec3(0.); if(max(abs(p.x),abs(p.z))>${(CITY + 26).toFixed(1)}||p.y>30.||p.y<-2.) return s;
+  for(int k=0;k<4;k++){
+    vec2 o=k==0?vec2(11.,27.72):k==1?vec2(-11.,63.):k==2?vec2(27.72,-11.):vec2(63.,11.);
+    vec2 id=floor((p.xz-o)/84.+.5), d=p.xz-id*84.-o; float q=dot(d,d)+(p.y-7.5)*(p.y-7.5)*.6;
+    s+=(mod(id.x+id.y+30.,3.)>.5?vec3(1.,.3,.55):vec3(.15,.8,1.))/(1.+q*.022)*smoothstep(900.,100.,q);
+  }
+  if(p.z>255.){ vec3 c=.5+.5*cos(vec3(0.,2.1,4.2)+p.x*.045+sin(p.z*.05)*1.2); s+=c*c*.6*smoothstep(30.,0.,p.y); } // neon spill on the Strip
+  return s*2.1;
 }`;
 {
   const S = THREE.ShaderChunk;
@@ -64,13 +95,39 @@ float caus(vec2 p,float t){
   #ifdef GLOW
     gl_FragColor.rgb*=1.-oF;
   #else
-    if(vOW.y<${SURF.toFixed(1)}){
-      float cz=caus(vOW.xz+vOW.y*.35,oT.x*.9)*oT.y*smoothstep(-90.,60.,vOW.y)*exp(-oD*.012);
-      gl_FragColor.rgb+=gl_FragColor.rgb*cz*.5;
-    }
+    float cz=caus(vOW.xz+vOW.y*.35,oT.x)*oT.y*smoothstep(-90.,60.,vOW.y)*exp(-oD*.01);
+    #ifdef LAMBERT
+      cz*=oLit; gl_FragColor.rgb+=oGlow;
+    #endif
+    if(vOW.y<${SURF.toFixed(1)}) gl_FragColor.rgb+=gl_FragColor.rgb*cz*(1.15-.75*dot(gl_FragColor.rgb,vec3(.33)));
     gl_FragColor.rgb=mix(gl_FragColor.rgb,oceanCol(oV/max(oD,.001)),oF);
   #endif
   #endif`;
+  // Every Lambert material in the game gets wet highlights, reflections of the
+  // water and the light of nearby street lamps. material.defines.GLOSS sets how much.
+  const L = THREE.ShaderLib.lambert;
+  L.fragmentShader = L.fragmentShader.replace('void main() {', `
+#ifndef GLOSS
+#define GLOSS .35
+#endif
+uniform vec3 oSun; vec3 oGlow=vec3(0.); float oLit=1.;
+${LAMP_GLSL}
+void main() {`).replace('#include <opaque_fragment>', `
+  #ifdef USE_FOG
+  { vec3 wN=inverseTransformDirection(normal,viewMatrix), vd=normalize(vOW-cameraPosition), r=reflect(vd,wN); float sh=1.;
+    #if NUM_DIR_LIGHTS > 0
+      sh=clamp(directLight.color.g/max(directionalLights[0].color.g,.001),0.,1.);
+      outgoingLight+=directionalLights[0].color*pow(max(dot(r,oSun),0.),28.)*sh*oT.y*GLOSS*.3;
+    #endif
+    oLit=(.12+.88*sh)*smoothstep(-.35,.6,wN.y);
+    vec3 env=oceanCol(r); float fr=1.-abs(dot(vd,wN)); outgoingLight+=env*env*fr*fr*fr*GLOSS;
+    if(oT.y<.9) outgoingLight+=diffuseColor.rgb*lampLight(vOW)*(1.-oT.y);
+    #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
+      oGlow+=max(vColor.rgb-1.,0.)*.45;
+    #endif
+  }
+  #endif
+  #include <opaque_fragment>`);
   for (const k in THREE.ShaderLib) Object.assign(THREE.ShaderLib[k].uniforms, OC);
 }
 
