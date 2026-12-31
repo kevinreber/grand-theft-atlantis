@@ -174,23 +174,24 @@ const Deep = {
     // two siphonophores: living chains of lights, longer than a whale
     this.chains = [0, 1].map(i => { const pts = [], g = []; for (let k = 0; k < 12; k++) pts.push([Math.sin(k * .75) * (5 + k * 1.1), k * 1.5, Math.cos(k * .75) * (5 + k * 1.1)]); const cv = new THREE.CatmullRomCurve3(pts.map(p => V(...p))); g.push(taper(pts, .22, .1, lit(i ? '#7a5cff' : '#2f9dff', 1.2), 110, 5)); for (let k = 0; k < 90; k++) { const p = cv.getPointAt(k / 89); g.push(ball(k % 6 ? .26 : .6, lit(i ? (k % 6 ? '#d08aff' : '#ff6ad0') : (k % 6 ? '#5fe8ff' : '#ffd27a'), k % 6 ? 2.6 : 3.4), mat(p.x, p.y, p.z), 6)); if (k % 3 === 0) g.push(taper([[p.x, p.y, p.z], [p.x + .3, p.y - 2, p.z], [p.x - .2, p.y - 4 - k % 4, p.z + .3]], .04, .01, lit(i ? '#ff8ae0' : '#8ff4ff', 1.5), 5, 3)); } const m = new THREE.Mesh(merge(g), new THREE.MeshLambertMaterial({ vertexColors: true })), [x, z] = abyssPt(1 + i * 3, .3); m.position.set(x, i ? -300 : -365, z); m.userData.nocast = true; root.add(m); return m; });
     // soft halos round the moving lights
-    const N = this.N = 7 + 12 + n + 9, g = this.hg = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['color', 3], ['aS', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(N * s), s));
+    const N = this.N = 7 + 12 + n + 9 + 5, g = this.hg = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['color', 3], ['aS', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(N * s), s));
     const hm = new THREE.PointsMaterial({ map: world.dotTex, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, size: 1, toneMapped: false }); hm.defines = { GLOW: 1 }; hm.onBeforeCompile = s => { s.vertexShader = 'attribute float aS;\n' + s.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size*aS;'); }; hm.customProgramCacheKey = () => 'deep-halo';
-    const h = new THREE.Points(g, hm); h.frustumCulled = false; root.add(h); this.ready = true;
+    const h = new THREE.Points(g, hm); h.frustumCulled = false; root.add(h); Squid.init(root); this.ready = true;
   },
   // crawlers walk round the vents and the whale
   skirt(p, r, dt) { for (const [x, z, q] of ABYSS.hot) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, over = q + r - d; if (over > 0) { const k = Math.min(over, 4 * dt || over) / d; p.x += dx * k; p.z += dz * k; } } },
   halo(p, s, c, k = 1) { const i = this.hn++; if (i >= this.N) return; const A = this.hg.attributes; A.position.setXYZ(i, p.x, p.y, p.z); A.color.setXYZ(i, c.r * k, c.g * k, c.b * k); A.aS.setX(i, s); },
   // what the player can bite or shoot
-  targets() { return this.root.visible ? this.anglers.filter(a => a.hp > 0) : []; },
+  targets() { return this.root.visible ? [...this.anglers.filter(a => a.hp > 0), ...Squid.targets()] : []; },
   hurt(a, n, at) {
+    if (a.squid) return Squid.hurt(a, n, at);
     if (a.hp <= 0) return; a.hp -= n; a.mad = 8; FX.bubbles(at, 14, 5, .35); FX.flash(at, 4, [.3, 1, .9], .25);
     if (a.hp <= 0) { FX.bubbles(a.pos, 50, 9, .5); FX.puff(a.pos, 8, 4, 1, 4, [.1, .5, .5], .6, 1.4); drop(a.pos, 120); a.mesh.visible = false; a.off = 45; ui.pop('LIGHTS OUT', a.pos.clone()); Sound.crunch(); }
   },
   update(dt) {
     if (!this.ready) return; const cam = G.cam.pos, on = this.root.visible = Math.hypot(cam.x - ABYSS.x, cam.z - ABYSS.z) < 330 && cam.y < 40; if (!on) return; const t = G.t, deep = P.pos.y < -200 && G.mode === 'play'; this.hn = 0;
     if (deep) { ui.phoneOnce('abyss', 'Cousin Hammer', TOUCH ? 'You found Rock Bottom! The A.P.D. can barely see you down there. If a little light wants to be friends, it has teeth.' : 'You found Rock Bottom! The A.P.D. can barely see you down there. If a little light wants to be friends, it has teeth.'); this.song = (this.song ?? 4) - dt; if (this.song < 0) { this.song = rnd(9, 20); const f = rnd(48, 82); Sound.tone(f, f * rnd(.6, 1.3), 4, 'sine', .2); Sound.tone(f * 1.5, f * rnd(1, 1.7), 3.2, 'sine', .07); } }
-    this.hunt(dt);
+    this.hunt(dt); Squid.update(dt);
     this.loops.forEach((l, li) => {
       for (const s of l.S) { s.a += s.w * dt; const [x, z] = abyssPt(s.a, s.r); s.c.set(x, s.y + Math.sin(s.a * 2.7) * 8, z); const [x2, z2] = abyssPt(s.a + Math.sign(s.w) * .05, s.r); s.v = Math.atan2(x2 - x, z2 - z); }
       l.F.forEach((f, i) => { _a.copy(f.s.c).add(f.o); _a.y += Math.sin(t * .8 + f.k) * 1.2; _a.y = Math.max(_a.y, groundAt(_a.x, _a.z) + 2); const d = f.p.distanceTo(P.pos); if (d < 11) _a.add(_b.copy(f.p).sub(P.pos).normalize().multiplyScalar(22 - d)); if (f.p.y < -900) f.p.copy(_a); f.p.lerp(_a, 1 - Math.exp(-(d < 12 ? 4 : 1.6) * dt)); l.M.setMatrixAt(i, _m4.compose(f.p, _qq.setFromEuler(_eu.set(0, f.s.v + Math.sin(t + f.k) * .2, 0)), _b.setScalar(f.z))); if (li === 1) this.halo(_a.set(f.p.x + Math.sin(f.s.v) * 3, f.p.y - 1.7, f.p.z + Math.cos(f.s.v) * 3), 4, RED, .8); }); l.M.instanceMatrix.needsUpdate = true;
@@ -215,6 +216,6 @@ const Deep = {
     }
   },
   // the two police lamps are free down here, so lend them to the nearest lights
-  lamps(L) { if (this.k < .3 || !this.root.visible) return; const S = [...this.anglers.filter(a => a.hp > 0 && a.lure).map(a => [a.lure, TEAL, 190]), ...this.jl.filter(j => j.s > 2.6).map(j => [j.q, j.c, 60 + j.s * 24])].sort((p, q) => p[0].distanceToSquared(P.pos) - q[0].distanceToSquared(P.pos)); L.forEach((l, i) => { const s = S[i]; if (l.intensity || !s) return; l.position.copy(s[0]); l.color.copy(s[1]); l.intensity = s[2] * this.k; }); },
+  lamps(L) { if (this.k < .3 || !this.root.visible) return; const S = [[Squid.beak, PINK, 320 * (Squid.glow * .5 + Squid.flash)], ...this.anglers.filter(a => a.hp > 0 && a.lure).map(a => [a.lure, TEAL, 190]), ...this.jl.filter(j => j.s > 2.6).map(j => [j.q, j.c, 60 + j.s * 24])].sort((p, q) => p[0].distanceToSquared(P.pos) - q[0].distanceToSquared(P.pos)); L.forEach((l, i) => { const s = S[i]; if (l.intensity || !s) return; l.position.copy(s[0]); l.color.copy(s[1]); l.intensity = s[2] * this.k; }); },
 };
 const TEAL = col('#5dffe6'), RED = col('#ff3d6e'), t2 = a => G.t * 5 + a.phase;
