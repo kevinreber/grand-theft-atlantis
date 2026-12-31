@@ -72,8 +72,24 @@ const Arms = {
     this.photos(); this.load(); this.buildUI();
   },
   signs() {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 128px "Barlow Condensed",sans-serif'; x.shadowColor = '#ff5a2e'; x.shadowBlur = 26; x.fillStyle = '#ffe9c4'; for (let i = 0; i < 2; i++) x.fillText('AMMU-NAUTILUS', 512, 86, 960);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = this.signMat ??= new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }); const g = new THREE.PlaneGeometry(19, 3);
+    if (!this.signMat) {
+      const c = document.createElement('canvas'); c.width = 1536; c.height = 240;
+      const x = c.getContext('2d');
+      x.fillStyle = '#102331'; x.fillRect(0, 0, c.width, c.height);
+      x.lineWidth = 6; x.strokeStyle = '#e69556'; x.strokeRect(10, 10, 1516, 220);
+      const label = 'AMMU-NAUTILUS';
+      x.font = '900 168px "Barlow Condensed",sans-serif';
+      x.letterSpacing = '5px';
+      const bounds = x.measureText(label);
+      x.translate(768, 120);
+      const scale = Math.min(1400 / bounds.width, 148 / (bounds.actualBoundingBoxAscent + bounds.actualBoundingBoxDescent));
+      x.scale(scale, scale);
+      x.fillStyle = '#fff1d2'; x.shadowColor = '#ff762e'; x.shadowBlur = 14;
+      x.fillText(label, -bounds.width / 2, (bounds.actualBoundingBoxAscent - bounds.actualBoundingBoxDescent) / 2);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      this.signMat = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+    }
+    const m = this.signMat, g = new THREE.PlaneGeometry(19, 3);
     return [0, 1, 2, 3].map(i => { const s = new THREE.Mesh(g, m), a = i * Math.PI / 2; s.rotation.y = a; s.position.set(Math.sin(a) * 10.7, -6.6, Math.cos(a) * 10.7); return s; });
   },
   // take a picture of each model for the menus
