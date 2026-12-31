@@ -6,18 +6,44 @@ const WHITE = col('#ffffff'), BLACK = col('#0b0d12');
 
 const solidLoft = (keys, rings, seg, colour) => loft(keys, rings, seg, colour, true);
 
-function sharkGeo() {
-  const top = col('#5f7f95'), bel = col('#eef3f1'), shirt = col('#ff4f8f'), leaf = col('#19b8a6'), petal = col('#fff4e2'), heart = col('#ffc73d'), gum = col('#7d2436');
-  const sections = [[-3.1, .07, .13, .12], [-2.5, .13, .19, .1], [-1.6, .36, .42, .04], [-.6, .68, .74, 0], [.4, .85, .9, 0], [1.2, .82, .84, .02], [1.9, .66, .62, .08], [2.5, .42, .36, .14], [2.84, .22, .16, .16], [2.98, .065, .05, .17], [3, .002, .002, .17]];
-  const body = solidLoft(sections, 150, 64, (z, a, x, y, raw) => {
-    if (z < 1.12 && z > -1.15) { // the holiday shirt
-      if (z > 1.03 || z < -1.07) return petal;
-      if (a > 2.95) return col('#d93a74');
-      const cu = raw * 2.05, cv = z * 2.3, iu = Math.floor(cu), iv = Math.floor(cv), fu = cu - iu - .5, fv = cv - iv - .5, r = Math.hypot(fu, fv), t = Math.atan2(fu, fv) + iu + iv * 2;
-      if ((iu + iv) % 2 === 0) { if (r < .11) return heart; if (r < .27 + .15 * Math.cos(t * 5)) return petal; }
-      else if (r < .16 + .2 * Math.abs(Math.cos(t * 1.5))) return leaf;
-      return shirt;
+// Draw one repeating panel of the holiday shirt. The white margin leaves skin
+// and accessories unchanged when they sample the corner of the texture.
+let shirtMap;
+function holidayPrint() {
+  if (shirtMap) return shirtMap;
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1024, 512);
+  ctx.fillStyle = '#e6386a'; ctx.fillRect(0, 64, 1024, 384);
+  for (let row = 0; row < 3; row++) for (let i = -1; i <= 8; i++) {
+    ctx.save(); ctx.translate(128 * i + (row % 2 ? 64 : 0), 146 + row * 110);
+    ctx.rotate((i % 2 ? .45 : -.45) + row);
+    for (let j = 0; j < 3; j++) {
+      ctx.rotate(TAU / 3); ctx.fillStyle = '#087971'; ctx.beginPath();
+      ctx.ellipse(38, 0, 30, 12, -.31, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#70d4ad'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(19, 6); ctx.lineTo(60, -7); ctx.stroke();
     }
+    for (let j = 0; j < 5; j++) {
+      ctx.rotate(TAU / 5); ctx.fillStyle = '#fff2d8'; ctx.beginPath();
+      ctx.ellipse(19, 0, 21, 14, .22, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = '#ffad29'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  for (const y of [82, 430]) {
+    ctx.fillStyle = '#fff1cf'; ctx.fillRect(0, y - 11, 1024, 22);
+    ctx.fillStyle = '#11776c'; ctx.fillRect(0, y - 5, 1024, 10);
+    for (let x = 0; x < 1024; x += 8) ctx.fillRect(x, y + 14, 5, 2);
+  }
+  shirtMap = new THREE.CanvasTexture(canvas); shirtMap.colorSpace = THREE.SRGBColorSpace;
+  shirtMap.wrapS = THREE.RepeatWrapping; shirtMap.anisotropy = 4;
+  return shirtMap;
+}
+
+function sharkGeo() {
+  const top = col('#5f7f95'), bel = col('#eef3f1'), petal = col('#fff4e2'), gum = col('#7d2436');
+  const sections = [[-3.1, .07, .13, .12], [-2.5, .13, .19, .1], [-1.6, .36, .42, .04], [-.6, .68, .74, 0], [.4, .85, .9, 0], [1.2, .82, .84, .02], [1.9, .66, .62, .08], [2.5, .42, .36, .14], [2.84, .22, .16, .16], [2.98, .065, .05, .17], [3, .002, .002, .17]];
+  const body = solidLoft(sections, 150, 64, (z, a) => {
+    if (z < 1.12 && z > -1.15) return WHITE;
     if (z > 1.2 && z < 1.62 && a > .85 && a < 2.05 && (z * 7.5) % 1 < .3) return col('#2f4658'); // gills
     const line = 1.72 + Math.sin(z * 3) * .08; return a > line ? bel : a > line - .16 ? top.clone().lerp(bel, .5) : top;
   });
@@ -33,40 +59,41 @@ function sharkGeo() {
     g.push(fin([0, .2, 0, -.2, s * .5, -.42, s * .3, 0], .05, 'xz', top, mat(s * .28, -.24, -1.55, 0, 0, -s * .5)));
     g.push(ball(.031, BLACK, mat(s * .16, .105, 2.88, 0, 0, 0, 1, .55, 1), 8));
   }
-  // Fit lenses, rims and arms to the same elliptical sections as the head.
-  const onHead = (angle, z, lift = .045) => {
-    const i = sections.findIndex(row => row[0] >= z), a = sections[i - 1], b = sections[i];
-    const at = j => lerp(a[j], b[j], (z - a[0]) / (b[0] - a[0]));
-    return V((at(1) + lift) * Math.sin(angle), at(3) + (at(2) + lift) * Math.cos(angle), z);
-  };
-  const wire = (points, closed = false) => g.push(paint(new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(points, closed), points.length * 2, .018, 6, closed), '#c79b54'));
-  for (const side of [-1, 1]) {
-    const lens = (u, v) => onHead(side * (1.16 + .36 * v), 2.14 + .29 * u, .062);
-    // Subdivide the disk radially so the centre follows the cheek.
-    const points = lens(0, 0).toArray(), indices = [], rim = [];
-    for (let j = 1; j <= 5; j++) for (let i = 0; i < 32; i++) {
-      const angle = i * TAU / 32, pt = lens(Math.cos(angle) * j / 5, Math.sin(angle) * j / 5);
-      points.push(...pt.toArray());
-      if (j === 5) rim.push(pt);
-      const start = 1 + (j - 1) * 32, a = start + i, b = start + (i + 1) % 32;
-      if (j === 1) indices.push(0, a, b);
-      else indices.push(a - 32, a, b, a - 32, b, b - 32);
-    }
-    if (side < 0) indices.reverse();
-    const panel = new THREE.BufferGeometry();
-    panel.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-    panel.setIndex(indices); panel.computeVertexNormals();
-    g.push(paint(panel, (x, y) => col('#091522').lerp(col('#396378'), smooth(.15, .52, y))));
-    wire(rim, true);
-    wire([lens(-1, 0), onHead(side * 1.12, 1.6, .067), onHead(side * 1.16, 1.33), onHead(side * 1.32, 1.19, .018)]);
+  // Flat aviators. The rear edge of the straight bridge clears the highest
+  // point of the snout under it. Short angled stays join it to the rims.
+  const brass = '#efbc49';
+  const barZ = 2.22;
+  let crest = 0;
+  for (let i = 0; i < p.count; i++) {
+    if (Math.abs(p.getZ(i) - barZ) < .06) crest = Math.max(crest, p.getY(i));
   }
-  wire(Array.from({ length: 13 }, (_, i) => onHead((i - 6) * .14, 2.27, .066)));
+  const barY = crest + .027;
+  g.push(box(.89, .039, .05, brass, mat(0, barY, barZ)));
+  for (const side of [-1, 1]) {
+    const frame = mat(side * .62, .31, 2.12, 0, -side * .42, side * .24);
+    const outline = [-.26, .14, .24, .16, .22, -.09, .03, -.25, -.21, -.15];
+    g.push(fin(outline, .026, 'yz', brass, frame));
+    const inset = frame.clone().multiply(mat(side * .027, 0, 0));
+    g.push(fin(outline.map(v => v * .89), .012, 'yz', '#101a28', inset));
+    const link = (a, b) => g.push(paint(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, .021, 8), brass));
+    link(V(side * .43, barY, barZ), V(0, .15, .14).applyMatrix4(frame));
+    link(V(0, .12, -.25).applyMatrix4(frame), V(side * .79, .39, 1.23));
+  }
   g.push(paint(new THREE.TorusGeometry(.93, .06, 6, 30), '#ffd23d', mat(0, -.03, 1.2, .16, 0, 0, .93, .93, 1)));
   g.push(cyl(.2, .2, .07, 14, '#ffd23d', mat(0, -.96, 1.33, 1.75))); g.push(cyl(.12, .12, .1, 3, '#fff3b0', mat(0, -.98, 1.34, 1.75)));
   g.push(paint(new THREE.SphereGeometry(1, 16, 8), gum, mat(0, -.13, 2.02, 0, 0, 0, .52, .2, .62)));
   for (let i = 0; i <= 14; i++) { const a = (i / 14 - .5) * 2.7; g.push(cyl(0, .055, .19, 4, WHITE, mat(Math.sin(a) * .5, -.24, 1.98 + Math.cos(a) * .6, Math.PI))); }
-  return merge(g);
+  const mesh = merge(g), uv = new THREE.BufferAttribute(new Float32Array(mesh.attributes.position.count * 2), 2);
+  // Unwrap each body triangle across the belly seam, keeping every other
+  // triangle at (0,0). The pattern follows the swimming deformation.
+  for (let i = 0; i < p.count; i += 3) {
+    const z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+    if (z < -1.15 || z > 1.12) continue;
+    const u = j => Math.atan2(p.getX(j), p.getY(j)) / TAU;
+    for (let j = i; j < i + 3; j++) uv.setXY(j, u(j) + Math.round(u(i) - u(j)), .5 + (p.getZ(j) + .015) * .32);
+  }
+  mesh.setAttribute('uv', uv);
+  return mesh;
 }
 function sharkJaw() {
   const g = [paint(new THREE.SphereGeometry(1, 18, 10, 0, TAU, Math.PI / 2, Math.PI / 2), '#eef3f1', mat(0, 0, .42, 0, 0, 0, .52, .26, .72)), cyl(1, 1, .03, 18, '#8d2c40', mat(0, 0, .42, 0, 0, 0, .5, 1, .7)), paint(new THREE.SphereGeometry(1, 10, 6), '#ff7d8e', mat(0, .03, .45, 0, 0, 0, .24, .07, .45))];
@@ -74,18 +101,50 @@ function sharkJaw() {
   return merge(g);
 }
 const HEROES = {
-  shark: { name: 'Vinnie "The Fin" Mako', make() { const g = new THREE.Group(), m = bodyMat(0), b = new THREE.Mesh(sharkGeo(), m), j = new THREE.Mesh(sharkJaw(), new THREE.MeshLambertMaterial({ vertexColors: true })); j.position.set(0, -.3, 1.58); g.add(b, j); g.traverse(o => o.frustumCulled = false); return { group: g, uB: m.uB.value, jaw: j }; } },
+  shark: { name: 'Vinnie "The Fin" Mako', make() { const g = new THREE.Group(), m = bodyMat(0), b = new THREE.Mesh(sharkGeo(), m), j = new THREE.Mesh(sharkJaw(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.map = holidayPrint(); j.position.set(0, -.3, 1.58); g.add(b, j); g.traverse(o => o.frustumCulled = false); return { group: g, uB: m.uB.value, jaw: j }; } },
 };
+
+// Sweep a continuous taper along a swimming limb or lock of hair.
+function taper(points, start, end, color, steps = 12, sides = 7) {
+  const curve = new THREE.CatmullRomCurve3(points.map(q => V(...q)));
+  const tube = new THREE.TubeGeometry(curve, steps, 1, sides), p = tube.attributes.position;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, centre = curve.getPointAt(t), radius = lerp(start, end, t);
+    for (let j = 0; j <= sides; j++) {
+      const k = i * (sides + 1) + j;
+      const v = V().fromBufferAttribute(p, k).lerp(centre, 1 - radius);
+      p.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
+  tube.computeVertexNormals();
+  return paint(tube, color);
+}
 
 function merGeo({ skin, hair, tail, top, long, cop, hat, beard }) {
   const sk = col(skin), tl = col(tail), t2 = tl.clone().lerp(WHITE, .35), tp = col(top), hr = col(hair), g = [];
-  g.push(solidLoft([[-2.3, .05, .06, -.1], [-1.6, .12, .13, -.08], [-.8, .24, .24, -.04], [0, .33, .29, 0], [.35, .27, .23, .06]], 26, 14, (z, a) => (Math.floor(z * 7) + Math.floor(a * 4)) % 2 ? tl : t2));
+  g.push(solidLoft([[-2.3, .05, .06, -.1], [-1.6, .12, .13, -.08], [-.8, .24, .24, -.04], [0, .33, .29, 0], [.35, .27, .23, .06]], 40, 24, (z, a) => tl.clone().multiplyScalar(.66 + .18 * Math.cos(26 * z + Math.cos(a * 12))).lerp(t2, .58 * smooth(.65, 2.7, a))));
   for (const s of [-1, 1]) { g.push(fin([0, .1, s * .15, .12, s * .75, -.5, s * .85, -.95, s * .4, -.62, 0, -.3], .05, 'xz', t2, mat(0, -.1, -2.25))); g.push(fin([0, 0, s * .3, -.1, s * .35, -.4, 0, -.2], .04, 'xz', t2, mat(s * .28, 0, -.2))); }
   g.push(solidLoft([[.25, .27, .22, .05], [.6, .23, .19, .22], [.95, .34, .22, .45], [1.12, .3, .17, .58], [1.2, .1, .09, .66]], 18, 14, z => cop || !long ? (z > .4 ? tp : sk) : (z > .72 && z < 1.02 ? tp : sk)));
   g.push(cyl(.09, .1, .22, 8, sk, mat(0, .72, 1.18, .5))); g.push(ball(.25, sk, mat(0, .96, 1.27, 0, 0, 0, 1, 1.12, 1), 12));
-  for (const s of [-1, 1]) { g.push(ball(.045, BLACK, mat(s * .1, 1, 1.5), 6)); g.push(cyl(.075, .065, .5, 7, cop ? tp : sk, mat(s * .4, .42, 1.2, cop ? 1.2 : .5, 0, s * .3))); g.push(cyl(.06, .055, .5, 7, sk, mat(s * (cop ? .28 : .5), cop ? .32 : .2, cop ? 1.6 : 1.42, cop ? 1.45 : 1.0, 0, cop ? -s * .5 : 0))); g.push(ball(.07, sk, mat(s * (cop ? .17 : .52), cop ? .3 : .08, cop ? 1.85 : 1.62), 6)); }
-  g.push(paint(new THREE.SphereGeometry(.285, 12, 8, 0, TAU, 0, 1.75), hr, mat(0, .99, 1.23, -.55)));
-  if (long) for (let i = 0; i < 7; i++) g.push(ball(.2 - i * .013, hr, mat(Math.sin(i * 1.3) * .07, .98 - i * .02 + (i === 6 ? .03 : 0), 1.05 - i * .2, 0, 0, 0, 1.15, .8, 1.1), 8));
+  for (const s of [-1, 1]) {
+    g.push(ball(.033, BLACK, mat(s * .096, .985, 1.5, 0, 0, 0, .84, 1, .55), 8));
+    g.push(ball(.046, sk, mat(s * .232, .94, 1.26), 7));
+    g.push(taper([[s * .053, 1.045, 1.497], [s * .1, 1.054, 1.483], [s * .14, 1.04, 1.47]], .011, .005, hr, 4));
+    const elbow = [s * .46, .32, cop ? 1.37 : 1.18];
+    const hand = cop ? [s * .12, .31, 1.81] : [s * .52, .08, 1.62];
+    g.push(taper([[s * .25, .55, 1.05], [s * .36, .5, 1.09], elbow], .108, .069, cop ? tp : sk, 7),
+      ball(.07, sk, mat(...elbow), 8), taper([elbow, hand], .069, .042, sk, 6),
+      ball(.063, sk, mat(...hand, .45, 0, 0, .86, .68, 1.55), 9));
+  }
+  g.push(ball(.033, sk, mat(0, .932, 1.51), 8),
+    taper([[-.06,.88,1.498],[0,.868,1.506],[.06,.88,1.498]], .011, .009, '#984942', 5));
+  g.push(paint(new THREE.SphereGeometry(.285, 18, 10, 0, TAU, 0, 1.75), hr, mat(0, .99, 1.23, -.55)));
+  if (long) for (let i = -2; i <= 2; i++) {
+    const x = i * .081, y = 1.1 - Math.abs(x) * .7;
+    g.push(taper([[x, y, 1.22], [x, y, .9], [x + .08, y - .14, .46],
+      [x - .04, y - .09, .12], [x + .13, y - .22, -.53 + Math.abs(x) * 2]],
+      .117, .005, hr.clone().multiplyScalar(.84 + .08 * i)));
+  }
   if (beard) g.push(ball(.19, hr, mat(0, .8, 1.4, .3, 0, 0, .95, 1.1, .7), 8));
   if (hat === 'bowler') { g.push(cyl(.4, .4, .04, 14, '#26282f', mat(0, 1.16, 1.24, -.1))); g.push(ball(.27, '#26282f', mat(0, 1.2, 1.23), 10)); }
   if (hat === 'crown') { g.push(cyl(.24, .2, .14, 10, '#ffd23d', mat(0, 1.26, 1.2, -.2))); }
@@ -94,16 +153,76 @@ function merGeo({ skin, hair, tail, top, long, cop, hat, beard }) {
     g.push(cyl(.05, .06, 1.7, 7, '#59636d', mat(0, .33, 2.05, Math.PI / 2))); g.push(box(.1, .24, .5, '#5a3a24', mat(0, .25, 1.45))); g.push(cyl(0, .1, .3, 4, '#dfe9ee', mat(0, .33, 3.02, Math.PI / 2))); g.push(cyl(.11, .11, .16, 8, '#ffb52e', mat(0, .42, 1.8, 0, 0, Math.PI / 2))); }
   return merge(g).scale(1.25, 1.25, 1.25);
 }
+function octopusGeo() {
+  const skin = '#b54743', g = [
+    ball(.68, skin, mat(0, .52, -.16, -.51, 0, 0, .96, 1.22, 1), 18),
+    ball(.54, '#c95846', mat(0, .14, .32, 0, 0, 0, 1.1, .87, 1), 14)];
+  for (let i = 0; i < 8; i++) {
+    const a = TAU * i / 8, curl = i % 2 ? .44 : -.36;
+    const path = Array.from({length: 9}, (_, j) => {
+      const t = j / 8, r = .35 + .95 * Math.sin(t * 2);
+      return [r * Math.cos(a + t * curl), -.1 + .63 * r * Math.sin(a + t * curl) - .45 * Math.sin(t * 3),
+        .32 - (2.05 + .22 * Math.cos(3 * a)) * t + .12 * Math.sin(8 * t)];
+    });
+    g.push(taper(path, .19, .012, i % 2 ? skin : '#cc6149', 18));
+    for (let j = 1; j <= 6; j++) {
+      const [x,y,z] = path[j], r = .18 - j * .021;
+      g.push(ball(r * .41, '#f3bc96', mat(x, y - r, z), 5));
+    }
+  }
+  for (const s of [-1,1]) {
+    g.push(ball(.158, skin, mat(s * .415, .35, .62)),
+      ball(.114, '#dfb15e', mat(s * .446, .356, .687)),
+      ball(.088, BLACK, mat(s * .47, .36, .766, 0, s * .4, 0, 1, .29, .32)));
+  }
+  g.push(cyl(.4, .4, .05, 16, '#222633', mat(0, 1.19, -.4, -.3)),
+    cyl(.27, .27, .55, 16, '#222633', mat(0, 1.45, -.48, -.3)),
+    cyl(.275, .275, .08, 16, '#974336', mat(0, 1.28, -.43, -.3)));
+  return merge(g);
+}
+
+function seahorseGeo() {
+  const c = '#ce8536', d = '#99522c';
+  const path = [[0, 1.05, .17], [0, .84, -.18], [0, .4, 0], [0, -.13, -.08]];
+  for (let i = 0; i <= 16; i++) {
+    const a = i * .365, r = .55 - i * .028;
+    path.push([0, -.68 - r * Math.sin(a), .29 - r * Math.cos(a)]);
+  }
+  const g = [taper(path, .218, .009, c, 48, 10),
+    ball(.365, '#e7a448', mat(0, .26, .04, 0, 0, 0, .66, 1.36, .94)),
+    ball(.285, c, mat(0, 1.04, .12, .25, 0, 0, .79, 1, 1.2)),
+    cyl(.059, .12, .53, 10, c, mat(0, .91, .55, 1.88)),
+    cyl(.075, .074, .055, 10, d, mat(0, .83, .806, 1.88)),
+    fin([0, -.35, -.24, -.18, -.27, .18, .06, .31], .018, 'yz', '#d19a59', mat(0, .34, -.27))];
+  for (const s of [-1,1]) {
+    g.push(ball(.075, '#f3cc78', mat(s * .18, 1.08, .28)), ball(.046, BLACK, mat(s * .22, 1.08, .31)));
+    for (let i = 0; i < 7; i++) g.push(ball(.031, '#ffe2a0', mat(s * .22, .54 - i * .08, .09 + .05 * Math.sin(i)), 6));
+  }
+  for (let i = 0; i < 5; i++) g.push(cyl(0, .07, .23, 6, d, mat(0, 1.33 - i * .106, .01 - i * .083, -.48 - i * .24)));
+  return merge(g);
+}
+
 const CITIZENS = [
   { say: 'mermaid', mode: 1, make: () => merGeo({ skin: '#f0b890', hair: '#e8442f', tail: '#17a58c', top: '#b45cff', long: 1 }) },
   { say: 'mermaid', mode: 1, make: () => merGeo({ skin: '#8a5636', hair: '#2a1d2c', tail: '#ff7a59', top: '#ffd23d', long: 1, hat: 'crown' }) },
   { say: 'mermaid', mode: 1, make: () => merGeo({ skin: '#7fd0c0', hair: '#f6e27a', tail: '#5a6bff', top: '#ff5fa2', long: 1 }) },
   { say: 'merman', mode: 1, make: () => merGeo({ skin: '#d99a6c', hair: '#5a3a22', tail: '#2f6fd0', top: '#e8eef0', hat: 'bowler', beard: 1 }) },
   { say: 'merman', mode: 1, make: () => merGeo({ skin: '#6a4630', hair: '#dfe3e6', tail: '#7bc043', top: '#3a4660', hat: 'bag', beard: 1 }) },
-  { say: 'turtle', mode: 2, make() { const g = []; const sh = paint(new THREE.SphereGeometry(1, 16, 10), (x, y, z) => y < -.05 ? col('#e9d9a0') : (Math.floor(x * 3 + 9) + Math.floor(z * 3 + 9)) % 2 ? col('#5d7a34') : col('#87994a'), mat(0, 0, 0, 0, 0, 0, 1, .5, 1.25)); g.push(sh, ball(.36, '#8fae5c', mat(0, .1, 1.5, 0, 0, 0, .9, .85, 1.2)), cyl(.18, .2, .5, 8, '#8fae5c', mat(0, .05, 1.2, 1.5))); for (const s of [-1, 1]) { g.push(fin([0, .3, s * 1.2, -.1, s * 1.5, -.6, s * .7, -.35, 0, -.2], .08, 'xz', '#7d9a50', mat(s * .7, 0, .7))); g.push(fin([0, .2, s * .7, -.4, s * .2, -.4], .07, 'xz', '#7d9a50', mat(s * .5, 0, -.9))); g.push(ball(.06, BLACK, mat(s * .25, .22, 1.72), 6)); g.push(paint(new THREE.TorusGeometry(.12, .02, 5, 10), '#ffd23d', mat(s * .28, .22, 1.76, 0, s * .9))); } return merge(g); } },
-  { say: 'octopus', mode: 0, make() { const g = [ball(.7, '#e0567a', mat(0, .5, .1, -.4, 0, 0, 1, 1.2, 1), 14)]; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; for (let k = 0; k < 6; k++) g.push(ball(.22 - k * .028, k % 2 ? '#e0567a' : '#f08aa0', mat(Math.sin(a) * (.35 + k * .13), -.05 + Math.cos(a) * .3, -.2 - k * .3), 6)); } for (const s of [-1, 1]) { g.push(ball(.16, WHITE, mat(s * .28, .35, .72), 8)); g.push(ball(.08, BLACK, mat(s * .28, .35, .86), 6)); } g.push(cyl(.4, .4, .05, 12, '#222633', mat(0, 1.12, -.05, -.3)), cyl(.27, .27, .55, 12, '#222633', mat(0, 1.4, -.15, -.3))); return merge(g); } },
-  { say: 'seahorse', mode: 0, make() { const c = '#ffb52e', d = '#ff8a3d', g = [ball(.42, c, mat(0, .3, 0, 0, 0, 0, .7, 1.2, .9)), ball(.3, c, mat(0, 1.05, .12)), cyl(.07, .1, .6, 7, c, mat(0, 1, .55, 1.5)), fin([0, -.3, -.5, 0, 0, .4], .04, 'yz', d, mat(0, .35, -.3))]; for (let i = 0; i < 9; i++) g.push(ball(.26 - i * .022, i % 2 ? c : d, mat(0, -.2 - Math.sin(i * .3) * .9, -.05 + (i > 4 ? (i - 4) * .14 : -i * .04)), 7)); for (const s of [-1, 1]) g.push(ball(.07, BLACK, mat(s * .23, 1.12, .3), 6)); for (let i = 0; i < 4; i++) g.push(cyl(0, .06, .25, 4, d, mat(0, 1.35 - i * .1, -.02 - i * .09, -.4 - i * .3))); return merge(g); } },
-  { say: 'commuter fish', mode: 0, make() { const o = col('#ff8a2a'), w = col('#fff6e8'), g = [solidLoft([[-1.3, .05, .16], [-.9, .16, .3], [-.2, .34, .62], [.4, .34, .58], [.85, .2, .32], [1.05, .06, .1]], 26, 16, z => (z > .3 && z < .55) || (z > -.45 && z < -.2) || (z < -.95 && z > -1.1) ? w : o), fin([0, 0, -.6, .55, -.45, 0, -.6, -.55], .05, 'yz', o, mat(0, 0, -1.2)), fin([-.5, 0, .4, 0, 0, .35, -.4, .3], .05, 'yz', o, mat(0, .55, 0)), cyl(.36, .36, .04, 12, '#2a2d38', mat(0, .56, .5, .2)), ball(.25, '#2a2d38', mat(0, .62, .5), 9), box(.14, .4, .55, '#6b4423', mat(.45, -.35, .3))]; for (const s of [-1, 1]) { g.push(ball(.11, WHITE, mat(s * .26, .12, .72), 8), ball(.06, BLACK, mat(s * .33, .12, .77), 6), fin([0, 0, s * .4, -.35, 0, -.35], .04, 'xz', o, mat(s * .3, -.1, .3))); } return merge(g); } },
+  { say: 'turtle', mode: 2, make() { const g = []; const sh = paint(new THREE.SphereGeometry(1, 48, 24), (x, y, z) => y < -.05 ? col('#e9d9a0') : col('#493c25').lerp(col('#907538'), .3 + .34 * y + .21 * Math.cos(16 * z + 2 * Math.cos(x * 10))), mat(0, 0, 0, 0, 0, 0, 1, .5, 1.25)); for (let i = 0; i < 12; i++) {
+    const a = TAU * i / 12;
+    g.push(taper(Array.from({length: 5}, (_, j) => {
+      const t = .56 + j * .25;
+      return [Math.sin(t) * Math.cos(a), .51 * Math.cos(t), 1.25 * Math.sin(t) * Math.sin(a)];
+    }), .012, .018, '#473b25', 6, 4));
+  }
+  for (const t of [.56, 1.07, 1.49]) g.push(paint(new THREE.TorusGeometry(Math.sin(t), .014, 4, 36), '#473b25', mat(0, .5 * Math.cos(t), 0, Math.PI / 2, 0, 0, 1, 1.25, 1)));
+  g.push(sh, ball(.36, '#8fae5c', mat(0, .1, 1.5, 0, 0, 0, .9, .85, 1.2)), cyl(.18, .2, .5, 8, '#8fae5c', mat(0, .05, 1.2, 1.5))); for (const s of [-1, 1]) { g.push(fin([0, .3, s * .8, .08, s * 1.48, -.85, s * 1.25, -.81, s * .64, -.45, 0, -.2], .08, 'xz', '#7d9a50', mat(s * .7, 0, .7))); g.push(fin([0, .2, s * .7, -.4, s * .2, -.4], .07, 'xz', '#7d9a50', mat(s * .5, 0, -.9))); g.push(ball(.06, BLACK, mat(s * .25, .22, 1.72), 6));  } return merge(g); } },
+  { say: 'octopus', mode: 0, make: octopusGeo },
+  { say: 'seahorse', mode: 0, make: seahorseGeo },
+  { say: 'commuter fish', mode: 0, make() { const o = col('#ff8a2a'), w = col('#fff6e8'), g = [solidLoft([[-1.3, .05, .16], [-.9, .16, .3], [-.2, .34, .62], [.4, .34, .58], [.85, .2, .32], [1.05, .06, .1]], 60, 20, (z, a) => {
+    const band = Math.min(Math.abs(z - .43), Math.abs(z + .32 - .1 * Math.cos(a)), Math.abs(z + 1.04));
+    return band < .105 ? w : band < .164 ? col('#352e2b') : o.clone().multiplyScalar(.61 + .39 * Math.sin(a));
+  }), fin([0, 0, -.6, .55, -.45, 0, -.6, -.55], .05, 'yz', o, mat(0, 0, -1.2)), fin([-.5, 0, .4, 0, 0, .35, -.4, .3], .05, 'yz', o, mat(0, .55, 0)), cyl(.36, .36, .04, 12, '#2a2d38', mat(0, .56, .5, .2)), ball(.25, '#2a2d38', mat(0, .62, .5), 9), box(.14, .4, .55, '#6b4423', mat(.45, -.35, .3))]; for (const s of [-1, 1]) { g.push(ball(.082, '#d8a759', mat(s * .26, .12, .72), 8), ball(.048, BLACK, mat(s * .32, .12, .77), 6), fin([0, 0, s * .4, -.35, 0, -.35], .04, 'xz', o, mat(s * .3, -.1, .3))); } return merge(g); } },
 ];
 
 function orcaGeo() {
