@@ -3,7 +3,7 @@
 // The plot, including the parts not built yet, is in STORY.md.
 // ---------------------------------------------------------------------------
 const HAM = 'Cousin Hammer', ADM = 'Admiral Rod Fisher';
-// Each stage spawns its targets, and ends when all of them are gone.
+// Combat stages clear when all enemies sink. Jobs track separate objectives.
 // at = where Hammer waits. site = the middle of the fight.
 const MISSIONS = [
   { name: 'Bad Buoys', at: [0, 84], site: [0, 126], pay: 500, call: 'Come and see me at the yellow marker, cuz. Somebody has parked something on our sky.',
@@ -29,7 +29,33 @@ const MISSIONS = [
     stages: [
       { goal: 'Sink the escorts', spawn() { War.boat(0, 0, 75, 0); War.boat(0, 0, 75, Math.PI); } },
       { goal: 'Leap aboard and wreck the USS Tartar', say: [ADM, 'You again? It is wearing a SHIRT. Why is it wearing a shirt? FIRE!'], spawn() { War.flagship(0, 0); } }],
-    end: [[ADM, 'Abandon ship! This is not over, fish! I have a bigger boat! I have SO many bigger boats!'], [HAM, 'You did it! Party at the Blowhole. And, uh, we should talk about that anchor some time.']] },
+    end: [[ADM, 'Abandon ship! This is not over, fish! I have a bigger boat! I have SO many bigger boats!'], [HAM, () => save.mix === 'sold' ? 'Cal says you sold his tape. Good. I need a cousin who can keep a secret.' : save.mix === 'aired' ? 'You played that tape live? Promise me the next thing you find stays between us.' : 'Party at the School of Bass. Pink F on your map. If Cal asks about the anchor, you never met me.']] },
+  { name: 'Toll Me a Lie', at: [84, 252], site: [210, 210], pay: 1800,
+    call: 'The toll cameras caught the anchor thief. Meet me on the Strip. Bring wheels. Any wheels.',
+    brief: [[HAM, 'The toll booth keeps six pictures. Drive through six gates and the seventh picture goes away.'], ['Vinnie', 'You said it caught the thief. Why are we erasing it?']],
+    stages: [
+      { goal: 'Get a ride', job: 'race', seconds: 42,
+        route: [[84, 13, 168], [168, 13, 168], [252, 24, 168], [252, 13, 84], [336, 13, 84], [336, 13, 252]] }],
+    end: [['Officer Ray', 'Nice run. The booth prints a receipt, genius. Your cousin towed that anchor in a stolen cab.'], [HAM, 'Borrowed. I even left the meter running.']] },
+  { name: 'On Hold', at: [420, 168], site: [510, 165], pay: 2400,
+    call: 'Officer Ray has the towing invoice at Rust Harbor. So does the Navy. Get there first.',
+    brief: [['Officer Ray', 'I can patch you into the salvage office. Stay inside the gold circle while the invoice copies.'], ['Vinnie', 'I did three years in Alcatrawl. I can handle being on hold.']],
+    stages: [
+      { goal: 'Reach the harbor relay', job: 'copy', route: [[518, 62, 168]], seconds: 16,
+        spawn() { War.sub(560, 75, 120); War.sub(535, 50, 210); } },
+      { goal: 'Sink the last interception team', say: ['Officer Ray', 'Got it. Get these subs off my line before I read it to you.'], spawn() { War.sub(576, 89, 168); } }],
+    end: [['Officer Ray', 'Salvage order signed by Admiral Fisher. He PAID Hammer to steal it. Then he billed the city for a war.'], [ADM, 'That invoice is classified! Especially the tip.']] },
+  { name: 'The Family Jewel', at: [420, 336], site: [405, 336], pay: 3500,
+    call: 'The Navy wants its evidence back. Meet me by the east garage. I owe you the truth.',
+    brief: [[HAM, 'Fisher paid me to hide the anchor in the trench. Then he sent a sub after me. I hauled it home.'], [HAM, () => save.locker === 6 ? 'Jones heard the chain scrape. I knew I should have sprung for the padded tow.' : 'My garage is sealed. Smash the two sonar locks at the surface.']],
+    stages: [
+      { goal: 'Leap onto both sonar locks', spawn() { War.buoy(420, 280); War.buoy(420, 392); } },
+      { goal: 'Dive for the golden anchor', job: 'salvage', route: [[420, 10, 378]],
+        say: ['Vinnie', 'You hid a solid gold anchor in the garage and made me pay for parking?'] },
+      { goal: 'Choose where to deliver the anchor', job: 'deal', route: [[252, 18, 336], [588, 64, 336]],
+        say: ['Officer Ray', 'Gold goes to City Hall for evidence. Blue goes to Hammer for bounty money. Your call, Vinnie.'] }],
+    end: [['Vinnie', () => save.anchorDeal === 'city' ? 'I gave Ray the anchor. Her first arrest was the war budget.' : 'Hammer melted it down. Every Navy patrol we sink pays double out of the family fund.'],
+      [ADM, 'The inquiry wants me in dry dock by Thursday. I intend to bring the whole carrier.']] },
 ];
 
 const NAVY_SAYS = { hit: ['It can JUMP?', 'Shark on deck!', 'Nobody trained us for this!', 'It has a SHIRT!', 'Get it off! Get it off!'], swim: ['Abandon ship!', 'I want my mum!', 'I only joined for the hat!', 'Is something touching my leg?'] };
@@ -40,6 +66,7 @@ const War = {
   on: null, stage: 0, total: 1, foes: [], shots: [], swim: [], geo: {}, marks: [], cd: 0, gap: 0, patrolT: 20, left: 0,
   init() {
     const g = this.geo = { boat: boatGeo(), ship: shipGeo(), gun: turretGeo(1), big: turretGeo(1.7), rack: rackGeo(), dish: dishGeo(), sub: subGeo(), buoy: buoyGeo(), sailor: sailorGeo(), torp: torpGeo(), charge: chargeGeo(), bullet: tracerGeo() }; g.shell = g.bullet;
+    this.initJobs();
     this.ham = new THREE.Mesh(hammerGeo(), bodyMat(0)); this.ham.material.uB.value.y = .13; this.ham.frustumCulled = false;
     const bm = new THREE.MeshBasicMaterial({ color: '#ffc93d', transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); bm.defines = { GLOW: 1 };
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 90, 28, 1, true), bm); this.beam.frustumCulled = false; G.scene.add(this.ham, this.beam); this.place();
@@ -52,24 +79,104 @@ const War = {
   call() { if (this.next) ui.phone(HAM, this.next.call); },
   talk(list) { phoneQ.length = 0; for (const [who, t] of list) ui.phone(who, typeof t === 'function' ? t() : t); },
 
+  // Reuse the same markers across retries. A job owns its completion rule,
+  // independent of how many submarines are still alive.
+  initJobs() {
+    const ring = new THREE.TorusGeometry(1, .036, 6, 48);
+    this.gates = ['#ffd23d', '#49bfff'].map(color => {
+      const m = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({color, toneMapped: false}));
+      m.visible = false; G.scene.add(m); return m;
+    });
+    const gold = '#ffc448', pieces = [
+      paint(new THREE.TorusGeometry(.78, .22, 8, 20), gold, mat(0, 2.7, 0)),
+      cyl(.24, .27, 4.8, 10, gold, mat(0, -.42, 0)), box(4.2, .38, .45, gold, mat(0, 1.24, 0))
+    ];
+    for (const s of [-1,1]) {
+      pieces.push(box(3.5, .44, .43, gold, mat(s * 1.36, -1.83, 0, 0, 0, s * .56)),
+        cyl(0, .79, 1.55, 4, gold, mat(s * 2.78, -.54, 0, 0, 0, s * .25)));
+    }
+    this.anchor = new THREE.Mesh(merge(pieces), CAR_MAT); this.anchor.visible = false; G.scene.add(this.anchor);
+  },
+  stopJob() {
+    this.job = null;
+    for (const m of this.gates) m.visible = false;
+    this.anchor.visible = false;
+  },
+  startJob(s) {
+    const route = s.route.map(([x,y,z]) => { const p = V(x,y,z); collide(p, 4); return p; });
+    this.job = { kind: s.job, goal: s.goal, fraction: 0, route, index: 0, elapsed: 0, seconds: s.seconds, running: false };
+    this.showGate();
+  },
+  showGate() {
+    const j = this.job;
+    this.gates.forEach((m,i) => {
+      m.visible = !i || j.kind === 'deal'; if (!m.visible) return;
+      m.position.copy(j.route[j.index+i]);
+      m.scale.setScalar(j.kind === 'copy' ? 22 : j.kind === 'race' ? 12 : 9);
+      m.lookAt(P.pos);
+    });
+    this.anchor.visible = j.kind === 'salvage' || j.kind === 'deal';
+    if (this.anchor.visible) this.anchor.position.copy(j.route[0]);
+  },
+  updateJob(dt) {
+    const j = this.job, m = this.gates[0], d = m.position.distanceTo(P.pos);
+    // Face the incoming player until close, then keep the hoop steady.
+    for (const gate of this.gates) if (gate.visible && !near(P.pos, gate.position, gate.scale.x)) gate.lookAt(P.pos);
+    if (j.kind === 'race') {
+      if (!j.running && P.veh && d < 12) j.running = true;
+      if (j.running) j.elapsed += dt;
+      if (j.elapsed >= j.seconds) return this.fail('The toll office closed the books. Come back to the marker for another run.');
+      if (P.veh && d < 12) {
+        Sound.star(); FX.bubbles(m.position, 18);
+        if (++j.index === j.route.length) return this.advance();
+        this.showGate();
+      }
+      j.goal = P.veh ? 'Drive through gate ' + (j.index+1) + '/' + j.route.length : TOUCH ? 'Tap Ride by any vehicle' : 'Take any vehicle with E';
+      j.goal += j.running ? ' · ' + Math.ceil(j.seconds-j.elapsed) + 's' : ' · Timer starts at gate 1';
+      j.fraction = j.index / j.route.length;
+    } else if (j.kind === 'copy') {
+      if (d <= 22) {
+        j.elapsed += dt;
+        if (j.elapsed >= j.seconds) return this.advance();
+      }
+      j.fraction = j.elapsed / j.seconds;
+      j.goal = (d <= 22 ? 'Stay within 22 m' : 'Reach the relay') + ' · ' + Math.floor(100*j.fraction) + '% copied';
+    } else if (j.kind === 'salvage') {
+      this.anchor.rotation.y += dt;
+      if (d < 9) { Sound.star(); this.advance(); }
+    } else if (j.kind === 'deal') {
+      this.anchor.position.copy(P.pos); this.anchor.position.y += 4;
+      this.anchor.rotation.y = P.yaw;
+      const city = d < 9, family = near(this.gates[1].position, P.pos, 9);
+      j.goal = 'Gold: fewer patrols · Blue: double bounties';
+      if (city || family) { save.anchorDeal = city ? 'city' : 'family'; this.advance(); }
+    }
+  },
+  jobMarkers(put) {
+    if (!this.job) return;
+    for (const [i,m] of this.gates.entries()) if (m.visible) put(m.position.x, m.position.z, i ? '#49bfff' : '#ffd23d', i ? 'H' : this.job.kind === 'deal' ? 'C' : '!');
+  },
+
   // --- mission flow ----------------------------------------------------------
   begin() {
+    if (SideJobs.busy()) return ui.noteOnce('warbusy', 'Finish the side job first', 'Open the map to drop the job');
     if (W.stars) { ui.noteOnce('warstars', 'Lose the cops first', 'Hammer does not want them at his place'); return; }
     this.clear(this.foes); const m = this.on = this.next; this.stage = -1; this.left = 0; P.hp = 100; this.place(); ui.big(m.name.toUpperCase(), '#ffd23d', `The War Above, part ${save.war + 1} of ${MISSIONS.length}`, 3.4); Sound.star(); this.talk(m.brief); this.advance();
   },
   advance() {
+    this.stopJob();
     const s = this.on.stages[++this.stage]; if (!s) return this.pass();
-    s.spawn(); if (s.say) ui.phone(...s.say); this.total = this.life(); this.gap = 0;
+    if (s.spawn) s.spawn(); if (s.job) this.startJob(s); if (s.say) ui.phone(...s.say); this.total = this.life(); this.gap = 0;
   },
   life() { return this.foes.reduce((n, f) => n + (f.dead ? 0 : f.parts ? f.parts.reduce((k, p) => k + Math.max(0, p.hp), 0) : f.hp), 0); },
   pass() {
     const m = this.on; this.on = null; save.war++; P.cash += m.pay; store(); ui.big('MISSION PASSED', '#ffd23d', `${m.name}, ${money(m.pay)}`, 4); Sound.star(); this.talk(m.end); this.place();
-    if (this.next) this.call(); else ui.phone(HAM, 'The navy still sends patrols over the city. Sink them whenever you like, there is money in it.');
+    if (this.next) this.call(); else ui.phone(HAM, save.anchorDeal === 'family' ? 'Six hundred shells per patrol now. You have a business, cuz.' : 'Fewer patrols on the water now. Even the gulls look relieved.');
   },
   fail(why) { // called when the player goes down, or swims away
-    if (!this.on) return; this.on = null; const old = [...this.foes]; setTimeout(() => this.clear(old), 3200); this.talk([[HAM, why || 'Rough one, cuz. Come back to the yellow marker when you are patched up.']]); setTimeout(() => this.place(), 3200);
+    if (!this.on) return; this.stopJob(); this.on = null; const old = [...this.foes]; setTimeout(() => this.clear(old), 3200); this.talk([[HAM, why || 'Rough one, cuz. Come back to the yellow marker when you are patched up.']]); setTimeout(() => this.place(), 3200);
   },
-  reset() { this.on = null; this.clear(this.foes); save.war = 0; this.place(); },
+  reset() { this.stopJob(); delete save.anchorDeal; this.on = null; this.clear(this.foes); save.war = 0; this.place(); },
   clear(list) { for (const f of [...list]) { G.scene.remove(f.group); const i = this.foes.indexOf(f); if (i >= 0) this.foes.splice(i, 1); } for (const s of this.shots) G.scene.remove(s.m); this.shots.length = 0; },
 
   // --- making enemies ----------------------------------------------------------
@@ -108,7 +215,7 @@ const War = {
     f.dead = true; f.sink = .01; this.bang(f.kind === 'buoy' ? f.top : f.pos, f.kind === 'ship' ? 26 : f.kind === 'buoy' ? 6 : 14);
     if (f.crew) { while (f.crew.length) this.overboard(f); ui.say(pick(NAVY_SAYS.swim), f.pos.clone()); }
     if (f.kind === 'ship') for (let i = 1; i < 6; i++) setTimeout(() => this.bang(_v1.set(0, rnd(0, 9), rnd(-32, 28)).applyMatrix4(f.group.matrixWorld), 13), i * 420);
-    if (!this.on) { P.cash += 300; ui.pop('S$300', f.pos.clone()); }
+    if (!this.on) { const bounty = save.anchorDeal === 'family' ? 600 : 300; P.cash += bounty; ui.pop(money(bounty), f.pos.clone()); }
   },
   bang(p, s) { FX.flash(p, s, [1, .75, .4], .4); FX.puff(p, 10, s * .55, s * .1, s * .5, [.1, .1, .11], .6, 2); FX.puff(p, 6, s * .6, s * .08, s * .3, [1, .5, .15], .7, .6); FX.bubbles(p, 30, s * .8, .6); Sound.boom(p); G.shake = Math.max(G.shake, clamp(1 - p.distanceTo(P.pos) / 70, 0, .9)); },
   blast(p, r, dmg, n, from) { // an explosion that hurts whoever is near it
@@ -127,7 +234,8 @@ const War = {
     for (const f of [...this.foes]) f.dead ? this.sinkFoe(f, dt) : f.kind === 'buoy' ? this.updateBuoy(f, dt) : f.kind === 'sub' ? this.updateSub(f, dt) : this.updateShip(f, dt);
     this.updateShots(dt); this.updateSwimmers(dt); if (P.pos.y > SURF + 1 && G.mode === 'play') this.assist(dt);
     if (this.on) {
-      if (this.foes.every(f => f.dead)) { this.gap += dt; if (this.gap > 1.6 && G.mode === 'play') this.advance(); }
+      if (this.job) { if (G.mode === 'play') this.updateJob(dt); }
+      else if (this.foes.every(f => f.dead)) { this.gap += dt; if (this.gap > 1.6 && G.mode === 'play') this.advance(); }
       const far = this.on && Math.hypot(P.pos.x - this.on.site[0], P.pos.z - this.on.site[1]); if (far > 330) ui.noteOnce('warfar', 'You are leaving the fight', 'Head back to the red markers'); if (far > 450) this.fail('Where are you going? The fight is back here! Find me at the marker when you are ready.');
     } else if (save.war >= 3) this.patrols(dt);
   },
@@ -137,7 +245,7 @@ const War = {
   },
   patrols(dt) { // once the boats have shown up in the story, some of them stay
     for (const f of [...this.foes]) if (!f.dead && Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z) > 480) this.clear([f]);
-    this.patrolT -= dt; if (this.patrolT > 0) return; this.patrolT = 25; if (this.foes.length < 2) { const a = rnd() * TAU, x = clamp(P.pos.x + Math.sin(a) * 190, -640, 640), z = clamp(P.pos.z + Math.cos(a) * 190, -640, 640); this.boat(x, z, 60, rnd() * TAU); }
+    this.patrolT -= dt; if (this.patrolT > 0) return; this.patrolT = save.anchorDeal === 'city' ? 60 : 25; if (this.foes.length < 2) { const a = rnd() * TAU, x = clamp(P.pos.x + Math.sin(a) * 190, -640, 640), z = clamp(P.pos.z + Math.cos(a) * 190, -640, 640); this.boat(x, z, 60, rnd() * TAU); }
   },
   sinkFoe(f, dt) {
     f.sink += dt; const g = f.group, floor = groundAt(f.pos.x, f.pos.z) + 1; if (f.pos.y > floor) { f.pos.y = Math.max(floor, f.pos.y - Math.min(f.sink * 2, 9) * dt); g.rotation.z += dt * .09; g.rotation.x -= dt * (f.kind === 'ship' ? .035 : .07); }
@@ -220,18 +328,19 @@ const War = {
   // --- HUD --------------------------------------------------------------------------------------------
   points() { // what the red and yellow markers point at
     const L = []; if (!this.on) { if (this.next && this.spot && this.ham.visible) L.push([this.spot, 'go']); }
+    if (this.job) for (const [i,m] of this.gates.entries()) if (m.visible) L.push([m.position, i ? 'family' : 'go']);
     if (this.on) for (const f of this.foes) if (!f.dead) { if (f.parts) { for (const p of f.parts) if (p.hp > 0) L.push([p.pos, '']); } else L.push([f.top || f.pos, '']); }
     for (const s of this.shots) if (s.type === 'torp' && near(s.p, P.pos, 70)) L.push([s.p, 'torp']); return L;
   },
   hud(camera) {
-    const g = $('goal'); g.classList.toggle('show', !!this.on); if (this.on) { const s = this.on.stages[Math.min(this.stage, this.on.stages.length - 1)]; if (g.firstElementChild.textContent !== s.goal) g.firstElementChild.textContent = s.goal; g.querySelector('i').style.width = clamp(this.life() / this.total, 0, 1) * 100 + '%'; }
+    const g = $('goal'); g.classList.toggle('show', !!this.on); if (this.on) { const s = this.on.stages[Math.min(this.stage, this.on.stages.length - 1)]; const goal = this.job ? this.job.goal : s.goal; if (g.firstElementChild.textContent !== goal) g.firstElementChild.textContent = goal; g.querySelector('i').style.width = clamp(this.job ? this.job.fraction : this.life() / this.total, 0, 1) * 100 + '%'; }
     const L = G.mode === 'play' ? this.points() : []; while (this.marks.length < L.length) { const e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; $('says').append(e); this.marks.push(e); }
     this.marks.forEach((e, i) => {
       const m = L[i]; e.style.display = m ? '' : 'none'; if (!m) return; const d = m[0].distanceTo(P.pos); _v1.copy(m[0]); _v1.y += m[1] === 'go' ? 5 : 2; const back = _v2.copy(_v1).applyMatrix4(camera.matrixWorldInverse).z > 0; _v1.project(camera); let x = _v1.x, y = _v1.y; if (back) { x = -x; y = -y; }
-      const k = Math.max(Math.abs(x) / .9, Math.abs(y) / .8); if (k > 1 || back) { x /= k || 1; y /= k || 1; } e.className = 'mark ' + m[1]; e.lastElementChild.textContent = m[1] === 'torp' ? 'Torpedo' : `${Math.round(d)} m`; e.style.transform = `translate(${(x * .5 + .5) * innerWidth}px,${(-y * .5 + .5) * innerHeight}px) translate(-50%,-50%)`;
+      const k = Math.max(Math.abs(x) / .9, Math.abs(y) / .8); if (k > 1 || back) { x /= k || 1; y /= k || 1; } e.className = 'mark ' + m[1]; e.firstElementChild.style.backgroundColor = m[1] === 'family' ? '#49bfff' : ''; e.lastElementChild.textContent = m[1] === 'torp' ? 'Torpedo' : `${Math.round(d)} m`; e.style.transform = `translate(${(x * .5 + .5) * innerWidth}px,${(-y * .5 + .5) * innerHeight}px) translate(-50%,-50%)`;
     });
   },
-  radar(edge) { if (!this.on && this.next && this.spot) edge(this.spot.x, this.spot.z, 13, '#ffd23d', '!'); for (const f of this.foes) if (!f.dead && (this.on || near(f.pos, P.pos, 200))) edge(f.pos.x, f.pos.z, f.kind === 'ship' ? 13 : 9, '#ff5a4a', ''); },
-  map(put) { if (!this.on && this.next) put(...this.next.at, '#ffd23d', '!'); for (const f of this.foes) if (!f.dead) put(f.pos.x, f.pos.z, '#ff5a4a', 'N'); },
+  radar(edge) { this.jobMarkers((x,z,c,ch) => edge(x,z,13,c,ch)); if (!this.on && this.next && this.spot) edge(this.spot.x, this.spot.z, 13, '#ffd23d', '!'); for (const f of this.foes) if (!f.dead && (this.on || near(f.pos, P.pos, 200))) edge(f.pos.x, f.pos.z, f.kind === 'ship' ? 13 : 9, '#ff5a4a', ''); },
+  map(put) { this.jobMarkers(put); if (!this.on && this.next) put(...this.next.at, '#ffd23d', '!'); for (const f of this.foes) if (!f.dead) put(f.pos.x, f.pos.z, '#ff5a4a', 'N'); },
 };
 const _v1 = V(), _v2 = V(), _v3 = V();

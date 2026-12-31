@@ -18,6 +18,7 @@ Open `index.html` in a browser.
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
+- `js/sidejobs.js` and `js/locker.js` run the club investigation and the Kraken encounter.
 - `js/gangsters.js` who the gangs are, their turf and their models
 - `js/gangs.js` gang behaviour: turf wars, grudges, brawls, your crew. The rules are in `GANGS.md`
 - `js/main.js` input, camera, day and night, main loop
@@ -25,7 +26,11 @@ Open `index.html` in a browser.
 Every change goes through a pull request. Merging to `main` updates the live game.
 
 ## Status
-The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Act 1 of the story, four missions against the Surface Navy, is playable. Thirteen gangs hold turf you can fight for. Acts 2 and 3 come next, and a playable mermaid may follow.
+The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Thirteen gangs hold turf you can fight for. Follow **F** for the School of Bass and **J** for Davy Jones. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.
+
+## Story checks
+
+With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. The checks use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, mission failure, retries and both sets of choices. They do not test live driving or combat balance.
