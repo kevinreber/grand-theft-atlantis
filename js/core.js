@@ -209,13 +209,13 @@ const ball = (r, c, m, s = 12) => paint(new THREE.SphereGeometry(r, s, Math.ceil
 
 // Body material: vertex colours plus a swim wave.
 // uB = phase, amplitude, turn, mode (0 fish: side to side, 1 whale: up and down, 2 manta: flap)
-// opts.hair: the mesh has a 'sway' weight, and those points trail the swim wave together
+// Merfolk carry a signed motion weight for trailing hair and arm strokes.
 function bodyMat(mode, opts = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: opts.side ?? THREE.FrontSide });
   m.uB = { value: { x: 0, y: .2, z: 0, w: mode } };
   m.onBeforeCompile = s => {
     s.uniforms.uB = m.uB;
-    s.vertexShader = 'uniform vec4 uB;\n' + (opts.hair ? 'attribute float sway;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'uniform vec4 uB;\n' + (opts.mer ? 'attribute float stroke; attribute vec3 scales; varying vec3 vPattern;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float ph=uB.x;
       #ifdef USE_INSTANCING
         ph+=oT.x*9.+float(gl_InstanceID)*1.7;
@@ -223,9 +223,31 @@ function bodyMat(mode, opts = {}) {
       float tw=smoothstep(1.4,-3.6,position.z);
       if(uB.w<.5){ transformed.x+=sin(position.z*.85+ph)*uB.y*(tw+.06)+uB.z*tw*tw*1.6; }
       else if(uB.w<1.5){ transformed.y+=sin(position.z*.8+ph)*uB.y*(tw+.05); transformed.x+=uB.z*tw*tw*1.6; }
-      else { transformed.y+=sin(ph-abs(position.x)*.45)*abs(position.x)*uB.y; }${opts.hair ? `
-      transformed.xy+=sway*vec2(.11*sin(position.z*2.1+ph*.37),.08*sin(position.z*2.6+ph*.5));` : ''}`);
+      else { transformed.y+=sin(ph-abs(position.x)*.45)*abs(position.x)*uB.y; }${opts.mer ? `
+      vPattern=scales;
+      float freeHair=max(-stroke,0.);
+      float reach=max(stroke,0.);
+      transformed.xy+=freeHair*vec2(.11*sin(position.z*2.1+ph*.37),.08*sin(position.z*2.6+ph*.5));
+      float beat=ph*.43+sign(position.x)*1.57;
+      transformed.y+=reach*.105*sin(beat);
+      transformed.x+=reach*.085*cos(beat);
+      transformed.z+=reach*.035*sin(beat+.7);
+      transformed.y+=.22*tw*tw*sin(ph+position.z*1.14); ` : ''}`);
+    if (opts.mer) {
+      s.fragmentShader = 'varying vec3 vPattern;\n' + s.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        vec2 tile = vPattern.xy*vec2(6.,23.);
+        float footprint = length(fwidth(tile));
+        if(vPattern.z>.01){
+          tile.x += .5*mod(floor(tile.y),2.);
+          vec2 cell=fract(tile)-.5;
+          float arc=cell.y-.32+1.55*cell.x*cell.x;
+          float detail=vPattern.z*(1.-smoothstep(.3,1.,footprint));
+          diffuseColor.rgb*=1.+detail*(.28*smoothstep(-.4,.0,arc)-.5*smoothstep(.0,.14,arc));
+        }
+      `);
+    }
   };
-  m.customProgramCacheKey = () => opts.hair ? 'body-hair' : 'body';
+  m.customProgramCacheKey = () => opts.mer ? 'body-merfolk' : 'body';
   return m;
 }

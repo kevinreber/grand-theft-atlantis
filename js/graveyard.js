@@ -132,8 +132,8 @@ const Yard = {
   init() {
     save.souls ||= 0; const add = (g, m, p, k) => { const o = new THREE.Mesh(g, m); o.position.copy(p); o.scale.setScalar(k); G.scene.add(o); return o; };
     const tm = bodyMat(2); tm.uB.value.y = .05; this.mort = add(mortGeo(), tm, YARD.mort, 1.9);
-    const c = HULLS['THE CODFATHER II'], b = V(-c.W * .85, c.H * .62, -c.L * .06).applyMatrix4(c.m); b.y = Math.max(b.y, groundAt(b.x, b.z) + 3.5); const bm = bodyMat(1); bm.uB.value.y = .12;
-    this.bess = add(merGeo({ skin: '#c98f6a', hair: '#c9d3d6', tail: '#8a5a7a', top: '#d8a13c', long: 1, hat: 'bag' }), bm, b, 1.15); this.bessYaw = Math.atan2(b.x - c.m.elements[12], b.z - c.m.elements[14]);
+    const c = HULLS['THE CODFATHER II'], b = V(-c.W * .85, c.H * .62, -c.L * .06).applyMatrix4(c.m); b.y = Math.max(b.y, groundAt(b.x, b.z) + 3.5); const bm = bodyMat(1, {mer:true}); bm.uB.value.y = .12;
+    this.bess = add(merGeo({ id: 2, silver: true, tail: '#8a5a7a', hat: 'bag' }), bm, b, 1.15); this.bessYaw = Math.atan2(b.x - c.m.elements[12], b.z - c.m.elements[14]);
     // things that glow and are not really there
     const gm = o => { const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, ...o }); m.defines = { GLOW: 1 }; return m; };
     this.ship = add(ghostShipGeo(), this.shipM = gm(), V(560, 85, -640), 1); this.ship.userData.nocast = true;
