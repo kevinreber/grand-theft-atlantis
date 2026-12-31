@@ -47,7 +47,7 @@ function press(k) {
 }
 const stick = { x: 0, y: 0, v: 0, boost: false };
 function readInput(dt) {
-  const k = c => keys[c] ? 1 : 0; I.x = clamp(k('KeyD') - k('KeyA') + stick.x, -1, 1); I.y = clamp(k('KeyW') - k('KeyS') + stick.y, -1, 1); I.v = clamp(k('Space') - k('KeyC') + stick.v, -1, 1); I.boost = !!(k('ShiftLeft') || k('ShiftRight') || stick.boost);
+  const k = c => keys[c] ? 1 : 0; I.x = clamp(k('KeyD') - k('KeyA') + stick.x, -1, 1); I.y = clamp(k('KeyW') - k('KeyS') + stick.y, -1, 1); I.v = clamp(k('Space') - k('KeyC') + stick.v, -1, 1); I.boost = !!(k('ShiftLeft') || k('ShiftRight') || stick.boost); Cthulhu.steer(I);
   const ax = k('ArrowRight') - k('ArrowLeft'), ay = k('ArrowDown') - k('ArrowUp'); if (ax || ay) look(ax * dt * 60, ay * dt * 40, .035);
 }
 function bindInput() {

@@ -25,5 +25,14 @@
  // a boosting shark outruns the steam
  K.go('steam',2.6);K.jet=P.pos.clone().sub(K.mouth).normalize();K.burn=0;near(110,110);K.jet.copy(P.pos).sub(K.mouth).normalize();P.hp=100;go(60,()=>{P.st=1;G.cam.yaw=K.yaw+1.57;G.cam.pitch=0;G.cam.idle=0;keys.KeyW=keys.ShiftLeft=true});keys.KeyW=keys.ShiftLeft=false;check(P.hp>75,'dodge steam '+P.hp);
  cash=P.cash;G.t+=1;Beasts.hurt(K.parts[0],99999,K.pos.clone());check(P.cash===cash+KJ.prize,'paid 2');go(200,()=>P.pos.set(0,20,0));check(K.b.head.getWorldPosition(V()).y<150,'slumps');K.t=-1;go(3,()=>P.pos.set(300,20,300));check(K.alive(),'wakes');
+ // --- Cthulhu sleeps until a shark comes close, and every attack hurts without killing outright
+ const C=Cthulhu,front=(d,y)=>{const f=C.face(V());P.pos.set(C.pos.x+f.x*d,C.pos.y+y,C.pos.z+f.z*d);P.vel.set(0,0,0)};
+ P.pos.set(C.pos.x,60,C.pos.z+260);go(50,()=>{P.pos.set(C.pos.x,60,C.pos.z+260);P.vel.set(0,0,0)});check(C.state==='sleep','sleeps '+C.state);
+ P.hp=100;go(6,()=>front(70,100));check(C.state==='wake','wakes '+C.state);go(120,()=>{P.hp=100;C.t=1;front(110,100)});
+ C.madness(0);C.go('focus',1.7);P.hp=100;let mad=0;go(100,()=>{front(110,100);mad=Math.max(mad,C.mad)});const gaze=100-P.hp;check(mad>0&&gaze>5&&gaze<80,'gaze '+gaze);const I={x:1,y:-1};C.madness(2);C.steer(I);check(I.x===-1&&I.y===1,'controls turn round');C.madness(0);check(!$('view').style.filter,'sight clears');
+ C.go('rest',9);C.go('gaze',2.4);C.stare=0;P.hp=100;go(55,()=>{const f=C.face(V());P.pos.set(C.pos.x-f.x*110,C.pos.y+90,C.pos.z-f.z*110);P.vel.set(0,0,0)});check(P.hp===100&&!C.mad,'safe behind '+P.hp);
+ C.go('inhale',3.4);C.nip=0;P.hp=100;const far0=P.pos.set(C.mouth.x,C.mouth.y,C.mouth.z+70).distanceTo(C.mouth);P.vel.set(0,0,0);go(25);check(P.pos.distanceTo(C.mouth)<far0-8,'pulled in');
+ C.go('raise',1.05);C.side='L';C.struck=0;P.hp=100;C.madness(0);go(60,()=>{const h=C.parts.find(p=>p.n==='handL').pos;P.pos.copy(h).x+=14;P.vel.set(0,0,0)});const slam=100-P.hp;check(slam>5&&slam<50,'slam '+slam);out.push('Cthulhu: stare '+(gaze|0)+', slam '+(slam|0));
+ P.hp=100;cash=P.cash;G.t+=1;Beasts.hurt(C.parts[0],99999,C.pos.clone());check(P.cash===cash+CT.prize,'paid 3');C.t=-1;go(3,()=>P.pos.set(0,20,0));check(C.alive()&&C.state==='sleep','sleeps again '+C.state);
  return 'monster checks passed: '+out.join('; ');
 }
