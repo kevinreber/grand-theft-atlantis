@@ -16,6 +16,11 @@
  const cash=P.cash; for(let i=0;i<5&&a.hp>0;i++){a.pos.copy(P.pos).addScaledVector(P.fwd,5);P.biteCd=0;doBite();go(8)} check(a.hp<=0,'bite back'); go(20); check([...Arms.targets()].filter(t=>t[2]==='deep').length===6+Squid.targets().length,'gun targets');
  // the dark hides a shark from the cops
  still(); P.pos.set(A.x,-380,A.z);P.vel.set(0,0,0);go(2);check(W.cover==='dark'&&W.sight<=16,'hidden');
+ // The Sailback keeps swimming above the southern shelf during a dive.
+ const sail=amb.sailback, previous=sail.position.clone();
+ go(8);
+ check(sail.parent===G.scene && sail.position.distanceTo(previous)>1,'Sailback cruise');
+ check(sail.position.z>CITY && sail.position.y<SURF-8 && sail.material.clock.value===G.t,'Sailback route and stroke');
  // back up top nothing changed
  P.pos.set(0,12,42);go(3);check(!Deep.root.visible&&Deep.k===0,'city');
  return `deep checks passed, ${secs.toFixed(1)} s down, wall ${up.toFixed(1)}, camera ${cam.toFixed(1)}`;

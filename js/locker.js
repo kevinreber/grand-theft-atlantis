@@ -1,37 +1,75 @@
 // The Locker Bell. Save only the next waypoint so leaving and returning is safe.
+// A drowned harbour pilot. Reuse the adult mesh for the face, cropping
+// at the collar before adding the salt beard, watch cap and pea coat.
 function lockerCaptain() {
-  const coat = '#163642', brass = '#c7974c', ghost = '#8df5cf', g = [
-    cyl(.68, .92, 1.9, 12, coat, mat(0, 0, 0)),
-    cyl(.81, .86, .16, 12, brass, mat(0, -.38, 0)),
-    ball(.57, ghost, mat(0, 1.4, 0, 0, 0, 0, 1, 1.22, 1)),
-    cyl(1.04, 1, .12, 3, brass, mat(0, 1.94, 0)),
-    cyl(.96, 1.05, .25, 3, coat, mat(0, 2.08, 0)),
-    cyl(.57, .69, .43, 12, coat, mat(0, 2.18, 0)),
-    ball(.115, brass, mat(0, 2.13, .93))
-  ];
-  for (const s of [-1, 1]) {
-    g.push(ball(.14, BLACK, mat(s * .22, 1.5, .5)), ball(.065, '#bffff0', mat(s * .22, 1.5, .62)),
-      taper([[s * .51,.7,0],[s * .94,.28,.12],[s * 1.44,.76,.88]], .28,.16,coat),
-      ball(.19, ghost, mat(s * 1.44,.76,.88)),
-      taper([[s * .45,-.7,0],[s * .38,-1.52,.1],[s * .6,-2.4,.1]], .34,.22,coat),
-      box(.56,.38,.93,coat,mat(s * .6,-2.46,.23)));
-    for (let i = 0; i < 3; i++) g.push(ball(.068, brass, mat(s * .27, .56 - i * .32, .68)));
+  const coat='#18323c', trim='#52696b', brass='#bc965e', boot='#241e20', g=[];
+  const face=merBody(3,[]).scale(2,2,2).translate(0,1.59-.947*2.5,-3.15);
+  const p=face.attributes.position, colors=face.attributes.color, keep=[];
+  for(let i=0;i<p.count;i++){
+    const shade=.24+colors.getX(i)*.85;
+    colors.setXYZ(i,.29*shade,.65*shade,.56*shade);
   }
-  for (let i = -3; i <= 3; i++) g.push(taper([[i*.122,1.28,.38],[i*.13,.95,.64],[i*.14,.24+Math.abs(i)*.17,.9]], .14,.01,'#539a92'));
+  for(let i=0;i<face.index.count;i+=3){
+    const tri=Array.from(face.index.array.subarray(i,i+3));
+    if(tri.every(j=>p.getY(j)>1.09 && p.getZ(j)>-.539 && Math.abs(p.getX(j))<.46)) keep.push(...tri);
+  }
+  face.setIndex(keep);
+  g.push(face.toNonIndexed());
+  const wool=(z,a,x)=>col(coat).lerp(col(trim),.12+.08*Math.cos(27*x+z*3));
+  g.push(solidLoft([[-1.24,.78,.54],[-.8,.71,.49],[-.28,.59,.43],[.5,.79,.48],[.82,.81,.41],[1,.44,.34]],30,36,wool).rotateX(-Math.PI/2),
+    cyl(.64,.67,.18,32,boot,mat(0,-.27,0,0,0,0,1,1,.75)),
+    box(.23,.14,.054,brass,mat(0,-.27,.495)),
+    cyl(.48,.42,.39,32,coat,mat(0,1.05,-.09)),
+    ball(1,coat,mat(0,1.97,-.07,-.13,0,0,.437,.31,.525),32),
+    cyl(.44,.45,.155,40,'#293c44',mat(0,1.898,-.041,-.12,0,0,1,1,1.19)),
+    ball(1,boot,mat(0,1.849,.45,.08,0,0,.42,.034,.27),28),
+    ball(.09,brass,mat(0,1.978,.485,0,0,0,1,1,.33),16));
+  for(const s of [-1,1]){
+    const x=s*.141;
+    g.push(ball(.072,'#233e40',mat(x,1.59,.3),16),
+      ball(.032,lit('#73fadb',2),mat(x,1.59,.368),12),
+      taper([[s*.045,1.656,.37],[s*.16,1.683,.354],[s*.256,1.66,.29]],.032,.008,trim),
+      taper([[s*.31,1.06,.22],[s*.5,.83,.342],[s*.16,.1,.463]],.129,.015,trim),
+      taper([[s*.68,.71,0],[s*.886,.19,.044],[s*.93,-.29,.21]],.236,.16,coat,20,14),
+      cyl(.185,.168,.24,18,boot,mat(s*.93,-.34,.23,-.41)),
+      cyl(.19,.19,.039,18,brass,mat(s*.93,-.29,.213,-.41)),
+      ball(1,boot,mat(s*.93,-.586,.313,-.28,0,0,.13,.215,.13)),
+      taper([[s*.34,-.85,0],[s*.38,-1.55,.06],[s*.44,-2.45,0]],.245,.167,'#202736'),
+      cyl(.218,.17,.75,20,boot,mat(s*.435,-2.15,0)),
+      ball(1,boot,mat(s*.44,-2.54,.128,0,s*.12,0,.207,.185,.39),18));
+    for(let i=0;i<5;i++) g.push(ball(.043,brass,mat(s*.25,.61-i*.36,i===2?.463:.477),10));
+    for(let i=0;i<32;i++){
+      const t=i/32, a=.03+.28*t, z=.425-.254*t*t;
+      g.push(taper([[s*a,1.35+.181*t,z-.09],[s*a,1.29,z+.042],[s*a*.86,1.09,z+.094],
+        [s*(a*.64+.04*Math.sin(i)),.82+.27*t+.09*Math.sin(i*4),.53-.18*t]],.049,.005,
+        ['#74968c','#476969','#73968a','#597976'][i%4],12,5));
+    }
+  }
   return merge(g);
 }
 
 function whiteWhale() {
-  const ivory = col('#e3e0d1'), grey = col('#98a9ac');
-  const g = [solidLoft([[-18,.63,.46],[-12,1.54,1.4],[-4,3.7,3.2],[4,4.3,4],
-    [9,4.1,4],[15,3.5,3.35,.6],[16,2.9,2.8,.7]], 60, 32,
-    (z,a) => ivory.clone().lerp(grey, .28 * (1 + Math.cos(a)) + .05 * Math.sin(z*3+a*7))),
-    ball(1, ivory, mat(0,-2.88,10,0,0,0,1.85,.69,5.1), 20),
-    ball(1, grey, mat(0,3,-6,0,0,0,.7,.72,2))];
-  for (const s of [-1,1]) {
-    g.push(fin([0,1,s*3,.2,s*7,-3.6,s*3,-3,0,-1.7], .37,'xz',ivory,mat(0,0,-18)),
-      fin([0,1,s*3,-2,s*3.3,-4,0,-2], .32,'xz',grey,mat(s*3,-1.6,5,0,0,-s*.45)),
-      ball(.26, BLACK, mat(s*3.98,-1.17,7.5)));
+  const ivory=col('#eee6d4'), grey=col('#788893');
+  const hide=(z,a,x,y)=>{
+    const fold=Math.sin(z*7+2*Math.sin(y*2)+x)*smooth(5,-3,z);
+    const scars=smooth(.84,.99,Math.cos(5*y+2*z+.5*Math.cos(z)))*smooth(8,12,z);
+    return ivory.clone().lerp(grey,.15+.38*noise(x+y,z*.64)+.09*fold+.19*scars-.14*smooth(1.4,3,a));
+  };
+  const g=[solidLoft([[-18,.64,.48],[-15,1,1.22],[-9,2.17,2.31],[-5,2.9,2.9],
+    [2,3.85,3.67],[7,4.08,3.88],[11,3.95,3.51,.42],[15,3.61,3.25,.58],
+    [16.3,3.16,2.89,.68],[16.75,2.41,2.21,.73],[16.94,.11,.13,.77]],132,72,hide),
+    solidLoft([[6,2.1,.54,-2.71],[9,1.94,.71,-3.08],[14,1.31,.45,-2.92],[15.9,.3,.19,-2.62]],36,22,hide),
+    ball(1,grey,mat(-1,3.802,14,0,0,0,.42,.1,.62))];
+  for(let i=0;i<5;i++) g.push(ball(1,'#acb1aa',mat(0,2.83-i*.32,-4.6-i*1.66,0,0,0,.65-i*.09,.83-i*.12,1.49-i*.15)));
+  for(const s of [-1,1]){
+    g.push(solidLoft([[0,1.26,.34],[2,1.59,.31,0],[4,1.33,.23,0],[6,.76,.14,0],[7,.05,.03,0]],28,14,hide)
+        .rotateY(s*1.93).translate(0,0,-18.1),
+      solidLoft([[-4,.08,.05],[-3,.67,.22],[-1,1,.36],[1,.71,.27]],22,14,hide)
+        .rotateY(-s*.57).rotateZ(-s*.46).translate(s*3,-1.8,5.6),
+      ball(1,'#697379',mat(s*3.796,-1.31,7.3,0,0,-s*.32,.21,.34,.57),22),
+      ball(.207,BLACK,mat(s*3.948,-1.34,7.3),18),
+      ball(.048,ivory,mat(s*4.115,-1.25,7.34)),
+      taper([[s*3.65,-1.64,8],[s*2.46,-2.52,10],[s*1.53,-2.55,13],[s*.82,-2.53,15.64]],.082,.038,'#514949'));
   }
   return merge(g);
 }
