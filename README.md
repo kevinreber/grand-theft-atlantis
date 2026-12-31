@@ -13,6 +13,7 @@ Open `index.html` in a browser.
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
+- `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
