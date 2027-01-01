@@ -4,7 +4,7 @@
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'grand-theft-atlantis';
 let save = { conch: [], cash: 0, found: [], war: 0 }; try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { }
-function store() { save.cash = P.cash; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { } }
+function store() { Cinder.snapshot(); save.cash = P.cash; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { } }
 const money = n => 'S$' + Math.floor(n).toLocaleString('en-US').padStart(1, '0');
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.6l3.1 6.9 7.4.8-5.5 5 1.6 7.4L12 17.9l-6.6 3.8L7 14.3l-5.5-5 7.4-.8z"/></svg>';
 let cashShown = 0, phoneQ = [], phoneBusy = false; const once = {}, bubbles = [];
@@ -90,6 +90,7 @@ function paintFull(S) {
   for (const [n, a, b, big] of names) { let [p, q] = m2(a, b); x.font = `${big ? 34 : 26}px Yellowtail, cursive`; const half = x.measureText(n).width / 2 + 8; if (p > 0 && p < cv.width) p = clamp(p, half, cv.width - half); x.strokeStyle = '#06182a'; x.strokeText(n, p, q); x.fillStyle = big || save.found.includes(n) ? '#fff' : '#9fc4cf'; x.fillText(n, p, q); }
   if (!wide) Deep.label(); for (const s of STREAMS[1].stops) icon(x, ...m2(s.p.x, s.p.z), wide ? 10 : 13, '#7dfcff', 'E');
   if (!wide) { for (const s of POI.sprays) icon(x, ...m2(s.x, s.z), 13, '#ff4fd8', 'S'); for (const s of POI.jails) icon(x, ...m2(s.x, s.z), 13, '#5aa0ff', 'P'); for (const s of POI.hospitals) icon(x, ...m2(s.x, s.z), 13, '#ff6a78', 'H'); for (const s of Arms.shops) icon(x, ...m2(s.p.x, s.p.z), 13, '#ff9a4a', 'A'); Beasts.radar((a, b, r, c, ch) => icon(x, ...m2(a, b), r, c, ch)); Yard.radar((a, b, r, c, ch) => icon(x, ...m2(a, b), r, c, ch)); Market.radar((a, b, r, c, ch) => icon(x, ...m2(a, b), r, c, ch)); SideJobs.radar((a,b,r,c,ch) => icon(x, ...m2(a,b), r,c,ch)); Locker.radar((a,b,r,c,ch) => icon(x, ...m2(a,b), r,c,ch)); War.map((a, b, c, ch) => icon(x, ...m2(a, b), 14, c, ch)); }
+  if(wide) CinderJobs.radar((a,b,r,c,ch)=>icon(x,...m2(a,b),r,c,ch));
   const turf = Gangs.map((a, b, c, ch) => wide || icon(x, ...m2(a, b), 13, c, ch)); Pin.map(x); arrow(x, ...m2(P.pos.x, P.pos.z), Math.PI - P.yaw, 17);
   $('mapstat').textContent = `${save.conch.length} of ${POI.conches.length} golden conches, ${save.found.length} of ${new Set(DISTRICTS.map(d => d[0])).size - 1} places found${turf}`;
 }
@@ -104,7 +105,7 @@ function updateHud(dt, camera) {
   const h = Math.floor(G.clock), m = Math.floor((G.clock % 1) * 60 / 5) * 5; $('clock').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; $('depth').textContent = P.pos.y > SURF ? `${Math.round(P.pos.y - SURF)} m up` : `${Math.round(SURF - P.pos.y)} m deep`;
   $('speed').textContent = P.veh ? `${Math.round(P.spd * 1.6)} knots` : '';
   const d = districtAt(P.pos.x, P.pos.z); if (d !== lastDist) { lastDist = d; ui.place(d); if (d !== 'The Open Blue' && !save.found.includes(d)) { save.found.push(d); P.cash += 50; store(); } }
-  let hint = SideJobs.offer() || Yard.offer() || Market.offer() || Gladys.offer(); if (!hint && G.mode === 'play' && Arms.atShop()) hint = `Shop at ${Market.dealing() ? DIM.name : 'Ammu-Nautilus'}`; else if (!hint && !P.veh && G.mode === 'play') { const v = findCar(); if (v) hint = `${v.drv.visible ? 'Jack' : 'Take'} the ${v.d.name}`; } const e = $('hint'); if (TOUCH) e.querySelector('kbd').textContent = 'Ride'; e.classList.toggle('show', !!hint); if (hint) e.querySelector('span').textContent = hint;
+  let hint = SideJobs.offer() || Yard.offer() || Market.offer() || Gladys.offer(); if (!hint && G.mode === 'play' && Arms.atShop()) hint = Cinder.shop()>=0 ? (Cinder.looted.includes(Cinder.shop()) ? "Shuttered" : "Loot the till • S$350") : `Shop at ${Market.dealing() ? DIM.name : 'Ammu-Nautilus'}`; else if (!hint && !P.veh && G.mode === 'play') { const v = findCar(); if (v) hint = `${v.drv.visible ? 'Jack' : 'Take'} the ${v.d.name}`; } const e = $('hint'); if (TOUCH) e.querySelector('kbd').textContent = 'Ride'; e.classList.toggle('show', !!hint); if (hint) e.querySelector('span').textContent = hint;
   $('net').style.opacity = P.net > .3 ? 1 : 0; $('net').firstElementChild.style.width = clamp(P.net / 2.4, 0, 1) * 100 + '%';
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= dt; _s.copy(b.pos); _s.y += b.cls ? 1 + (.9 - b.t) * 3 : 2.6; const dd = _s.distanceTo(G.cam.pos); _s.project(camera); const ok = b.t > 0 && _s.z < 1 && dd < 70; if (b.t <= 0) { b.e.remove(); bubbles.splice(i, 1); continue; } b.e.style.opacity = ok ? Math.min(1, b.t * 3) : 0; b.e.style.transform = `translate(${(_s.x * .5 + .5) * innerWidth}px,${(-_s.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`; }
 }

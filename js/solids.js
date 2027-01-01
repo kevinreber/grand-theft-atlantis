@@ -124,7 +124,7 @@ const Bodies = {
     if (Deep.root.visible) { for (const p of Squid.parts) this.add(p.pos, 0, 0, 0, 0, p.r * .9, 0); for (const j of Deep.jl) this.add(j.q, 0, 0, 0, 0, j.s * .85, 0, null, -.1 * j.s); Deep.crawl.forEach((c, i) => { for (const k of c.L) this.add(k.p, k.yaw, 0, i ? 0 : -1.2 * k.s, i ? 1.4 * k.s : 1.2 * k.s, (i ? 1.9 : 1) * k.s, 0, null, i ? 2.4 * k.s : 0); }); }
     for (const j of amb.jl) if (j.q) this.add(j.q, 0, 0, 0, 0, j[3] * .85, 0);
     this.add(amb.w.position, amb.w.rotation.y, 0, -22, 19, 4.6, 0); this.add(amb.sailback.position, amb.sailback.rotation.y, 0, -6, 6, 2, 0); this.add(Locker.whale.position, Locker.whale.rotation.y, 0, -15, 13.4, 3.5, 0);
-    for (const [o, r, back] of [[War.ham, 1.2, -3.2], [Locker.jones, 1.2, 0], [Yard.mort, 1.9, -1.5], [Yard.bess, 1.1, -3], [SideJobs.cal, 1.6, -4], [SideJobs.courier, 2.1, -2.2]]) if (o.visible) this.add(o.position, o.rotation.y, 0, back, back ? .9 : 0, r, 0);
+    for (const [o, r, back] of [[War.ham, 1.2, -3.2], [Locker.jones, 1.2, 0], [Yard.mort, 1.9, -1.5], [Yard.bess, 1.1, -3], [CinderJobs.host, 1.55, -4], [SideJobs.cal, 1.6, -4], [SideJobs.courier, 2.1, -2.2]]) if (o.visible) this.add(o.position, o.rotation.y, 0, back, back ? .9 : 0, r, 0);
     if (Market.boss?.visible) { this.add(Market.boss.position, Market.boss.rotation.y, 0, -3, 2, 2.2, 0); for (const f of Market.folk) this.add(f.o.position, f.o.rotation.y, 0, -1, .5, 1.1, 0); }
     for (const s of Arms.shops) for (const up of [-5.5, -1, 3.5]) this.add(s.m.position, s.m.children[0].rotation.y + Math.PI / 2, 0, -4.2 + Math.abs(up + 1) * .5, 4.2 - Math.abs(up + 1) * .5, 3.3, 0, null, up); // the big shell over each weapon shop
     for (const m of Outer.moving) m.bodies?.();
