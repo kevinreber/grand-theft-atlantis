@@ -41,6 +41,7 @@ Open `index.html` in a browser.
 - `js/arsenal.js` weapon models: real sea animals fitted with steel, wood and leather, and the surface they are drawn with (`gunMat()`)
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
+- `js/news.js` the "What's new" page for players. Add a line to `NEWS` with every change that players would notice
 - `js/vinnie.js` Vinnie, the shark you play: body, skin, jaw, shirt, sunglasses and chain
 - `js/wildlife.js` lifelike animals of the city and the deep, the drivers, Mort and the ghosts
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
