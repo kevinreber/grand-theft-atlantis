@@ -39,9 +39,9 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
       pBox(x, 0, z, w, H, d, c, { win: seed, style: PUNCHED, y0: .6 }); colBox(x, z, w, d, 0, H + 3);
       const u = R() < .5 ? -1 : 1, bw = w * .46; // the bay window climbs the front beside the door
       f(u * w * .2, 0, 1, bw, H - .6, 2, c, { win: seed + 3, style: BALCONY, y0: .6 }); for (let k = 0; k <= n; k++) f(u * w * .2, Math.min(k * FLOOR + .2, H - 1), 1.05, bw + .5, .4, 2.4, trim); for (const a of [-1, 1]) f(u * w * .2 + a * bw / 2, .6, 1.95, .3, H - 1.6, .3, trim);
-      const q = -u * w * .26; f(q, .1, .15, 2.9, 5.6, .5, trim); f(q, .2, .3, 2, 4.9, .4, accent); f(q, 3.6, .55, 1.3, .9, .08, LAMP, { emi: .7 }); f(q, 5.8, 1, 3.5, .35, 2, trim); for (const a of [-1, 1]) f(q + a * 1.5, 0, 1.75, .25, 5.8, .25, trim); f(q, -.1, 1, 3.4, .25, 2, '#9a958a');
+      const q = -u * w * .26; f(q, .1, .15, 2.9, 5.6, .5, trim); f(q, .2, .3, 2, 4.9, .4, accent); f(q, 3.6, .55, 1.3, .9, .08, ...roomPane(x, z, .2)); f(q, 5.8, 1, 3.5, .35, 2, trim); for (const a of [-1, 1]) f(q + a * 1.5, 0, 1.75, .25, 5.8, .25, trim); f(q, -.1, 1, 3.4, .25, 2, '#9a958a');
       for (const a of [-1, 1]) f(a * (w / 2 - .15), 0, .12, .4, H, .4, trim); f(0, H - .7, .35, w + .5, .7, 1.1, trim); for (let i = 0; i < 6; i++) f((i - 2.5) * w / 6, H - 1.3, .45, .35, .7, .7, accent);
-      const gh = w * .44; pGable(x, H, z, w + .9, gh, d + 1.3, R.of(['#4b4f55', '#574a45', '#454f4c']), odd ? Math.PI / 2 : 0); f(0, H + .35, .72, w * .5, .35, .25, trim); f(0, H + gh * .28, .66, 1.3, 1.5, .2, LAMP, { emi: .45 });
+      const gh = w * .44; pGable(x, H, z, w + .9, gh, d + 1.3, R.of(['#4b4f55', '#574a45', '#454f4c']), odd ? Math.PI / 2 : 0); f(0, H + .35, .72, w * .5, .35, .25, trim); f(0, H + gh * .28, .66, 1.3, 1.5, .2, ...roomPane(z, x, H + gh * .28 - 1.4));
       f(w * .28, H + 1, -d * .55, 1.2, gh + 1.4, 1.2, '#7b5b4c'); if (R() < .3) glow(...(([a, b]) => [a, 4, b])(f.at(q, 3)), 7, '#ffcf90');
       for (let k = 1; k < n; k++) if (hash2(x + k, z) < .5) { f(u * w * .2, .7 + k * FLOOR, 2.3, bw * .8, .5, .6, '#5a4a3c'); for (let i = 0; i < 4; i++) { const [p, r] = f.at(u * w * .2 + (i - 1.5) * bw * .2, 2.35); pBall(p, 1.4 + k * FLOOR, r, .38, ['#5f7a40', '#b8506a', '#4f6a3a', '#d09a40'][(i + k) % 4], { seg: 5 }); } } // window boxes
     });
@@ -52,7 +52,7 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
   };
   const CORAL_AT = (x, z, s) => Street.add('oak', x, groundAt(x, z) - .1, z, s * 9, .35 + s * .2); // trees in the back gardens
   function cityTower(x, z, w, d, n, kind) { // the same towers as Atlantis, in this city's stone, set into the slope
-    onSlope(x, z, w, d, streetSides(x, z), () => { const R = own(x, z), seed = 1 + (R() * 89 | 0); MAPB.push([x, z, w, d, n * 5]); podium(x, z, w, d, R.of(STONE), R.of(['#ffb35c', '#8fd8e8', '#ffe3b0']), seed, R); KINDS[kind](x, z, w, d, n, R, seed, R() < .5 ? 0 : Math.PI / 2, '#ffd9a0'); });
+    onSlope(x, z, w, d, streetSides(x, z), () => { const R = own(x, z), seed = 1 + (R() * 89 | 0); MAPB.push([x, z, w, d, n * 5]); MASON = -1; podium(x, z, w, d, R.of(STONE), R.of(['#ffb35c', '#8fd8e8', '#ffe3b0']), seed, R); KINDS[kind](x, z, w, d, n, R, seed, R() < .5 ? 0 : Math.PI / 2, '#ffd9a0'); MASON = 0; });
   }
   const headroom = (x, z) => Math.floor((150 - groundAt(x, z) - LOBBY) / FLOOR); // storeys that fit below the waves
   function corner(x, z, R) { const b = z > Math.floor(z / PITCH) * PITCH + 42 ? 0 : 2; onSlope(x, z, 25, 24, [b], () => shop(x, z, 25, 24, 8 + R(0, 9), SHOPS2[shopN++ % SHOPS2.length], b ? Math.PI : 0, R.of(['#7d5f58', '#6f7a78', '#8a7a5e']))); }
@@ -151,7 +151,7 @@ GRIDS.push({ x: GULP.x, z: GULP.z, nx: 0, nz: 2 });
 {
   const { x: X, z: Z } = GULP, jobs = [], WOODS = ['#8a6b4c', '#7a5d44', '#94785a', '#6f5842', '#9c8468'], PALE = '#b8a482', OLD = '#5a4636';
   const planks = (f, u, y, out, w, h, c, step = 1.35) => { const n = Math.max(1, Math.round(w / step)); for (let i = 0; i < n; i++) { const k = hash2(i * 3.1 + u, y + w); f(u + ((i + .5) / n - .5) * w, y, out, w / n - .1, h * (k < .12 ? .96 : 1), .16 + k * .1, col(c).multiplyScalar(.82 + k * .36)); } };
-  const pane = (f, u, y, w, h, o = .1) => { f(u, y, o, w + .6, h + .6, .3, PALE); f(u, y + .3, o + .1, w, h, .25, '#ffc878', { emi: .42 }); f(u, y + .3, o + .2, .14, h, .2, OLD); f(u, y + .2 + h / 2, o + .2, w, .14, .2, OLD); };
+  const pane = (f, u, y, w, h, o = .1) => { f(u, y, o, w + .6, h + .6, .3, PALE); f(u, y + .3, o + .1, w, h, .25, ...roomPane(...f.at(u, y), y - 1)); f(u, y + .3, o + .2, .14, h, .2, OLD); f(u, y + .2 + h / 2, o + .2, w, .14, .2, OLD); };
   // a shop with a tall false front, a boardwalk and a porch. side faces the street: 1 is east, 3 is west
   function front(x, z, w, d, up, side, name, c, R) {
     level(x, z); const f = wall(x, z, w, d, side), L = f.len, H = up ? 12 : 7.4, c2 = R.of(WOODS);
@@ -235,8 +235,8 @@ GRIDS.push({ x: GULP.x, z: GULP.z, nx: 0, nz: 2 });
   function igloo(x, z, r, a, name) {
     level(x, z); const S = Math.sin(a), C = Math.cos(a); pCyl(x, -1.5, z, r * 1.04, 2.2, BLUE, { seg: 22 });
     for (let i = 0; i < 6; i++) { const e = i / 6 * 1.45, e1 = (i + 1) / 6 * 1.45, r0 = Math.cos(e) * r, h = (Math.sin(e1) - Math.sin(e)) * r, n = Math.max(6, Math.round(r0 * TAU / 2.6)); for (let k = 0; k < n; k++) { const q = (k + (i % 2) * .5) / n * TAU, v = hash2(k + x, i + z), m = mat(x + Math.sin(q) * r0, .6 + Math.sin(e) * r, z + Math.cos(q) * r0, 0, q, 0).multiply(mat(0, 0, 0, -(e + e1) / 2, 0, 0)).multiply(mat(0, h * .55 / Math.max(.35, Math.cos((e + e1) / 2)), 0, 0, 0, 0, r0 * TAU / n * .95, r * .225, .8)); put(UNIT.box, m, col(SNOW).lerp(col(BLUE), v * .6)); } } pDome(x, .6, z, r * .97, BLUE, { seg: 20, emi: .1 }); colCyl(x, z, r * .95, -1, r * .55); colCyl(x, z, r * .6, r * .5, r * .95);
-    for (let i = 0; i < 4; i++) { const q = r + .8 + i * 1.5; for (let k = 0; k < 7; k++) { const t = (k / 6 - .5) * 2.7; put(UNIT.box, mat(x + S * q, 1, z + C * q, 0, a, 0).multiply(mat(Math.sin(t) * 3, Math.cos(t) * 3, 0, 0, 0, -t, 1.5, .8, 1.45)), col(SNOW).lerp(col(BLUE), hash2(i, k) * .6)); } } put(UNIT.box, mat(x + S * (r + 2), 2, z + C * (r + 2), 0, a, 0, 3.4, 4.4, .3), '#ffb765', { emi: .7 }); glow(x + S * (r + 6), 2.5, z + C * (r + 6), 15, '#ffb060');
-    for (const t of [-1, 1]) put(unitCyl(1, 12, false), mat(x + Math.sin(a + t) * r * .95, r * .42, z + Math.cos(a + t) * r * .95, 0, a + t, 0).multiply(mat(0, 0, 0, Math.PI / 2, 0, 0, 1, .9, 1)), '#ffc27a', { emi: .6 }); if (name) { sign(name, x + S * (r + 7), 6.4, z + C * (r + 7), a, 15, '#ffcf90', '#8fdcff'); } MAPB.push([x, z, r * 1.8, r * 1.8, 8]); LIFT = 0;
+    for (let i = 0; i < 4; i++) { const q = r + .8 + i * 1.5; for (let k = 0; k < 7; k++) { const t = (k / 6 - .5) * 2.7; put(UNIT.box, mat(x + S * q, 1, z + C * q, 0, a, 0).multiply(mat(Math.sin(t) * 3, Math.cos(t) * 3, 0, 0, 0, -t, 1.5, .8, 1.45)), col(SNOW).lerp(col(BLUE), hash2(i, k) * .6)); } } put(UNIT.box, mat(x + S * (r + 2), 2, z + C * (r + 2), 0, a, 0, 3.4, 4.4, .3), ...roomPane(x, z, -.2)); glow(x + S * (r + 6), 2.5, z + C * (r + 6), 15, '#ffb060');
+    for (const t of [-1, 1]) put(unitCyl(1, 12, false), mat(x + Math.sin(a + t) * r * .95, r * .42, z + Math.cos(a + t) * r * .95, 0, a + t, 0).multiply(mat(0, 0, 0, Math.PI / 2, 0, 0, 1, .9, 1)), ...roomPane(x + t, z, r * .42 - 2.6)); if (name) { sign(name, x + S * (r + 7), 6.4, z + C * (r + 7), a, 15, '#ffcf90', '#8fdcff'); } MAPB.push([x, z, r * 1.8, r * 1.8, 8]); LIFT = 0;
   }
   const ring = [[-62, -34, 10, 1.1], [-38, -70, 8.5, .5], [8, -80, 9, 0], [52, -64, 8, -.6], [70, -24, 10, -1.2], [-78, 14, 8, 1.6], [-50, 52, 9.5, 2.4, 'THE FROZEN ASSET'], [64, 26, 9, -1.8], [34, 64, 10.5, -2.6, 'COLD FRONT SUPPLIES'], [-8, 78, 8.5, 3.1], [-104, -40, 8, 1.3], [102, 4, 8.5, -1.6], [-96, 58, 7.5, 2]];
   for (const e of ring) jobs.push(() => igloo(X + e[0], Z + e[1], e[2], e[3], e[4]));

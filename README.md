@@ -13,6 +13,7 @@ Open `index.html` in a browser.
 - `js/pbr.js` the surface materials: sand, rock, plaster, stone, asphalt, steel, wood, reef, basalt and hide. Cover a surface with `surf()`. It also streams the textures in pages and unpacks them on the graphics card (`Pages`)
 - `js/lean.js` smaller geometry, level of detail, and skipping what is hidden, lost in the haze or smaller than a pixel
 - `js/reef.js` the coral shapes, one near and one far for each kind
+- `js/rooms.js` the furnished rooms and residents behind every window. They are worked out in the wall shader, not modelled. Add a room in `BACKS` and `STUFF`, and use `roomPane()` for a single pane of glass
 - `js/buildings.js` towers, shops, houses and civic buildings, all sized against a 5 unit mermaid. Add a tower style in `KINDS`
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
 - `js/outer.js` the sea beyond Atlantis: its ground, regions, haze and the Conveyor. Ground tiles are made as the camera comes near, and each place is built a few milliseconds a frame after the game starts, so the bigger map adds nothing to loading
