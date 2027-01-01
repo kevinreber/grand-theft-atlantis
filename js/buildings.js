@@ -12,7 +12,8 @@
 // ---------------------------------------------------------------------------
 const FLOOR = 4.8, LOBBY = 7.2;
 // window styles: the widths here must match the ones in the shader in world.js
-const PUNCHED = 0, GLASS = 1, RIBBON = 2, ARCHED = 3, BALCONY = 4, SHOPFRONT = 5, BAY = [2.6, 1.7, 2.4, 3.2, 3.6, 3.9];
+const PUNCHED = 0, GLASS = 1, RIBBON = 2, ARCHED = 3, BALCONY = 4, SHOPFRONT = 5, PANE = 6, BAY = [2.6, 1.7, 2.4, 3.2, 3.6, 3.9, 1];
+let MASON = 0; // -1 while something of stone is being built, so that brown stone is not taken for timber
 const STONE = ['#b8ab92', '#a58672', '#9ba39c', '#935f4e', '#c2baa8', '#8d959c', '#a8906c', '#7d6a62'], STEEL = ['#4a5f68', '#3b4d57', '#5b6a70', '#4c5866', '#46605e'];
 const TRIM = '#b9b1a0', COPPER = '#5f8f80', DARK = '#33434e', BRASS = '#a88a54', LAMP = '#ffdca0';
 const aged = (c, k = .5) => col(c).lerp(col('#9a8d78'), k);   // paint and shell that have been under water for years
@@ -32,10 +33,13 @@ function streetSides(x, z) {
   const u = x - (Math.floor(x / PITCH) + .5) * PITCH, v = z - (Math.floor(z / PITCH) + .5) * PITCH;
   return Math.abs(u) < 2 ? [0, 1, 2, 3] : [v > 0 ? 0 : 2, u > 0 ? 1 : 3];
 }
+// the colour and options of a pane of glass with a room behind it. y = floor of that room. home: a house and not a shop
+const roomPane = (x, z, y = 0, home = 1) => ['#1b3541', { win: 1 + home * 50 + (hash2(x * 1.3, z * .7 + y) * 48 | 0), style: PANE, fh: 1, y0: y }];
 function door(f, trim, canopy = true) {
+  const [dark, glass] = roomPane(...f.at(0, 0), 0, 0);
   f(0, 0, .9, 6.4, .3, 2.2, '#8d9a9c');
   for (const s of [-1, 1]) {
-    f(s * 2.1, 0, .35, .75, 5.9, .9, trim); f(s * .87, .3, .2, 1.66, 5, .2, '#1b3541'); f(s * .87, 1.1, .32, 1.1, 3.7, .06, LAMP, { emi: .42 });
+    f(s * 2.1, 0, .35, .75, 5.9, .9, trim); f(s * .87, .3, .2, 1.66, 5, .2, '#1b3541'); f(s * .87, 1.1, .32, 1.1, 3.7, .06, dark, { ...glass, u0: ROOM.W / 2 + s * .87 });
     f(s * .2, 2, .44, .1, 1.3, .12, BRASS); f(s * 3.1, 4, .55, .4, 1, .5, LAMP, { emi: .85 });
   }
   f(0, 5.3, .35, 4.95, .7, .9, trim);
@@ -63,7 +67,7 @@ function rooftop(x, z, w, d, y, R) { // parapet, stairs, tanks, vents, and whate
   for (let s = 0; s < 4; s++) { const f = wall(x, z, w, d, s); f(0, y, -.2, f.len + .2, 1.3, .5, TRIM); }
   const k = Math.min(w, d), sx = R() < .5 ? 1 : -1; if (k < 9) return;
   pBox(x - sx * w * .22, y, z + d * .2, 4.2, 5.4, 4.2, '#93a3a5'); pBox(x - sx * w * .22, y, z + d * .2 + 2.12, 1.9, 4.6, .1, '#22404b');
-  const r = k * .1 + .5, tx = x + sx * w * .22, tz = z - d * .2; pCyl(tx, y + 1.8, tz, r, 4, '#6f5344', { seg: 12 }); pCyl(tx, y + 5.8, tz, r * 1.1, 1.6, COPPER, { seg: 12, top: .1 });
+  const r = k * .1 + .5, tx = x + sx * w * .22, tz = z - d * .2; { const was = MASON; MASON = 0; pCyl(tx, y + 1.8, tz, r, 4, '#6f5344', { seg: 12 }); MASON = was; } pCyl(tx, y + 5.8, tz, r * 1.1, 1.6, COPPER, { seg: 12, top: .1 });
   for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pBox(tx + a * r * .6, y, tz + b * r * .6, .25, 1.9, .25, DARK);
   for (let i = 0; i < 2; i++) pBox(x + sx * w * .2, y, z + d * (.1 + i * .17), 2.6, 1.5, 1.7, '#7f9197');
   for (let i = 0; i < 4; i++) pBall(x + R(-.36, .36) * w, y + .3, z - d * R(.28, .4), R(.5, 1.2), R.of(['#8f5648', '#96754a', '#6f5a70', '#5a7358']), { seg: 6, sy: .8 });
@@ -122,12 +126,12 @@ function tower(x, z, w, d, h) {
   const n = Math.max(2, Math.round((Math.min(tall ? h * 1.12 : h, 140) - LOBBY) / FLOOR)); let kind, ry = 0, top = neon;
   if (k < .3) kind = n > 12 && R() < .4 ? 'twist' : 'round'; else if (k < .7) kind = R() < (tall ? .55 : .7) ? 'deco' : 'glass';
   else { ry = spick([0, Math.PI / 2]); top = spick(NEON); kind = R() < (tall ? .35 : .6) ? 'flats' : 'slab'; }
-  MAPB.push([x, z, w, d, h]); podium(x, z, w, d, R.of(STONE), neon, seed, R); KINDS[kind](x, z, w, d, n, R, seed, ry, top);
+  MAPB.push([x, z, w, d, h]); MASON = -1; podium(x, z, w, d, R.of(STONE), neon, seed, R); KINDS[kind](x, z, w, d, n, R, seed, ry, top); MASON = 0;
 }
 
 function shop(x, z, w, d, h, name, ry, c) {
   const n = spick(NEON), cloth = aged(spick(PASTEL), .45), n2 = spick(NEON), R = own(x, z), up = Math.max(0, Math.round((h - LOBBY) / FLOOR)), H = LOBBY + up * FLOOR, fz = Math.cos(ry), front = fz > 0 ? 0 : 2, seed = 1 + (R() * 89 | 0), wallC = col(c).lerp(col('#8f8a80'), .5);
-  pBox(x, 0, z, w, LOBBY, d, wallC, { win: seed, style: SHOPFRONT, fh: LOBBY }); if (up) pBox(x, LOBBY, z, w, up * FLOOR, d, wallC, { win: seed, style: R.of([PUNCHED, ARCHED, PUNCHED, RIBBON]), y0: LOBBY });
+  MASON = -1; pBox(x, 0, z, w, LOBBY, d, wallC, { win: seed, style: SHOPFRONT, fh: LOBBY }); if (up) pBox(x, LOBBY, z, w, up * FLOOR, d, wallC, { win: seed, style: R.of([PUNCHED, ARCHED, PUNCHED, RIBBON]), y0: LOBBY });
   pBox(x, 0, z, w + .4, .85, d + .4, DARK); ledge(x, LOBBY - .45, z, w + .7, d + .7, TRIM, .6); if (up) ledge(x, H - .3, z, w + .6, d + .6, TRIM, .6);
   colBox(x, z, w, d, 0, H + 1); MAPB.push([x, z, w, d, h]);
   for (let s = 0; s < 4; s++) { const f = wall(x, z, w, d, s), m = Math.round(f.len / 7.8); for (let i = 0; i <= m; i++) f((i / m - .5) * (f.len - .5), .4, .1, .9, H - .6, .6, wallC); }
@@ -137,24 +141,48 @@ function shop(x, z, w, d, h, name, ry, c) {
   for (const a of [-1, 1]) { const u = a * (w / 4 + 1.7), aw = w / 2 - 4.6, m = 6; for (let i = 0; i < m; i++) { f(u + ((i + .5) / m - .5) * aw, 5.3, 1.2, aw / m, .22, 2.2, i % 2 ? TRIM : cloth); f(u + ((i + .5) / m - .5) * aw, 4.8, 2.26, aw / m, .6, .1, i % 2 ? TRIM : cloth); } } // striped awnings
   { const [a, b] = f.at(0, 1.2); for (const s of [-1, 1]) colBox(a + s * (w / 4 + 1.7), b, w / 2 - 4.6, 2.2, 5.2, 5.6); }
   const sy = up ? LOBBY + 2.7 : H + 3.6; for (const a of [-1, 1]) f(a * w * .3, sy - 3, .4, .3, 4, .5, DARK);
-  sign(name, ...(([a, b]) => [a, sy, b])(f.at(0, .95)), ry, Math.min(26, w * .9), n, n2); glow(...(([a, b]) => [a, Math.min(sy, 12), b])(f.at(0, 4)), 15, n);
+  MASON = 0; sign(name, ...(([a, b]) => [a, sy, b])(f.at(0, .95)), ry, Math.min(26, w * .9), n, n2); glow(...(([a, b]) => [a, Math.min(sy, 12), b])(f.at(0, 4)), 15, n);
+}
+
+// Roofs grown by real molluscs, one unit across. Each is made once, with its growth lines and bands in the paint
+const SHELLS = {
+  get turret() { // a tube that winds upward and narrows by the same share every turn
+    const turns = 5.2, nu = 92, nv = 9, at = (i, j) => { const u = i / nu, th = u * turns * TAU, k = Math.pow(.63, u * turns), a = j / nv * TAU, t = .47 * k, q = .54 * k, out = Math.cos(a) * t * 1.04 + .03 * k * Math.cos(a * 2), up = Math.sin(a) * t * .94; return [Math.sin(th) * (q + out), 2.02 - 1.75 * k + up, Math.cos(th) * (q + out)]; };
+    return shellGeo(this, 'turret', nu, nv, at, (i, j, n) => { const a = j / nv * TAU; return .74 + .26 * Math.cos(a - .5) * .6 - .2 * (Math.sin(i * 1.9) > .55 ? 1 : 0) * (.4 + n) + .22 * (n - .5) - (j === 7 || j === 2 ? .17 : 0); }, true);
+  },
+  get scallop() { // the hinge is at the back (-z); ribs run from it over the dome
+    const nu = 14, nv = 96, at = (i, j) => { const u = i / nu, a = (j / nv) * TAU, rib = .5 + .5 * Math.cos(a * 15), R = u * (1 + .035 * rib * u), x = Math.sin(a) * R, z = Math.cos(a) * R * .98; return [x, Math.pow(Math.max(1 - Math.pow(u, 1.7), 0), .72) * (1 - .17 * z) + .055 * rib * u * (1 - u * .4), z]; };
+    return shellGeo(this, 'scallop', nu, nv, at, (i, j, n) => .62 + .34 * (.5 + .5 * Math.cos(j / nv * TAU * 15)) - .2 * (i % 4 === 3 ? 1 : 0) + .28 * (n - .5));
+  },
+  get limpet() {
+    const nu = 11, nv = 76, at = (i, j) => { const u = i / nu, a = j / nv * TAU, rib = Math.abs(Math.sin(a * 9.5 + .4 * Math.sin(a * 3))), R = u * (1 + .07 * (rib - .5) * u + .05 * Math.sin(a * 2 + 1)); return [Math.sin(a) * R, 1.02 - Math.pow(u, 1.25) * (1 + .03 * (i % 3)) + .05 * rib * u, Math.cos(a) * R - .1 * (1 - u)]; };
+    return shellGeo(this, 'limpet', nu, nv, at, (i, j, n) => .6 + .3 * Math.abs(Math.sin(j / nv * TAU * 9.5)) - .14 * (i % 3 === 2 ? 1 : 0) + .35 * (n - .5));
+  },
+};
+function shellGeo(owner, name, nu, nv, at, shade, tube) { // a smooth sheet with paint, ready for put()
+  const pos = [], rgb = [], ix = [], w = nv + 1; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const p = at(i, j), n = noise(p[0] * 5 + 9, p[2] * 5 + p[1] * 7 + 9), k = clamp(shade(i, j, n), .2, 1.1); pos.push(...p); rgb.push(k, k * (.97 + .03 * n), k * (.9 + .1 * n)); }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j, b = a + w; tube ? ix.push(a, a + 1, b, b, a + 1, b + 1) : ix.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3)); g.setIndex(ix); g.computeVertexNormals();
+  const N = g.attributes.normal; for (let i = 0; i <= nu; i++) { const a = i * w, b = a + nv, v = V(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z); } // no seam where it closes
+  const out = g.toNonIndexed(); Object.defineProperty(owner, name, { value: out }); return out;
 }
 
 function shellHouse(x, z, r) {
   const c = aged(spick(PASTEL), .55), k = srand(), a = spick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), g = groundAt(x, z), R = own(x, z), Y = g + 5.8, cream = '#c4b79f'; let top; MAPB.push([x, z, r * 1.7, r * 1.7, 8]);
   const on = (t, y, out, W, H, D, q, o) => put(UNIT.box, mat(x + Math.sin(a + t) * (r + out), y + H / 2, z + Math.cos(a + t) * (r + out), 0, a + t, 0, W, H, D), q, o);
-  pCyl(x, g - 1, z, r + .35, 1.7, '#8d9a9c', { seg: 16 }); pCyl(x, g - 1, z, r, 6.8, '#a89c86', { seg: 16 }); pCyl(x, Y - .25, z, r + .5, .5, c, { seg: 16 });
-  if (k < .4) { // turret shell: whorls narrowing to a point, with a pale seam between them
-    let y = Y, s = r * 1.06; for (let i = 0; i < 6; i++) { const e = s * .72, H = s * .5; pCyl(x, y, z, s * .93, H * .45, c, { seg: 14, top: 1.08 }); pCyl(x, y + H * .45, z, s, H * .55, col(c).lerp(col(cream), i % 2 ? .1 : .3), { seg: 14, top: .76 }); pCyl(x, y + H - .1, z, e * 1.06, .22, cream, { seg: 14 }); y += H; s = e; } pCyl(x, y, z, s, s * 2.4, cream, { seg: 10, top: .05 }); top = (y - Y) * .8;
-  } else if (k < .72) { // scallop: ribs fanning over a dome
-    pDome(x, Y, z, r * 1.02, c, { seg: 16, sy: .72 }); ribs(x, Y, z, r * 1.02, .72, 12, 3, .55, cream); pBall(x, Y + r * .78, z, .9, '#d8cfc0', { emi: .15, seg: 7 }); top = r * .74;
-  } else { // limpet: a ridged cone with a round chimney
-    for (let i = 0; i < 6; i++) pCyl(x, Y + i * r * .17, z, r * (1.06 - i * .16), r * .18, col(c).lerp(col(cream), i % 2 ? .45 : .1), { seg: 16, top: .86 }); pCyl(x, Y + r * 1.0, z, .7, 1.8, '#6f5344', { seg: 8 }); top = r;
+  pCyl(x, g - 1, z, r + .35, 1.7, '#8d9a9c', { seg: 16 }); pCyl(x, g - 1, z, r, 6.8, '#a89c86', { seg: 16 }); pCyl(x, Y - .5, z, r + .22, .42, '#8f8570', { seg: 16 });
+  const tint = (t, q = 0) => col('#ffffff').lerp(col(cream), q).multiply(c).lerp(col(cream), t);
+  if (k < .4) { // turret shell: one tube wound up to a point
+    const s = r * 1.1; put(SHELLS.turret, mat(x, Y - r * .1, z, 0, a + R(0, TAU), 0, s, s, s), tint(.3)); top = r * 1.9;
+  } else if (k < .72) { // scallop: ribs fanning out from the hinge at the back
+    put(SHELLS.scallop, mat(x, Y - .1, z, 0, a, 0, r * 1.07, r * .8, r * 1.07), tint(.35)); pBall(x - Math.sin(a) * r * .86, Y + r * .22, z - Math.cos(a) * r * .86, r * .2, tint(.5), { seg: 9, sy: .8 }); top = r * .74;
+  } else { // limpet: a worn, ridged cone with a stone chimney
+    put(SHELLS.limpet, mat(x, Y - .15, z, 0, a + .4, 0, r * 1.07, r * 1.02, r * 1.07), tint(.3)); pCyl(x + r * .42, Y + r * .3, z, .62, r * .75, '#7d6f63', { seg: 9, top: .86 }); pCyl(x + r * .42, Y + r * 1.05, z, .74, .3, '#5f554c', { seg: 9 }); top = r;
   }
   // front door, lamp, path and round windows
-  on(0, g, .05, 3.5, 5.3, .7, cream); on(0, g + .3, .32, 2.5, 4.7, .3, R.of(['#3b5a5e', '#6e4038', '#3d4a62', '#5f4c31'])); on(0, g + 2.9, .5, 1.3, 1.3, .06, LAMP, { emi: .6 }); on(.06, g + 2.2, .55, .22, .3, .15, BRASS); on(0, g, 1.3, 3.6, .3, 2, '#b7b7a8');
+  on(0, g, .05, 3.5, 5.3, .7, cream); on(0, g + .3, .32, 2.5, 4.7, .3, R.of(['#3b5a5e', '#6e4038', '#3d4a62', '#5f4c31'])); on(0, g + 2.9, .5, 1.3, 1.3, .06, ...roomPane(x, z, g)); on(.06, g + 2.2, .55, .22, .3, .15, BRASS); on(0, g, 1.3, 3.6, .3, 2, '#b7b7a8');
   on(2.6 / r, g + 4, .3, .45, .8, .5, LAMP, { emi: .9 });
-  for (const t of [-1.05, 1.05, Math.PI]) { const X = x + Math.sin(a + t) * r, Z = z + Math.cos(a + t) * r; put(unitCyl(1, 12, false), mat(X, g + 3.2, Z, Math.PI / 2, 0, -(a + t), 1.35, .5, 1.35), c); put(unitCyl(1, 12, false), mat(X, g + 3.2, Z, Math.PI / 2, 0, -(a + t), 1.02, .66, 1.02), LAMP, { emi: .5 }); on(t, g + 2.2, .3, .14, 2, .12, cream); on(t, g + 3.13, .3, 2, .14, .12, cream); }
+  for (const t of [-1.05, 1.05, 2.1, -2.1, Math.PI]) { const X = x + Math.sin(a + t) * r, Z = z + Math.cos(a + t) * r; put(unitCyl(1, 12, false), mat(X, g + 3.2, Z, Math.PI / 2, 0, -(a + t), 1.35, .5, 1.35), aged(cream, .55)); put(unitCyl(1, 12, false), mat(X, g + 3.2, Z, Math.PI / 2, 0, -(a + t), 1.02, .66, 1.02), ...roomPane(x + t, z, g)); on(t, g + 2.2, .3, .14, 2, .12, cream); on(t, g + 3.13, .3, 2, .14, .12, cream); }
   colCyl(x, z, r + .1, g - 1, Y); colCyl(x, z, r * .72, Y, Y + top * .8);
 }
 
