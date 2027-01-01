@@ -127,7 +127,7 @@ function initCits() {
   for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < (CITIZENS[k].mode === 1 ? 8 : CAP); i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
 }
 function sidewalk(x, z, out) { // nearest-ish spot on a pavement
-  if (Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), -150) + rnd(3, 14), z);
+  if (Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), Kraken.top(x, z), -150) + rnd(3, 14), z);
   const s = pick([-1, 1]) * rnd(10, 13); if (rnd() < .5) x = Math.round(x / PITCH) * PITCH + s; else z = Math.round(z / PITCH) * PITCH + s; return out.set(x, rnd() < .75 ? rnd(1.8, 6) : rnd(8, 40), z);
 }
 function spawnCit(c, x, z) { sidewalk(x, z, c.pos); collide(c.pos, 1.2); c.on = true; c.scare = 0; c.vel.set(0, 0, 0); newGoal(c); }
@@ -199,11 +199,11 @@ function copWaypoint(c) { // where should this cop swim right now?
 }
 function updateCops(dt) {
   rosterT -= dt; if (rosterT < 0) { // keep the right number of units in the area
-    rosterT = W.stars ? 1.1 : 3; const want = ROSTER[W.stars]; for (const k in COP) { const n = cops.filter(c => c.type === k).length; if (n < (want[k] || 0)) { const o = offscreen(W.stars ? 95 : 120, 190); if (o && Math.max(Math.abs(o[0]), Math.abs(o[1])) < 850) { const y = clamp(P.pos.y + rnd(0, 25), groundAt(o[0], o[1]) + 6, SURF - 10); const c = spawnCop(k, o[0], y, o[1]); collide(c.pos, c.d.r); if (W.stars) c.state = 'chase'; } } else if (n > (want[k] || 0)) { const f = cops.find(c => c.type === k && !near(c.pos, P.pos, 130)); if (f) removeCop(f); } }
+    rosterT = W.stars ? 1.1 : 3; const want = ROSTER[W.stars]; for (const k in COP) { const n = cops.filter(c => c.type === k).length; if (n < (want[k] || 0)) { const o = offscreen(W.stars ? 95 : 120, 190); if (o && Math.max(Math.abs(o[0]), Math.abs(o[1])) < 850) { const y = clamp(P.pos.y + rnd(0, 25), Math.max(groundAt(o[0], o[1]), Kraken.top(o[0], o[1])) + 6, SURF - 10); const c = spawnCop(k, o[0], y, o[1]); collide(c.pos, c.d.r); if (W.stars) c.state = 'chase'; } } else if (n > (want[k] || 0)) { const f = cops.find(c => c.type === k && !near(c.pos, P.pos, 130)); if (f) removeCop(f); } }
     for (const c of [...cops]) if (!near(c.pos, P.pos, 330)) removeCop(c);
   }
   // how well hidden are we?
-  const spd = P.vel.length(); W.cover = inkHide() ? 'ink' : coverAt(P.pos); const night = 1 - OC.oT.value.y;
+  const spd = P.vel.length(); W.cover = Gladys.riding ? 'coral' : inkHide() ? 'ink' : coverAt(P.pos); const night = 1 - OC.oT.value.y;
   W.sight = (125 - night * 40) * (P.veh ? 1.15 : spd < 5 ? .75 : 1); if (W.cover === 'ink') W.sight = 5; else if (W.cover === 'kelp') W.sight = P.veh ? 45 : spd < 12 ? 9 : 24; else if (W.cover) W.sight = spd < 12 ? 16 : 30;
   if (P.pos.y > SURF + 2) W.sight = 60;
   let seen = false;
@@ -267,7 +267,7 @@ function initItems() {
   POI.conches.forEach((p, i) => { const m = new THREE.Mesh(cg, lit); m.position.copy(p); m.scale.setScalar(1.5); G.scene.add(m); items.push({ kind: 'conch', id: i, p, m }); });
   POI.clams.forEach((p, i) => { const g = new THREE.Group(), a = new THREE.Mesh(up, bm), b = new THREE.Mesh(lo, bm), pearl = new THREE.Mesh(ball(.7, col('#fff6fb').multiplyScalar(1.6), null, 14), bm); a.position.set(0, .9, -2.2); b.position.set(0, .9, -2.2); pearl.position.set(0, 1.3, 0); g.add(a, b, pearl); a.rotation.x = -.16; g.position.copy(p); g.rotation.y = i * 1.7; G.scene.add(g); items.push({ kind: 'clam', id: i, p: V(p.x, p.y + 1.6, p.z), m: g, lid: a, pearl, open: 0, cd: 0 }); });
   const ig = merge([cyl(.45, .55, 1, 10, '#1a1030'), cyl(.16, .3, .5, 8, '#3a2260', mat(0, .7, 0)), cyl(.2, .2, .25, 8, '#d9a55a', mat(0, 1, 0)), box(.5, .4, .1, col('#b06bff').multiplyScalar(2), mat(0, 0, .5))]);
-  for (const [x, z] of [[-42, 118], [168, 210], [-290, -120], [250, -250], [-200, 330], [60, 380], [470, -20], [560, -330], [0, -590], [-560, -480], [-520, 560], [-60, 610], [180, 560], [600, 480], [330, 40], [-370, 60], [690, 150], [-126, -300]]) { const p = V(x, groundAt(x, z) + 3.2, z), m = new THREE.Mesh(ig, bm); collide(p, 1); m.position.copy(p); m.scale.setScalar(1.2); G.scene.add(m); items.push({ kind: 'ink', p, m, cd: 0 }); }
+  for (const [x, z] of [[-42, 118], [168, 210], [-290, -120], [250, -250], [-200, 330], [60, 380], [470, -20], [560, -330], [0, -590], [-560, -480], [-520, 560], [-60, 610], [180, 560], [540, 330], [330, 40], [-370, 60], [690, 150], [-126, -300]]) { const p = V(x, groundAt(x, z) + 3.2, z), m = new THREE.Mesh(ig, bm); collide(p, 1); m.position.copy(p); m.scale.setScalar(1.2); G.scene.add(m); items.push({ kind: 'ink', p, m, cd: 0 }); }
 }
 function updateItems(dt) {
   for (let i = inks.length - 1; i >= 0; i--) { const k = inks[i]; k.t -= dt; k.r = Math.min(13, k.r + dt * 2); if (k.t < 0) inks.splice(i, 1); }
@@ -318,7 +318,7 @@ function lose(title, c, sub, at, fee) {
 }
 function findCar() { let b = null, bd = 9.5; for (const v of cars) { if (v.sink || v.ai === 'pool') continue; const d = v.pos.distanceTo(P.pos) - v.d.r * .5; if (d < bd) { bd = d; b = v; } } return b; }
 function useKey() {
-  if (SideJobs.accept() || Yard.accept()) return;
+  if (Gladys.riding && Gladys.use()) return; if (SideJobs.accept() || Yard.accept() || Gladys.use()) return;
   if (Arms.atShop()) { Arms.openShop(); return; }
   if (P.veh) { leaveCar(false); return; } const v = findCar(); if (!v) return;
   const driven = v.drv.visible; setDriver(v, false); P.veh = v; const owned = v.owned; v.owned = true; v.ai = 'player'; v.vel.set(Math.sin(v.yaw) * v.spd * .5, 0, Math.cos(v.yaw) * v.spd * .5); P.vel.copy(v.vel); P.pos.copy(v.pos); P.yaw = v.yaw; P.pitch = 0; P.tethers = []; Sound.door(); FX.bubbles(v.pos, 24, 6, .4); G.stats.boosted++;
@@ -333,7 +333,7 @@ function doBite() {
   // lunge toward the best thing in front of the teeth
   let best = null, bs = 1e9; const f = P.fwd, test = (o, p, r, kind) => { const d = _a.copy(p).sub(P.pos), l = d.length(); if (l > 11 + r) return; const k = d.dot(f) / l; if (k < .45 && l > 4 + r) return; if (k < -.1) return; const s = l - r + (1 - k) * 8; if (s < bs) { bs = s; best = { o, p, r, kind, l }; } };
   for (const c of cits) if (c.on) test(c, c.pos, 1, 'cit'); for (const c of cops) test(c, c.pos, c.d.r, 'cop'); for (const t of items) if (t.kind === 'clam' && !t.open) test(t, t.p, 2, 'clam'); for (const v of cars) if (!v.sink && v.ai !== 'pool') test(v, v.pos, v.d.r, 'car'); for (const n of War.targets()) test(n, n.pos, n.r, 'navy');
-  for (const m of Gangs.targets()) if (!m.ally) test(m, m.pos, m.r, 'gang'); for (const a of Deep.targets()) test(a, a.pos, a.r, 'deep');
+  for (const m of Gangs.targets()) if (!m.ally) test(m, m.pos, m.r, 'gang'); for (const a of Deep.targets()) test(a, a.pos, a.r, 'deep'); for (const a of Beasts.targets()) test(a, a.pos, a.r, 'beast');
   if (best) { _a.copy(best.p).sub(P.pos).normalize(); P.vel.addScaledVector(_a, 20); P.lock = { ...best, t: .28 }; } else P.vel.addScaledVector(f, 13);
 }
 function resolveBite(b) {
@@ -342,6 +342,7 @@ function resolveBite(b) {
   else if (b.kind === 'cop') { ui.pop('CRUNCH', at); hurtCop(b.o, 40); scareAt(at, 30); }
   else if (b.kind === 'navy') War.bite(b.o, at);
   else if (b.kind === 'deep') { ui.pop('CRUNCH', at); Deep.hurt(b.o, 40, at); }
+  else if (b.kind === 'beast') { ui.pop('CRUNCH', at); Beasts.hurt(b.o, 40, at); }
   else if (b.kind === 'gang') { ui.pop('CRUNCH', at); Gangs.hurt(b.o, 40, at); }
   else if (b.kind === 'clam') { b.o.open = 1; b.o.cd = 180; b.o.pearl.visible = false; P.cash += 150; ui.pop('PEARL S$150', at); FX.flash(at, 5, [1, .8, .95], .5); FX.bubbles(at, 30, 6, .4); Sound.star(); ui.stats(); }
   else { const v = b.o; ui.pop('CLANG', at); v.vel.addScaledVector(P.fwd, 9); if (v.ai === 'traffic') v.panic = 6; damageCar(v, 26, true); FX.bubbles(at, 16, 5, .35); Sound.hit(); if (!v.sink) crime(.3, 'Chewing on traffic'); }

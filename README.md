@@ -10,17 +10,26 @@ Open `index.html` in a browser.
 
 - `js/core.js` helpers, ocean shader (fog, caustics), geometry tools
 - `js/gfx.js` how a frame is drawn: shadows, light shafts, glow, quality levels (use `GFX.render()`)
+- `js/buildings.js` towers, shops, houses and civic buildings, all sized against a 5 unit mermaid. Add a tower style in `KINDS`
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
 - `js/deep.js` Rock Bottom, the 600 m shaft at the end of Midnight Trench: digging it, its scenery and its glowing animals
 - `js/squid.js` Big Squidney, the giant squid that hunts in Rock Bottom
+- `js/beasts.js` tools for colossal monsters: smooth sculpted bodies, scaled skin, health bar. Add a monster to `Beasts.L`
+- `js/leviathan.js` the Leviathan, a 340 m sea serpent in the western sea
+- `js/kaiju.js` Barnaclysm, the living volcano near Mount Barnacle
+- `js/cthulhu.js` Cthulhu, asleep near the Temple of Poseidon
+- `js/crustaceans.js` giant crabs and lobsters buried in the Shipwreck Shallows
+- `js/redtide.js` the Red Tide, a crimson ray 120 m across, over the south
+- `js/gladys.js` Gladys, the giant reef turtle you can ride
 - `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
-- `js/sidejobs.js` and `js/locker.js` run the club investigation and the Kraken encounter.
+- `js/sidejobs.js` and `js/locker.js` run the club investigation and the Locker Bell
+- `js/kraken.js` the Kraken: its body, arms, skin, eyes and collision shapes. Move an arm in `KARMS`
 - `js/graveyard.js` the Ship Graveyard: extra wrecks, Mort, Bess, the ghosts and the Lost Souls job
 - `js/gangsters.js` who the gangs are, their turf and their models
 - `js/gangs.js` gang behaviour: turf wars, grudges, brawls, your crew. The rules are in `GANGS.md`
@@ -29,7 +38,7 @@ Open `index.html` in a browser.
 Every change goes through a pull request. Merging to `main` updates the live game.
 
 ## Status
-The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you, and mind the giant squid. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned.
+The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you, and mind the giant squid. The Leviathan (**L** on the map) patrols the open water in the west, and Barnaclysm (**V**), a walking volcano, wades about in the north. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned. Cthulhu (**C**) sleeps near the temple and turns your controls round if you meet his stare. Giant crabs and lobsters lie buried in the Shipwreck Shallows, so check the rocks. The Red Tide (**R**), a crimson ray, circles and dives over the south. Gladys (**G**) is the friendly one: press E near her to ride, heal and hide from the cops.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.

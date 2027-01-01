@@ -62,7 +62,10 @@ function collide(p, r) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
       if (p.y + r < c.y0 || p.y - r > c.y1) continue;
-      if (c.r) {
+      if (c.blob) { // a stretched ball lying along the trench: part of the Kraken
+        const x = p.x - c.cx, z = p.z - c.cz, y = p.y - c.cy, s = x * -.687 + z * .726, w = x * .726 + z * .687, [a, b, e] = c.blob, d = Math.hypot(s / (a + r), y / (b + r), w / (e + r)) || .01; if (d >= 1) continue;
+        const k = 1 / d - 1; p.x += x * k; p.y += y * k; p.z += z * k; const nx = s / (a * a), ny = y / (b * b), nw = w / (e * e), l = Math.hypot(nx, ny, nw) || 1; hit = _n.set((nx * -.687 + nw * .726) / l, ny / l, (nx * .726 + nw * .687) / l);
+      } else if (c.r) {
         const dx = p.x - c.cx, dz = p.z - c.cz, d = Math.hypot(dx, dz) || .01; if (d > c.r + r) continue;
         const side = c.r + r - d, top = c.y1 + r - p.y;
         if (top < side && p.y > c.y1 - 1) { p.y = c.y1 + r; hit = _n.set(0, 1, 0); }
@@ -93,6 +96,10 @@ function segHit(a, b, ground = true) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
       if (c.st === _stamp) continue; c.st = _stamp;
+      if (c.blob) {
+        const [ra, rb, re] = c.blob, x = a.x - c.cx, z = a.z - c.cz, os = (x * -.687 + z * .726) / ra, ow = (x * .726 + z * .687) / re, oy = (a.y - c.cy) / rb, ds = (dx * -.687 + dz * .726) / ra, dw = (dx * .726 + dz * .687) / re, vy = dy / rb;
+        const A = ds * ds + dw * dw + vy * vy, B = os * ds + ow * dw + oy * vy, C = os * os + ow * ow + oy * oy - 1, D = B * B - A * C; if (C <= 0 || A < 1e-9 || D < 0) continue; const t = (-B - Math.sqrt(D)) / A; if (t > 0 && t < best) best = t; continue;
+      }
       let t0 = 0, t1 = best;
       const ax = (o, d, lo, hi) => { if (Math.abs(d) < 1e-6) return o > lo && o < hi; let p = (lo - o) / d, q = (hi - o) / d; if (p > q) { const t = p; p = q; q = t; } if (p > t0) t0 = p; if (q < t1) t1 = q; return t0 < t1; };
       if (!ax(a.y, dy, c.y0, c.y1)) continue;
@@ -120,13 +127,17 @@ function put(g, m, color, o = {}) {
   const x = m.elements[12], z = m.elements[14], key = Math.floor(x / 210) + ',' + Math.floor(z / 210);
   let c = CHUNKS.get(key); if (!c) CHUNKS.set(key, c = { p: [], n: [], c: [], w: [], e: [] });
   const P = g.attributes.position, N = g.attributes.normal, C = color.isColor ? color : col(color), seed = o.win || 0, e = o.emi || 0;
+  const E = m.elements, sx = Math.hypot(E[0], E[1], E[2]), sz = Math.hypot(E[8], E[9], E[10]), round = g !== UNIT.box, UV = g.attributes.uv, bays = l => Math.max(1, Math.round(l / BAY[o.style || 0]));
   _nm.getNormalMatrix(m);
   for (let i = 0; i < P.count; i++) {
     _v.fromBufferAttribute(P, i).applyMatrix4(m); const px = _v.x, py = _v.y, pz = _v.z; c.p.push(px, py, pz);
     _v.fromBufferAttribute(N, i).applyMatrix3(_nm).normalize(); c.n.push(_v.x, _v.y, _v.z);
     const sh = o.shade ? lerp(.62, 1, clamp((py - o.shade) / 40, 0, 1)) : 1;
     c.c.push(C.r * sh, C.g * sh, C.b * sh); c.e.push(e);
-    if (seed && Math.abs(_v.y) < .5) c.w.push(o.round ? Math.atan2(P.getX(i), P.getZ(i)) * o.round : (Math.abs(_v.x) > .6 ? pz : px), py, seed + (o.round ? 200 : 0)); else c.w.push(0, 0, 0);
+    if (seed && Math.abs(_v.y) < .5) { // which window: bays along the wall, storeys up it, style and seed
+      const nx = N.getX(i), nz = N.getZ(i), u = round ? UV.getX(i) * bays(TAU * sx) : Math.abs(nx) > .5 ? (.5 - P.getZ(i) * Math.sign(nx)) * bays(sz) : (.5 + P.getX(i) * Math.sign(nz)) * bays(sx);
+      c.w.push(u, (py - (o.y0 || 0)) / (o.fh || FLOOR), seed + (o.style || 0) * 100);
+    } else c.w.push(0, 0, 0);
   }
 }
 const pBox = (x, y, z, w, h, d, c, o = {}) => { put(UNIT.box, mat(x, y + h / 2, z, 0, o.ry || 0, 0, w, h, d), c, o); if (o.solid) colBox(x, z, w, d, y, y + h); };
@@ -145,53 +156,8 @@ const POI = { sprays: [], jails: [], hospitals: [], clams: [], conches: [], vent
 const NEON = ['#ff3d8b', '#22e6ff', '#ffd23d', '#7dff6b', '#ff7a2e', '#b45cff'];
 
 // --- city -------------------------------------------------------------------------
-const TOWER = ['#3f7f95', '#57a3a5', '#c98f86', '#e0b79a', '#4d6f9c', '#7f6aa3', '#d7d2c0', '#2f6277'];
 const PASTEL = ['#ff9f8f', '#ffd08a', '#8fe0cf', '#a9c8ff', '#f6b2d4', '#fff0c9'];
-function tower(x, z, w, d, h) {
-  const c = col(spick(TOWER)).lerp(col('#71818a'), .38), s = sr(1, 90) | 0, k = srand(), o = { win: s, shade: .01 }; MAPB.push([x, z, w, d, h]);
-  pBox(x, 0, z, w + 2, 5, d + 2, col('#5b7684')); pBox(x, 4.6, z, w + 2.5, .74, d + 2.5, '#354451');
-  pBox(x, 5.04, z, w + 2.6, .095, d + 2.6, spick(NEON), { emi: .48 });
-  pBox(x, .05, z, w + 2.28, .62, d + 2.28, '#384550');
-  // Recessed entry glazing and a cantilevered canopy on each street face.
-  for (const side of [-1, 1]) {
-    const face = z + side * (d / 2 + 1.08);
-    pBox(x, .5, face, 6, 3.4, .25, '#193341');
-    for (const dx of [-3, 0, 3]) pBox(x + dx, .5, face, .16, 3.4, .42, '#859399');
-    pBox(x, 3.9, face, 7.2, .29, 2.1, '#566871');
-    pBox(x, 3.82, face + side * .83, 5.7, .09, .14, '#ffe0ac', { emi: .66 });
-  }
-  colBox(x, z, w + 1, d + 1, 0, k < .3 ? h * 1.0 : h);
-  if (k < .3) {                       // round tower with ribs and a dome
-    const r = Math.min(w, d) / 2; pCyl(x, 5, z, r, h - 5, c, { ...o, round: r, seg: 18, top: .86 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; pBox(x + Math.sin(a) * r * .95, 5, z + Math.cos(a) * r * .95, 1, h - 3, 1, '#e9e2cf'); }
-    pDome(x, h, z, r * .88, '#9fe8e4', { emi: .25 }); glow(x, h + r, z, 10, '#8ffff0');
-  } else if (k < .7) {                // stepped tower
-    pBox(x, 5, z, w, h * .55 - 5, d, c, o); pBox(x, h * .55, z, w * .8, h * .27, d * .8, c, o); pBox(x, h * .82, z, w * .55, h * .18, d * .55, c, o);
-    pBox(x, h * .55, z, w * 1.03, .8, d * 1.03, '#e9e2cf'); pBox(x, h * .82, z, w * .83, .8, d * .83, '#e9e2cf');
-    pCyl(x, h, z, .5, 16, '#dfe7ea', { top: .2, seg: 6 }); glow(x, h + 16, z, 9, '#ff5a5a');
-  } else {                            // slab with a dorsal fin on the roof
-    pBox(x, 5, z, w, h - 5, d, c, o); pBox(x, h, z, w * 1.04, 1.4, d * 1.04, '#e9e2cf');
-    put(finRoof, mat(x, h + 1, z, 0, spick([0, Math.PI / 2]), 0, w * .4), c); glow(x, h + 4, z, 12, spick(NEON));
-  }
-}
-const finRoof = fin([-1, 0, 1, 0, .75, .5, .72, 1.3, .1, 1, -.5, .5], .16, 'yz', '#fff');
-function shellHouse(x, z, r) {
-  const c = spick(PASTEL), g = groundAt(x, z), k = srand(); MAPB.push([x, z, r * 1.7, r * 1.7, 8]);
-  pCyl(x, g - 1, z, r, 5, '#efe3cd', { seg: 14 }); colCyl(x, z, r, g - 1, g + 4 + r * .8);
-  if (k < .5) for (let i = 0; i < 5; i++) pDome(x, g + 4 + i * r * .22, z, r * (1.08 - i * .2), i % 2 ? '#fff3e0' : c, { seg: 14, sy: .55 });
-  else { pDome(x, g + 4, z, r * 1.06, c, { seg: 14, sy: .8 }); pCyl(x, g + 4 + r * .7, z, r * .35, r * .9, '#fff3e0', { top: .1, seg: 8 }); }
-  const a = spick([0, Math.PI / 2, Math.PI, -Math.PI / 2]);
-  pBall(x + Math.sin(a) * r * .97, g + 2.1, z + Math.cos(a) * r * .97, 1.5, '#ffd98c', { emi: .7 });
-  for (const s of [-.7, .7]) pBall(x + Math.sin(a + s) * r, g + 2.8, z + Math.cos(a + s) * r, .75, '#aef6ff', { emi: .8, seg: 8 });
-}
-function shop(x, z, w, d, h, name, ry, c) {
-  pBox(x, 0, z, w, h, d, c, { win: 0 }); colBox(x, z, w, d, 0, h); MAPB.push([x, z, w, d, h]);
-  const n = spick(NEON), fx = Math.sin(ry), fz = Math.cos(ry), off = (Math.abs(fx) > .5 ? w : d) / 2;
-  pBox(x, h, z, w + 1, .6, d + 1, n, { emi: 1 });
-  for (const a of [-1, 1]) { pBox(x + a * w / 2, 0, z + fz * (off + .1), .5, h, .5, n, { emi: 1.2 }); pBox(x + a * w / 2, 0, z - fz * (off + .1), .5, h, .5, n, { emi: 1.2 }); } const lx = spick(PASTEL); for (let a = -2; a <= 2; a++) pBox(x + a * w * .17, .6, z + fz * (off + .05), w * .12, 4, .3, a ? '#ffcf7a' : '#7dfcff', { emi: .7 }); pBox(x, 5.2, z + fz * (off + 1.4), w * .9, .4, 3, lx, { emi: .3 });
-  sign(name, x + fx * (off + .7), Math.max(h * .66, 8) + .6, z + fz * (off + .7), ry, Math.min(26, (Math.abs(fx) > .5 ? d : w) * .95), n, spick(NEON));
-  glow(x + fx * (off + 4), h * .6, z + fz * (off + 4), 15, n);
-}
+// tower(), shop() and shellHouse() are in buildings.js
 const CLUBS = ['THE BLOWHOLE', 'CLAM SLAM', 'REEF MADNESS', 'SQUID PRO QUO LAW', "KRILL BILL'S", 'PRAWN SHOP', 'HOLY MACKEREL', 'SOLE FOOD DINER', "MOBY'S DIVE BAR", 'BAIT & SWITCH', 'SHELL SHOCKED TATTOO', 'COD ALMIGHTY', 'TUNA TOWN KARAOKE', 'EEL GOOD INC', 'THE CODFATHER', 'BASS DROP', 'CARPE DIEM PAYDAY LOANS', 'ANEMONE OF THE STATE'];
 let club = 0; const nextClub = featured => {
   const name = CLUBS[club++ % CLUBS.length];
@@ -228,8 +194,8 @@ function humanAquarium(cx, cz) {
   glow(cx, 14, cz, 40, '#6fd8ff'); MAPB.push([cx, cz, 46, 46, 20]); POI.dome = V(cx, 4.5, cz);
 }
 const SPECIAL = { '-1,-1': plaza, '2,-4': humanAquarium, '0,1': park, '-4,2': park, '3,-1': park, '-3,-4': park,
-  '-3,1': (x, z) => { pBox(x, 0, z, 48, 20, 40, '#2c3f66', { win: 5, solid: 1 }); pBox(x, 20, z, 30, 12, 26, '#22315a', { win: 9, solid: 1 }); pBox(x, 32, z, 32, 1, 28, '#3f7bff', { emi: 1 }); sign('ATLANTIS P.D.', x, 14, z + 21, 0, 34, '#5aa0ff', '#ff4a4a'); sign('ATLANTIS P.D.', x, 14, z - 21, Math.PI, 34, '#5aa0ff', '#ff4a4a'); MAPB.push([x, z, 48, 40, 30]); POI.jails.push(V(x, 5, z + 33)); glow(x, 36, z, 30, '#3f7bff'); },
-  '2,2': (x, z) => { pBox(x, 0, z, 46, 24, 34, '#e6eef0', { win: 11, solid: 1 }); pBox(x, 25, z, 4, 16, 4, '#ff4a5e', { emi: 1 }); pBox(x, 31, z, 14, 4, 4, '#ff4a5e', { emi: 1 }); sign('MERCY REEF HOSPITAL', x, 17, z + 18, 0, 32, '#ff4a5e', '#ffffff'); MAPB.push([x, z, 46, 34, 24]); POI.hospitals.push(V(x, 5, z + 30)); glow(x, 33, z, 26, '#ff4a5e'); },
+  '-3,1': (x, z) => { civic(x, z, 48, 40, 3, '#77808c', RIBBON, 5); pBox(x, 21.6, z, 30, 9.6, 26, '#66707e', { win: 9, style: RIBBON, y0: LOBBY, solid: 1 }); ledge(x, 31.2, z, 31, 27); pBox(x, 32, z, 32, .5, 28, '#3f7bff', { emi: 1 }); sign('ATLANTIS P.D.', x, 14, z + 21.6, 0, 34, '#5aa0ff', '#ff4a4a'); sign('ATLANTIS P.D.', x, 14, z - 21.6, Math.PI, 34, '#5aa0ff', '#ff4a4a'); MAPB.push([x, z, 48, 40, 30]); POI.jails.push(V(x, 5, z + 33)); glow(x, 36, z, 30, '#3f7bff'); },
+  '2,2': (x, z) => { civic(x, z, 46, 34, 4, '#bcc2c0', PUNCHED, 11); pBox(x, 27.5, z, 3, 13, 3, '#ff4a5e', { emi: 1 }); pBox(x, 32.5, z, 11, 3, 3, '#ff4a5e', { emi: 1 }); sign('MERCY REEF HOSPITAL', x, 17, z + 18.6, 0, 32, '#ff4a5e', '#ffffff'); MAPB.push([x, z, 46, 34, 24]); POI.hospitals.push(V(x, 5, z + 30)); glow(x, 33, z, 26, '#ff4a5e'); },
   '-5,-3': spray, '3,3': spray, '1,-5': spray };
 for (let i = -ROADS; i < ROADS; i++) for (let j = -ROADS; j < ROADS; j++) {
   const cx = (i + .5) * PITCH, cz = (j + .5) * PITCH, k = i + ',' + j;
@@ -313,7 +279,7 @@ for (let i = 0; i < 190; i++) {
   const t = srand(), x = lerp(TR[0], TR[2], t) + sr(-75, 75), z = lerp(TR[1], TR[3], t) + sr(-75, 75), g = groundAt(x, z); if (g > -25 || Math.abs(x) > 860 || Math.abs(z) > 860) continue;
   const c = spick(['#38ffd0', '#7a5cff', '#22b8ff', '#ff4fd8']), h = sr(2, 11); pCyl(x, g - .5, z, .35, h, '#1d3a4a', { seg: 5 }); pDome(x, g + h - .8, z, sr(1, 3), c, { emi: 1.1, seg: 8, sy: .6 }); glow(x, g + h, z, sr(9, 18), c);
 }
-// The Kraken itself is built in locker.js. Its old sleeping body used eight random
+// The Kraken itself is built in kraken.js. Its old sleeping body used eight random
 // numbers here, and everything planted below depends on that count.
 const KRAKEN = V(595, 0, 580); KRAKEN.y = groundAt(595, 580);
 for (let i = 0; i < 8; i++) srand();
@@ -324,8 +290,8 @@ for (let i = 0; i < 1500; i++) { const d = srand() < .6, x = d ? sr(-800, -440) 
 for (let i = 0; i < 420; i++) { const x = sr(-840, 840), z = sr(-840, 840); if (!isWild(x, z) || Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < 100) continue; const s = Math.pow(srand(), 3) * 13 + 1.5; ROCK.push([x, z, s]); if (s > 4) colCyl(x, z, s * .85, groundAt(x, z) - s, groundAt(x, z) + s * .7); }
 for (const [x, z, r] of [[-560, 420, 30], [-660, 560, 38], [-520, 640, 26]]) for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, px = x + Math.cos(a) * r, g = groundAt(x, z) - 4; pBall(px, g + Math.sin(a) * r, z, 5.5 + noise(i, x) * 3, i % 2 ? '#d9705f' : '#c95a78', { seg: 16 }); if (i < 3 || i > 11) colCyl(px, z, 6, g - 4, g + r * .5); }
 // --- collectables --------------------------------------------------------------------------------------
-for (const [x, z] of [[-560, 420], [-660, 560], [610, 640], [700, 480], [0, -560], [-90, 560], [140, 640], [-740, -300], [250, -600], [760, 0], [-700, 100], [420, 540]]) POI.clams.push(V(x, groundAt(x, z), z));
-for (const [x, y, z] of [[-42, 162, -42], [0, 74, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [595, 28, 545], [210, 3, 210], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
+for (const [x, z] of [[-560, 420], [-660, 560], [425, 440], [860, 300], [0, -560], [-90, 560], [140, 640], [-740, -300], [250, -600], [760, 0], [-700, 100], [365, 462]]) POI.clams.push(V(x, groundAt(x, z), z));
+for (const [x, y, z] of [[-42, 162, -42], [0, 74, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [580, 62, 595], [210, 3, 238], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
 for (let i = 0; i < 44; i++) { const r = (Math.floor(sr(-ROADS, ROADS + 1))) * PITCH, t = (Math.floor(sr(-ROADS, ROADS)) + sr(.3, .7)) * PITCH, s = spick([-1, 1]); POI.parked.push(srand() < .5 ? [r + s * 7.6, t, s > 0 ? Math.PI : 0] : [t, r + s * 7.6, s > 0 ? Math.PI / 2 : -Math.PI / 2]); }
 POI.parked.push([446, 40, 0], [560, 0, 1], [0, -505, 0], [-440, 330, 1], [60, 470, 2]);
 
@@ -418,6 +384,11 @@ function buildWorld(scene) {
       float solid=1.-smoothstep(.05,.3,vEmi);
       diffuseColor.rgb*=mix(1.,(.84+.34*a.b)*(.86+.28*b.b)*(an.y>.6?1.:.86+.28*st.b),solid);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.36,.6,.42),solid*smoothstep(.5,.68,a.b+(b.b-.5)*.4)*smoothstep(38.,0.,vOW.y)*.4); // algae climbs from the seabed
+      float town=solid*step(max(abs(vOW.x),abs(vOW.z)),${(CITY + 14).toFixed(1)}), upright=1.-smoothstep(.1,.4,an.y); // years of weather on the city's buildings
+      vec4 run=texture2D(oN,vec2(uw.x*.31+.13,vOW.y*.014)), fine=texture2D(oN,uw*.7);
+      diffuseColor.rgb*=1.-town*upright*(.34*smoothstep(.5,.74,run.b)*smoothstep(.3,.65,a.b)+.2*(1.-smoothstep(0.,4.,vOW.y)));      // streaks run down the walls
+      diffuseColor.rgb*=1.+town*(fine.b-.5)*.5*near;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.185,.14)*(.35+1.1*a.b)*(.7+.6*b.b),town*smoothstep(.6,.9,wn.y)*(.6+.35*b.b)); // silt settles on every ledge and roof
       vec3 bn=an.y>.6?vec3(b.r-.5,0.,b.g-.5):an.x>an.z?vec3(0.,b.g-.5,b.r-.5):vec3(b.r-.5,b.g-.5,0.); vec3 wb=wn+bn*.5*near*solid;
       // Staggered stone courses on the solid street-level walls.
       vec2 block=uw/vec2(2.4,.76), pixel=max(fwidth(block),vec2(.001));
@@ -427,28 +398,37 @@ function buildWorld(scene) {
       float stone=solid*near*(1.-smoothstep(3.,6.,vOW.y))*(1.-step(.5,vWin.z))*(1.-smoothstep(.02,.1,an.y));
       float bevel=exp(-fract(block.y)*16.)-exp((fract(block.y)-1.)*16.);
       diffuseColor.rgb*=1.+stone*(.23*(h21(floor(block))-.5)-.46*max(mortar.x,mortar.y)+.29*bevel);
-      if(vWin.z>.5){ bool rnd=vWin.z>150.; vec3 T=rnd?normalize(vec3(wn.z,0.,-wn.x)):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.);
-        vec2 q=vWin.xy/vec2(3.1,3.7),id=floor(q),f=q-id,aa=fwidth(q)*.7+.004; float farW=smoothstep(130.,280.,dd);
-        vec2 e=min(f-vec2(.15,.18),vec2(.85,.84)-f)/aa; float w=clamp(min(e.x,e.y)+.5,0.,1.); vec2 e2=min(f-vec2(.09,.11),vec2(.91,.91)-f)/aa; float fr=clamp(min(e2.x,e2.y)+.5,0.,1.)-w; w=mix(w,.42,farW); fr*=1.-farW;
-        float r=h21(id+floor(vWin.z+.5)*7.3),r2=h21(id.yx+3.); float on=smoothstep(.7-.22*nite,.74-.22*nite,r);
-        vec3 lc=r>.9?vec3(1.,.35,.7):r>.8?vec3(.3,1.,.95):vec3(1.,.72,.36);
-        // Recessed glazing with vertical mullions, transoms and a shaded reveal.
-        vec2 bars=1.-smoothstep(vec2(.009)-aa,vec2(.009)+aa,abs(f-vec2(.5,.69)));
-        float detail=1.-smoothstep(38.,105.,dd);
-        float frame=max(bars.x,bars.y)*detail*w;
-        float reveal=(1.-smoothstep(.0,.075,min(f.x-.15,.84-f.y)))*detail*w;
-        diffuseColor.rgb*=1.-.46*reveal;
-        w-=frame;
-        // look into a little room behind each pane
-        vec3 rd=vec3(dot(V,T)/3.1,V.y/3.7,max(-dot(V,wn),.02)/4.6); vec3 k=vec3(((rd.x>0.?1.:0.)-f.x)/rd.x,((rd.y>0.?1.:0.)-f.y)/rd.y,1./rd.z); float m=min(k.x,min(k.y,k.z)); vec3 h=vec3(f,0.)+rd*m;
+      if(vWin.z>.5){ vec3 T=normalize(vec3(wn.z,0.,-wn.x));
+        int ws=int(vWin.z*.01+.001); // window style, see buildings.js
+        vec2 cs=vec2(ws==0?2.6:ws==1?1.7:ws==2?2.4:ws==3?3.2:ws==4?3.6:3.9,ws==5?7.2:4.8);
+        vec4 R=ws==0?vec4(.23,.2,.77,.82):ws==1?vec4(.035,.21,.965,.985):ws==2?vec4(.03,.3,.97,.8):ws==3?vec4(.22,.16,.78,.88):ws==4?vec4(.13,.05,.87,.8):vec4(.05,.14,.95,.7);
+        vec2 q=vWin.xy,id=floor(q),f=q-id,aa=fwidth(q)*.7+.002,lip=vec2(.16,.17)/cs; float farW=smoothstep(130.,280.,dd),detail=1.-smoothstep(45.,120.,dd);
+        vec2 e=min(f-R.xy,R.zw-f)/aa, e2=min(f-R.xy+lip,R.zw+lip-f)/aa; float w=clamp(min(e.x,e.y)+.5,0.,1.), fr=clamp(min(e2.x,e2.y)+.5,0.,1.);
+        if(ws==3){ float h0=.58; vec2 c0=(f-vec2(.5,h0))/vec2(.28,.3), c1=(f-vec2(.5,h0))/(vec2(.28,.3)+lip); float s0=max(aa.x,aa.y)*3.; if(f.y>h0){ w*=1.-smoothstep(1.-s0,1.+s0,length(c0)); fr*=1.-smoothstep(1.-s0,1.+s0,length(c1)); } }
+        float cover=(R.z-R.x)*(R.w-R.y)*(ws==3?.85:1.); fr=(fr-w)*(1.-farW); w=mix(w,cover,farW);
+        if(ws!=1&&ws!=5){ // cut stone between the windows
+          vec2 bk=vec2(q.x*cs.x/1.5,q.y*cs.y/.6), bp=max(fwidth(bk),vec2(.001)); bk.x+=.5*mod(floor(bk.y),2.); vec2 sm=abs(fract(bk+.5)-.5); vec2 jt=1.-smoothstep(vec2(.012,.03)-bp,vec2(.012,.03)+bp,sm);
+          diffuseColor.rgb*=1.+near*detail*(1.-w)*(1.-fr)*(.2*(h21(floor(bk))-.5)-.32*max(jt.x,jt.y)); }
+        if(ws==1) diffuseColor.rgb*=mix(1.,.5,(1.-w)*step(f.y,R.y)*(1.-farW)); // dark panels hide the floors of a glass wall
+        // offices light up several bays at a time, homes one window at a time
+        float rn=ws==1?3.:ws==2?4.:1.; vec2 lid=vec2(floor(id.x/rn),id.y); float sd=mod(floor(vWin.z+.5),100.);
+        float r=h21(lid+sd*7.3),r2=h21(lid.yx+sd+3.),on=ws==5?1.:smoothstep(.78-.26*nite,.8-.26*nite,r);
+        vec3 lc=r>.9?vec3(.72,.92,1.):mix(vec3(1.,.6,.26),vec3(1.,.82,.55),r2);
+        // glazing bars, a shaded reveal at the top and side, and a pale sill
+        vec2 bar=vec2(.045)/cs, bars=1.-smoothstep(bar-aa,bar+aa,abs(f-vec2(.5,ws==5?.56:R.y+(R.w-R.y)*.72))); if(ws==1||ws==2) bars=vec2(0.);
+        float frame=max(bars.x,bars.y)*detail*w, reveal=(1.-smoothstep(0.,.3,min((f.x-R.x)*cs.x,(R.w-f.y)*cs.y)))*detail*w;
+        diffuseColor.rgb*=1.-.46*reveal; w-=frame;
+        // look into a room behind the glass
+        vec2 rf0=vec2(fract(q.x/rn),f.y); vec3 rd=vec3(dot(V,T)/(cs.x*rn),V.y/cs.y,max(-dot(V,wn),.02)/6.); vec3 k=vec3(((rd.x>0.?1.:0.)-rf0.x)/rd.x,((rd.y>0.?1.:0.)-rf0.y)/rd.y,1./rd.z); float m=min(k.x,min(k.y,k.z)); vec3 h=vec3(rf0,0.)+rd*m;
         float room=m==k.z?.85:m==k.y?(rd.y>0.?1.25:.4):.6; room*=1.-.35*h.z;
-        // Floor skirting and a ceiling fixture follow the ray intersection.
         room*=1.-.55*detail*(1.-smoothstep(.04,.065,h.y))*step(.015,h.y);
-        if(m==k.y && rd.y>0.) room+=detail*1.6*(1.-smoothstep(.08,.13,length((h.xz-.5)*vec2(1.,2.))));
-         if(m==k.z) room*=1.-.75*step(h.y,.22+.4*r2)*step(abs(h.x-.25-.5*r2),.2); room=mix(room,.75,smoothstep(60.,150.,dd));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.07,.1)*(.4+room),w*.92); diffuseColor.rgb*=1.+fr*(f.y<.5?.45:-.35);
-        totalEmissiveRadiance+=lc*w*on*room*(.2+.62*nite)*(.55+.45*r2); oGlow+=lc*w*on*room*nite*.3*r2;
-        vec3 rf=reflect(V,normalize(wn+bn*.12+vec3(h21(id)-.5,h21(id+9.)-.5,h21(id+5.)-.5)*.05)); vec3 env=oceanCol(rf); float fz=1.-abs(dot(V,wn)); totalEmissiveRadiance+=env*env*w*(.1+.75*fz*fz*fz)*(1.-.6*on*nite)*(.75+.5*a.b);
+        if(m==k.y && rd.y>0.) room+=detail*1.6*(1.-smoothstep(.08,.13,length((fract(h.xz*vec2(rn,2.))-.5)*vec2(1.,2.))));
+        if(m==k.z) room*=1.-.75*step(h.y,.2+.35*r2)*step(abs(fract(h.x*rn)-.25-.5*r2),.2);
+        float shade=(ws==0||ws==3||ws==4)?step(.25,h21(id+sd))*smoothstep(-.01,.01,(f.y-R.y)/(R.w-R.y)-1.+.6*h21(id.yx+sd*3.)):0.; room=mix(room,.62+.1*sin(f.y*cs.y*26.)*detail,shade*.85); // blinds
+        room=mix(room,.75,smoothstep(60.,150.,dd));
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.02,.07,.1),vec3(.2,.21,.19),shade*detail)*(.4+room),w*.92); diffuseColor.rgb*=1.+fr*(f.y<R.y?.55:-.28);
+        totalEmissiveRadiance+=lc*w*on*room*(.16+.62*nite)*(.5+.5*r2); oGlow+=lc*w*on*room*nite*.26*r2;
+        vec3 rf=reflect(V,normalize(wn+bn*.12+vec3(h21(id)-.5,h21(id+9.)-.5,h21(id+5.)-.5)*.05)); vec3 env=oceanCol(rf); float fz=1.-abs(dot(V,wn)); totalEmissiveRadiance+=env*env*w*(ws==1?.22:.1)*(1.-.6*on*nite)*(.75+.5*a.b)+env*env*w*.75*fz*fz*fz*(1.-.6*on*nite);
         wb=mix(wb,wn,w); }
       normal=normalize((viewMatrix*vec4(wb,0.)).xyz);
       totalEmissiveRadiance+=diffuseColor.rgb*vEmi*(.42+.38*nite); oGlow+=diffuseColor.rgb*vEmi*smoothstep(.35,.8,vEmi)*(.12+.5*nite);`);

@@ -68,7 +68,7 @@ const Arms = {
     const ng = nautilusGeo(), sg = new THREE.TorusGeometry(10.5, .22, 6, 48).rotateX(Math.PI / 2), sm = glowMat('#ff8a3d');
     this.shops = SHOPS.map(([x, y, z]) => { const p = V(x, y, z), m = new THREE.Group(); m.add(new THREE.Mesh(ng, this.mat), new THREE.Mesh(sg, sm)); m.position.copy(p); m.add(...this.signs()); G.scene.add(m); return { p, m }; });
     // a few weapons lie about in the wild and come back after a while
-    for (const [id, x, y, z] of [['pistol', -84, 9, 72], ['blade', 0, 0, -600], ['shotgun', 610, 0, -430], ['smg', 610, 0, 600], ['harpoon', -210, 0, 172], ['grenade', -40, 0, 560], ['rocket', -42, 162, -34], ['pistol', 300, 0, 210], ['grenade', 540, 0, 130], ['shotgun', -610, 0, 470], ['smg', -560, 0, -560]]) { const p = V(x, Math.max(y, groundAt(x, z) + 4), z); collide(p, 2); this.place(id, p, WEAPONS[id].pack || 0, 0); }
+    for (const [id, x, y, z] of [['pistol', -84, 9, 72], ['blade', 0, 0, -600], ['shotgun', 610, 0, -430], ['smg', 470, 0, 440], ['harpoon', -210, 0, 172], ['grenade', -40, 0, 560], ['rocket', -42, 162, -34], ['pistol', 300, 0, 210], ['grenade', 540, 0, 130], ['shotgun', -610, 0, 470], ['smg', -560, 0, -560]]) { const p = V(x, Math.max(y, groundAt(x, z) + 4), z); collide(p, 2); this.place(id, p, WEAPONS[id].pack || 0, 0); }
     this.photos(); this.load(); this.buildUI();
   },
   signs() {
@@ -124,7 +124,7 @@ const Arms = {
   // everything the player's weapons can hit: [position, radius, kind, object]
   *targets() {
     for (const c of cits) if (c.on) yield [c.pos, 1.25, 'cit', c]; for (const c of cops) yield [c.pos, c.d.r + .3, 'cop', c]; for (const v of cars) if (v !== P.veh && !v.sink && v.ai !== 'pool') yield [v.pos, v.d.r, 'car', v];
-    for (const n of War.targets()) yield [n.pos, n.r, 'navy', n]; if (typeof Gangs !== 'undefined') for (const m of Gangs.targets()) yield [m.pos, m.r, 'gang', m]; for (const a of Deep.targets()) yield [a.pos, a.r, 'deep', a];
+    for (const n of War.targets()) yield [n.pos, n.r, 'navy', n]; if (typeof Gangs !== 'undefined') for (const m of Gangs.targets()) yield [m.pos, m.r, 'gang', m]; for (const a of Deep.targets()) yield [a.pos, a.r, 'deep', a]; for (const a of Beasts.targets()) yield [a.pos, a.r, 'beast', a];
   },
   // Find what the crosshair is on. Close to a target it snaps, more so on a touch screen.
   aim(from, out) {
@@ -176,6 +176,7 @@ const Arms = {
     else if (kind === 'car') { if (o.sink) return; if (o.ai === 'traffic') o.panic = 6; if (dir) o.vel.addScaledVector(dir, dmg * .08); damageCar(o, dmg * .8, true); if (!o.sink) crime(dmg * .008, 'Shooting up traffic'); }
     else if (kind === 'gang') Gangs.hurt(o, dmg, at);
     else if (kind === 'deep') Deep.hurt(o, dmg, at);
+    else if (kind === 'beast') Beasts.hurt(o, dmg, at);
     else if (o.sailor) { const i = War.swim.indexOf(o); if (i >= 0) { War.swim.splice(i, 1); G.scene.remove(o.m); FX.bubbles(at, 24, 6, .4); } }
     else { const part = o.f && o.off ? o : null, f = o.f || o, k = part || f; k.wear = (k.wear || 0) + dmg / 40; const n = Math.floor(k.wear + .01); if (n > 0) { k.wear -= n; War.hit(f, n, part); } else FX.flash(at, 1.8, [1, .8, .4], .12); } // the navy counts damage in bites
   },
