@@ -468,7 +468,7 @@ function buildWorld(scene) {
       normal=normalize((viewMatrix*vec4(wb,0.)).xyz);
       // what it is made of, judged by its paint: timber is brown, hulls and girders are dark grey, temples are pale
       float hi=max(raw.r,max(raw.g,raw.b)), lo=min(raw.r,min(raw.g,raw.b)), sat=(hi-lo)/max(hi,.001);
-      int pm=wn.y>.75&&town>.5?${PM.plaster}:raw.r>raw.b*1.55&&raw.g<raw.r*.86&&hi<.34?${PM.wood}:hi<.2&&sat<.22&&vWin.z<.5?${PM.steel}:vOW.y<6.&&an.y<.1&&vWin.z<.5&&town>.5||hi>.5&&sat<.35?${PM.stone}:hi>.15&&sat>.72&&vWin.z<.5?${PM.steel}:${PM.plaster};
+      int pm=wn.y>.75&&town>.5?${PM.plaster}:raw.r>raw.b*1.55&&raw.g<raw.r*.86&&hi<.34?${PM.wood}:hi<.2&&sat<.22&&vWin.z<.5?${PM.steel}:vOW.y<6.&&an.y<.1&&vWin.z<.5&&town>.5||hi>.5&&sat<.35?${PM.stone}:${PM.plaster};
       surf(pm,vOW,wn,V,oSun*step(.02,oT.y),dd,solid*pShow*(pm==${PM.steel}?.5:1.),diffuseColor.rgb,normal); pRough=mix(.07,pRough,pShow);
       totalEmissiveRadiance+=diffuseColor.rgb*vEmi*(.42+.38*nite); oGlow+=diffuseColor.rgb*vEmi*smoothstep(.35,.8,vEmi)*(.12+.5*nite);`);
   };
