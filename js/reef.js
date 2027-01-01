@@ -42,6 +42,26 @@ const Reef = {
       const e = p[n]; this.limb(L, p, S, lo, hi, false); this.limb(L, [[...e], [e[0], e[1] + w * .16, e[2], w * .9], [e[0], e[1] + w * .1, e[2], w * .66], [e[0], e[1] - w * 1.8, e[2], w * .5]], S, hi, dark); } return Reef.join(L);
   },
   kinds() { return [this.stag, this.brain, this.fan, this.tubes].map(f => { const g = f.call(this, false); g.userData.far = f.call(this, true); return g; }); },
-  // swap the shapes of a planted batch as you come and go
+  // swap the shapes of a batch on the outer sea bed as you come and go
   swap(M, d) { const g = M.userData.reef; if (!g) return; const w = d < NEAR_REEF ? g : g.userData.far; if (M.geometry !== w) M.geometry = w; },
+  // All corals of one kind in the city are two draws: the near ones, and the far ones that are in view.
+  // The lists are packed again every frame, which costs less than a draw for every patch of sea bed
+  beds: [],
+  plant(scene, geo, mat, list, place) { // place(mesh, entry, i) sets the matrix and colour
+    const all = new THREE.InstancedMesh(geo, mat, list.length), n = list.length, at = new Float32Array(n * 4); list.forEach((e, i) => { place(all, e, i); const m = all.instanceMatrix.array, o = i * 16; at.set([m[o + 12], m[o + 13], m[o + 14], Math.hypot(m[o + 4], m[o + 5], m[o + 6]) * 1.6], i * 4); });
+    const mk = (g, near) => { const M = new THREE.InstancedMesh(g, mat, n); M.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.instanceColor.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.count = 0; M.userData = { nocast: !near, packed: true }; scene.add(M); return M; };
+    this.beds.push({ n, at, m: all.instanceMatrix.array, c: all.instanceColor.array, near: mk(geo, true), far: mk(geo.userData.far, false) });
+  },
+  _f: new THREE.Frustum(), _m: new THREE.Matrix4(), _last: new THREE.Vector3(1e9, 0, 0),
+  update(camera) {
+    const p = camera.position, F = this._f.setFromProjectionMatrix(this._m.multiplyMatrices(camera.projectionMatrix, this._m.copy(camera.matrixWorld).invert())).planes, lim = Math.min(3.9 / OC.oT.value.z, 1150), moved = this._last.distanceTo(p) > 4; if (moved) this._last.copy(p);
+    for (const b of this.beds) {
+      const { at, m, c, near, far } = b, N = near.instanceMatrix.array, Q = far.instanceMatrix.array; let k = 0, l = 0;
+      for (let i = 0; i < b.n; i++) { const o = i * 4, x = at[o], y = at[o + 1], z = at[o + 2], r = at[o + 3], d = Math.hypot(x - this._last.x, y - this._last.y, z - this._last.z);
+        if (d < NEAR_REEF) { if (moved) { for (let e = 0; e < 16; e++) N[k * 16 + e] = m[i * 16 + e]; for (let e = 0; e < 3; e++) near.instanceColor.array[k * 3 + e] = c[i * 3 + e]; k++; } continue; }
+        if (d > lim + r) continue; let out = false; for (let e = 0; e < 6; e++) { const q = F[e].normal; if (q.x * x + q.y * y + q.z * z + F[e].constant < -r) { out = true; break; } } if (out) continue;
+        for (let e = 0; e < 16; e++) Q[l * 16 + e] = m[i * 16 + e]; for (let e = 0; e < 3; e++) far.instanceColor.array[l * 3 + e] = c[i * 3 + e]; l++; }
+      for (const [M, n, on] of [[near, k, moved], [far, l, true]]) if (on) { M.count = n; M.visible = n > 0; for (const a of [M.instanceMatrix, M.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
+    }
+  },
 };

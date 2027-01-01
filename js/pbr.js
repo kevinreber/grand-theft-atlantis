@@ -29,7 +29,7 @@ Object.assign(OC, {
 });
 
 const PBR_PARS = `
-layout(location=1) out highp vec4 pWant;             // the page this pixel needs. alpha: 1 = part of the world, 0 = moves
+layout(location=1) out highp vec4 pWant;             // the page this pixel needs. alpha: 1 = part of the world, .25 = moves, 0 = sparks and other dots drawn on top
 uniform vec4 pQ; uniform highp sampler2D pT; uniform sampler2D pA,pB; uniform mediump sampler2DArray pLA,pLB;
 vec4 pNeed=vec4(0.); float pRough=-1., pAO=1., pSun=1., pMetal=0.;`;
 const PBR_GLSL = `
@@ -119,7 +119,7 @@ float pHollow(float nl){ return clamp(nl+2.*pAO*pAO-1.+.35,0.,1.); }`;
   #ifdef PBR_WORLD
     pWant=vec4(pNeed.rgb,1.);
   #else
-    pWant=vec4(0.);
+    pWant=vec4(0.,0.,0.,.25);
   #endif`)
     .replace('outgoingLight+=directionalLights[0].color*pow(max(dot(r,oSun),0.),28.)*sh*oT.y*GLOSS*.3;', `
       float gl=clamp(float(GLOSS),0.,1.), ro=pRough<0.?mix(.72,.3,gl):max(pRough,.06); vec3 F0=pRough<0.?vec3(.05*gl+.01):mix(vec3(.04),vec3(.53,.51,.49),pMetal);
@@ -138,7 +138,7 @@ const Pages = {
   init(renderer) {
     const gl = this.gl = renderer.getContext(); this.r = renderer; if (!renderer.capabilities.isWebGL2) return;
     // WebGL wants every shader that draws into two pictures to write both. Shaders that know nothing of pages ask for none
-    const src = gl.shaderSource; gl.shaderSource = function (o, t) { if (t.includes('pc_fragColor') && !t.includes('pWant')) t = t.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, 'layout(location=1) out highp vec4 pWant;\n$&pWant=vec4(0.);'); return src.call(this, o, t); };
+    const src = gl.shaderSource; gl.shaderSource = function (o, t) { if (t.includes('pc_fragColor') && !t.includes('pWant')) t = t.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, `layout(location=1) out highp vec4 pWant;\n$&pWant=vec4(0.,0.,0.,${t.includes('gl_PointCoord') ? 1 : .25});`); return src.call(this, o, t); };
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = this.prog = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
       void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`));

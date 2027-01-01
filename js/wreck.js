@@ -13,10 +13,10 @@ const Old = {
   lampsReady() { if (this.lampP.value.length) return; for (const l of LAMPLIGHT) { this.lampP.value.push(l.p); this.lampC.value.push(new THREE.Vector4(l.c.r * l.k, l.c.g * l.k, l.c.b * l.k, 1)); } },
   // aS = [what it is made of, wear, how much silt settles on it, edge distance for cloth or glow for glass], aG = [metres along, metres around, seed]
   mat() {
-    if (this.m) return this.m; this.lampsReady(); const N = LAMPLIGHT.length, m = this.m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { ...m.defines, PBR: 1, PBR_WORLD: 1, GLOSS: '.12' };
+    if (this.m) return this.m; this.lampsReady(); const N = LAMPLIGHT.length, m = this.m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { ...m.defines, PBR: 1, PBR_WORLD: 1, GLOSS: '.12' }; m.userData.ids = true;
     m.onBeforeCompile = s => {
       s.uniforms.uLP = this.lampP; s.uniforms.uLC = this.lampC;
-      s.vertexShader = 'attribute vec4 aS; attribute vec3 aG; varying vec4 vS; varying vec3 vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS; vG=aG;\n#ifdef USE_INSTANCING\nvG.z+=float(gl_InstanceID)*.37;\n#endif');
+      s.vertexShader = '#ifdef USE_INSTANCING\nattribute float aId;\n#endif\nattribute vec4 aS; attribute vec3 aG; varying vec4 vS; varying vec3 vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS; vG=aG;\n#ifdef USE_INSTANCING\nvG.z+=aId*.37;\n#endif');
       s.fragmentShader = s.fragmentShader.replace('void main() {', () => `varying vec4 vS; varying vec3 vG; uniform vec3 uLP[${N}]; uniform vec4 uLC[${N}]; vec3 gW; float gKind, gShine=0.;
         bool is(float k){ return abs(gKind-k)<.5; }
         vec4 tri(vec3 p){ return texture2D(oN,p.zy)*gW.x+texture2D(oN,p.xz)*gW.y+texture2D(oN,p.xy)*gW.z; }

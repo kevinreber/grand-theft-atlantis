@@ -349,6 +349,7 @@ const SWIM_LIGHT = `
 // Merfolk carry a signed motion weight for trailing hair and arm strokes.
 function bodyMat(mode, opts = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: opts.side ?? THREE.FrontSide });
+  m.userData.ids = true; // see Lean.herd()
   m.uB = { value: { x: 0, y: .2, z: 0, w: mode } };
   // Both LOD batches share the same stroke and animation phase.
   const strokeMode = {drive:1, fan:2, glide:3}[opts.swim] || 0;
@@ -356,11 +357,11 @@ function bodyMat(mode, opts = {}) {
     if (opts.mer) s.uniforms.uSwim = {value:strokeMode};
     s.uniforms.uB = m.uB;
     if(opts.mer) s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n'+SWIM_POSE);
-    s.vertexShader = 'uniform vec4 uB;\n' + (opts.mer ? SWIM_RIG : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = '#ifdef USE_INSTANCING\nattribute float aId;\n#endif\nuniform vec4 uB;\n' + (opts.mer ? SWIM_RIG : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       ${opts.mer ? 'transformed=posed;' : `
       float ph=uB.x;
       #ifdef USE_INSTANCING
-        ph+=oT.x*9.+float(gl_InstanceID)*1.7;
+        ph+=oT.x*9.+aId*1.7;
       #endif
       `}
       float tw=1.-smoothstep(-3.6,1.4,position.z);

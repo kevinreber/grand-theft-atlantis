@@ -404,7 +404,9 @@ function buildWorld(scene) {
         int pm=pave>1.5?${PM.asphalt}:pave>.5?${PM.stone}:city>.5?${PM.plaster}:vd<215.?${PM.basalt}:steep>pick?${PM.rock}:reefy>pick?${PM.reef}:${PM.sand};
         surf(pm,vOW,wn,(vOW-cameraPosition)/dist,oSun*step(.02,oT.y),dist,pm==${PM.reef}?.75:1.,diffuseColor.rgb,normal); }`);
   };
-  const terrain = new THREE.Mesh(g, tm); terrain.userData.nocast = true; farMesh(scene, terrain, 1150);
+  { // nine pieces that share one list of corners, so the ones behind you are not drawn
+    const all = g.index.array, n = GN / 3, L = [...Array(9)].map(() => []); for (let i = 0; i < all.length; i += 6) { const q = i / 6, k = Math.min(q % GN / n | 0, 2) + Math.min((q / GN | 0) / n | 0, 2) * 3; for (let e = 0; e < 6; e++) L[k].push(all[i + e]); }
+    for (const l of L) { const t = new THREE.BufferGeometry(); Object.assign(t.attributes, g.attributes); t.setIndex(l); const b = new THREE.Box3(), v = V(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(g.attributes.position, i)); t.boundingBox = b; t.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const M = new THREE.Mesh(t, tm); M.boundingSphere = t.boundingSphere; M.userData.nocast = true; farMesh(scene, M, 1150); } }
 
   // static batches
   const sm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); sm.defines = { PBR: 1, PBR_WORLD: 1 };
@@ -466,7 +468,7 @@ function buildWorld(scene) {
       normal=normalize((viewMatrix*vec4(wb,0.)).xyz);
       // what it is made of, judged by its paint: timber is brown, hulls and girders are dark grey, temples are pale
       float hi=max(raw.r,max(raw.g,raw.b)), lo=min(raw.r,min(raw.g,raw.b)), sat=(hi-lo)/max(hi,.001);
-      int pm=wn.y>.75&&town>.5?${PM.plaster}:raw.r>raw.b*1.55&&raw.g<raw.r*.86&&hi<.34?${PM.wood}:hi<.2&&sat<.5&&vWin.z<.5?${PM.steel}:vOW.y<6.&&an.y<.1&&vWin.z<.5&&town>.5||hi>.5&&sat<.35?${PM.stone}:hi>.15&&sat>.72&&vWin.z<.5?${PM.steel}:${PM.plaster};
+      int pm=wn.y>.75&&town>.5?${PM.plaster}:raw.r>raw.b*1.55&&raw.g<raw.r*.86&&hi<.34?${PM.wood}:hi<.2&&sat<.22&&vWin.z<.5?${PM.steel}:vOW.y<6.&&an.y<.1&&vWin.z<.5&&town>.5||hi>.5&&sat<.35?${PM.stone}:hi>.15&&sat>.72&&vWin.z<.5?${PM.steel}:${PM.plaster};
       surf(pm,vOW,wn,V,oSun*step(.02,oT.y),dd,solid*pShow*(pm==${PM.steel}?.5:1.),diffuseColor.rgb,normal); pRough=mix(.07,pRough,pShow);
       totalEmissiveRadiance+=diffuseColor.rgb*vEmi*(.42+.38*nite); oGlow+=diffuseColor.rgb*vEmi*smoothstep(.35,.8,vEmi)*(.12+.5*nite);`);
   };
@@ -494,11 +496,11 @@ function buildWorld(scene) {
     { float f=instanceMatrix[3].x*.05+instanceMatrix[3].z*.07; float q=position.y*position.y; transformed.x+=sin(oT.x*.8+f+position.y*2.5)*.1*q; transformed.z+=cos(oT.x*.6+f*1.3+position.y*2.)*.08*q; }`); };
   km.onBeforeCompile = (f => s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
  { float kd=length(vOW-cameraPosition); if(kd<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(kd-3.)/8.) discard; }`); })(km.onBeforeCompile); // blades melt away near the camera
-  const chunk = (L, n, geo, m, fn) => split(L, n).forEach(l => { const M = inst(geo, m, l, fn); M.computeBoundingSphere(); M.boundingSphere.radius += 15; M.frustumCulled = true; M.userData.far = 1150; if (geo.userData.far) M.userData.reef = geo; });
+  const chunk = (L, n, geo, m, fn) => split(L, n).forEach(l => { const M = inst(geo, m, l, fn); M.computeBoundingSphere(); M.boundingSphere.radius += 15; M.frustumCulled = true; M.userData.far = 1150; });
   chunk(KELP, 230, kg, km, (M, [x, z, h], i) => M.setMatrixAt(i, mat(x, groundAt(x, z) - .5, z, 0, x * 3, 0, h * .8, h, h * .8)));
   const CG = Reef.kinds(); // staghorn, brain coral, sea fan, tube sponge
   const CC = REEF_COLS.map(col), cm = new THREE.MeshLambertMaterial({ vertexColors: true }); cm.defines = { PBR: 1, PBR_WORLD: 1 }; cm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `{ vec3 wn=inverseTransformDirection(normal,viewMatrix), v=vOW-cameraPosition; float d=length(v); surf(${PM.reef},vOW*1.6,wn,v/d,vec3(0.),d,.7,diffuseColor.rgb,normal); }`); };
-  CG.forEach((geo, k) => chunk(CORAL.filter((_, i) => i % 4 === k), 130, geo, cm, (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, groundAt(x, z) - .15, z, 0, x * 7, 0, s)); M.setColorAt(i, CC[Math.floor(hash2(x, z) * 7)]); }));
+  CG.forEach((geo, k) => Reef.plant(scene, geo, cm, CORAL.filter((_, i) => i % 4 === k), (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, groundAt(x, z) - .15, z, 0, x * 7, 0, s)); M.setColorAt(i, CC[Math.floor(hash2(x, z) * 7)]); }));
   const rg = new THREE.IcosahedronGeometry(1, 4); { const p = rg.attributes.position; for (let i = 0; i < p.count; i++) { const k = .75 + noise(p.getX(i) * 3 + 9, p.getY(i) * 3 + p.getZ(i) * 2 + 5) * .5; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } rg.computeVertexNormals(); }
   const rkm = new THREE.MeshLambertMaterial({ color: '#7d8a92' }); rkm.defines = { PBR: 1, PBR_WORLD: 1 }; rkm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
     { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec4 a=texture2D(oN,vOW.xz*.06+vOW.y*.04), b=texture2D(oN,vec2(vOW.x+vOW.z,vOW.y*1.6)*.12); diffuseColor.rgb*=(.7+.6*a.b)*(.8+.4*b.b);

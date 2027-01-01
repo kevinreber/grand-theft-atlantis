@@ -19,7 +19,7 @@ window.runBench = async ({ w = 2560, h = 1440, frames = 240, warm = 90, tiers = 
       for (const sc of SCENES) {
         if (only && !only.includes(sc[0])) continue; s = 7; G.mode = 'play'; goScene(sc, 5); const at = P.pos.clone(), T = [], C = []; let calls = 0, tris = 0;
         for (let i = -warm; i < frames; i++) {
-          if (i % 30 === 0) await nap(i < 0 ? 60 : 0); info.reset(); const t0 = performance.now(); P.hp = 100; G.mode = 'play'; step(1 / 60); P.pos.copy(at); P.vel.set(0, 0, 0); G.cam.yaw = sc[4] + Math.max(i, 0) / frames * Math.PI * 2; G.cam.pitch = sc[5]; G.cam.idle = -1e9; G.clock = sc[6]; GFX.render(); const t1 = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); const t2 = performance.now();
+          await nap(i < 0 && i % 30 === 0 ? 60 : 0); info.reset(); const t0 = performance.now(); P.hp = 100; G.mode = 'play'; step(1 / 60); P.pos.copy(at); P.vel.set(0, 0, 0); G.cam.yaw = sc[4] + Math.max(i, 0) / frames * Math.PI * 2; G.cam.pitch = sc[5]; G.cam.idle = -1e9; G.clock = sc[6]; GFX.render(); const t1 = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); const t2 = performance.now();
           if (i >= 0) { T.push(t2 - t0); C.push(t1 - t0); calls += info.render.calls; tris += info.render.triangles; }
         }
         const avg = T.reduce((a, b) => a + b) / T.length; T.sort((a, b) => a - b); C.sort((a, b) => a - b); const worst = T.slice(-Math.max(1, Math.round(T.length / 100)));

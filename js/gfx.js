@@ -68,8 +68,8 @@ const GFX = {
         vec2 n=(vec2(nb)+.5)/uS.xy; vec4 w=uPi*vec4(vec3(n,z)*2.-1.,1.); w=uCam*(w/w.w); float still=texelFetch(tW,nb,0).a; bool me=still<.5&&distance(w.xyz,uHero.xyz)<uHero.w; if(me) w=uMv*w;
         vec4 q=uPV*w; vec2 p=u+(q.xy/q.w*.5+.5)-(n-uJ.xy/uS.xy);
         if(uJ.z>.5||q.w<=0.||p!=clamp(p,0.,1.)){ gl_FragColor=vec4(cy(C),1.); return; }
-        float mov=step(still,.5), slide=min(length((p-u)*uS.zw)*.04,1.); vec3 h=yc(old(p)), e=v*mix(1.35,1.,max(mov,slide))+.004, f=h-m; float over=max(max(abs(f.x/e.x),abs(f.y/e.y)),abs(f.z/e.z)); if(over>1.) h=m+f/over;
-        float a=mix(.035,.085,pk)*(1.+mov*(me?1.:2.5)+slide*.7); float hk=(1.-a)/(1.+h.x), ck=a/(1.+C.x);
+        float dots=step(still,.1), mov=step(still,.5), slide=min(length((p-u)*uS.zw)*.04,1.); vec3 h=yc(old(p)), e=v*mix(1.35,1.,max(mov,slide))+.004, f=h-m; float over=max(max(abs(f.x/e.x),abs(f.y/e.y)),abs(f.z/e.z)); if(over>1.) h=m+f/over;
+        float a=mix(.035,.085,pk)*(1.+mov*(me?1.:2.5)+slide*.7); a=max(a,dots*.6); float hk=(1.-a)/(1.+h.x), ck=a/(1.+C.x);
         gl_FragColor=vec4(max(cy((h*hk+C*ck)/(hk+ck)),0.),1.); }`, { tA: T(), tW: T(), tD: this.u.tD, tP: T(), uS: V4(), uHero: V4(), uJ: V4(), uPi: this.u.uPi, uCam: this.u.uCam, uPV: M(), uMv: M() });
     this.mOut = this.pass(`uniform sampler2D tA,tH,tB; uniform vec4 oT,uOn; ${OCEAN_GLSL}
       void main(){ vec3 c=texture2D(tA,u).rgb; if(uOn.w>0.){ ivec2 i=ivec2(gl_FragCoord.xy), t=textureSize(tA,0)-1; vec3 a=texelFetch(tA,min(i+ivec2(1,0),t),0).rgb,b=texelFetch(tA,max(i-ivec2(1,0),0),0).rgb,d=texelFetch(tA,min(i+ivec2(0,1),t),0).rgb,e=texelFetch(tA,max(i-ivec2(0,1),0),0).rgb; c=clamp(c+(c-(a+b+d+e)*.25)*uOn.w,min(c,min(min(a,b),min(d,e))),max(c,max(max(a,b),max(d,e)))); } vec4 h=texture2D(tH,u); float d=h.b*900., clear=exp(-pow(d*oT.z,1.35)), l=dot(c,vec3(.3,.59,.11));
@@ -99,9 +99,9 @@ const GFX = {
   blit(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.qs, this.qc); },
   shadows() {
     const { sun, camera } = this, d = this._d ??= V(), f = this._f ??= V(), m = this._m ??= new THREE.Matrix4(), i = this._i ??= new THREE.Matrix4();
-    if (this.frame % 30 === 0) Lean.gather(this.scene); if (this.frame % 30 === 0) this.scene.traverse(o => { if (o.isMesh && o.material.isMeshLambertMaterial) { const c = !o.material.transparent; o.castShadow = c && !o.userData.nocast; o.receiveShadow = c; } if (o.userData.far) this.far = (this.far || new Set()).add(o); });
+    if (this.frame % 30 === 0) { const all = Lean.every; all.length = 0; this.scene.traverse(o => { if (o.isMesh && o.frustumCulled && o.geometry.attributes.position) all.push(o); if (o.isInstancedMesh) Lean.herd(o); if (o.isMesh && o.material.isMeshLambertMaterial) { const c = !o.material.transparent; o.castShadow = c && !o.userData.nocast; o.receiveShadow = c; } if (o.isPoints && o.material.blending === THREE.AdditiveBlending) Object.assign(o.material, { blending: THREE.CustomBlending, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); if (o.userData.far) this.far = (this.far || new Set()).add(o); }); }
     if (this.far) for (const o of this.far) { const d = o.boundingSphere.center.distanceTo(camera.position) - o.boundingSphere.radius; o.visible = d < o.userData.far; if (o.userData.reef) Reef.swap(o, d); }
-    d.copy(sun.position).normalize(); d.y = Math.max(d.y, .55); d.normalize();        // keep dusk shadows a sensible length
+    Reef.update(camera); d.copy(sun.position).normalize(); d.y = Math.max(d.y, .55); d.normalize();        // keep dusk shadows a sensible length
     camera.getWorldDirection(f); f.y = 0; f.normalize().multiplyScalar(85).add(camera.position); f.y = camera.position.y * .6;
     m.lookAt(d, _zero, THREE.Object3D.DEFAULT_UP); i.copy(m).invert(); const k = 300 / 2048; f.applyMatrix4(i); f.x = Math.round(f.x / k) * k; f.y = Math.round(f.y / k) * k; f.applyMatrix4(m); // whole texels, so edges don't crawl
     sun.target.position.copy(f); sun.position.copy(f).addScaledVector(d, 360); Object.assign(OC.oSun.value, { x: d.x, y: d.y, z: d.z });
@@ -113,7 +113,7 @@ const GFX = {
     if (!post) { r.setRenderTarget(null); return r.render(scene, camera); }
     Pages.frame(); const e = camera.projectionMatrix.elements, e8 = e[8], e9 = e[9], W = this.main.width, H = this.main.height, jx = this.time ? halton(this.frame % 16 + 1, 2) - .5 : 0, jy = this.time ? halton(this.frame % 16 + 1, 3) - .5 : 0;
     const PV = this._pv ??= new THREE.Matrix4(); camera.updateMatrixWorld(); PV.multiplyMatrices(camera.projectionMatrix, (this._vi ??= new THREE.Matrix4()).copy(camera.matrixWorld).invert()); e[8] -= 2 * jx / W; e[9] -= 2 * jy / H; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); OC.pQ.value.y = this.frame % 64;
-    Lean.frame(camera, H); r.setRenderTarget(this.main); r.render(scene, camera); Lean.ask(camera);
+    Lean.frame(camera, H); Lean.pick(camera, H); r.setRenderTarget(this.main); r.render(scene, camera); Lean.putBack(); Lean.ask(camera);
     const map = this.sun.shadow.map; u.uOn.value.set(tier > 1 ? 1 : 0, shafts && OC.oT.value.y > .02 ? 1 : 0, map && tier > 0 ? 1 : 0, this.time ? .4 : 0); u.tD.value = this.main.depthTexture; u.uPi.value.copy(camera.projectionMatrixInverse); u.uCam.value.copy(camera.matrixWorld); u.uP.value = camera.projectionMatrix.elements[0] * .5;
     if (map) { u.tS.value = map.texture; u.uSh.value.copy(this.sun.shadow.matrix); } u.uL.value.copy(OC.oSun.value);
     this.blit(this.mHalf, this.half); this.mBlur.uniforms.tA.value = this.half.texture; this.blit(this.mBlur, this.half2);
