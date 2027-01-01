@@ -25,7 +25,7 @@ Object.assign(ui, {
   say(t, pos, cls = '') { if (bubbles.length > 5) return; const e = document.createElement('div'); e.className = 'say ' + cls; e.textContent = t; $('says').append(e); bubbles.push({ e, pos: cls ? pos.clone() : pos, t: cls ? .9 : 2.4, cls }); },
   pop(t, pos) { this.say(t, pos, 'pop'); },
 });
-function nextPhone() { const m = phoneQ.shift(); if (!m) { phoneBusy = false; return; } phoneBusy = true; const e = $('phone'); e.querySelector('b').textContent = m[0]; e.querySelector('p').textContent = m[1]; e.classList.add('show'); Sound.tone(880, 890, .1, 'sine', .1); Sound.tone(1175, 1180, .16, 'sine', .1, null, (Sound.ctx?.currentTime || 0) + .12); setTimeout(() => { e.classList.remove('show'); setTimeout(nextPhone, 600); }, 3200 + m[1].length * 42); }
+function nextPhone() { if (Talk.on) { phoneBusy = true; setTimeout(nextPhone, 500); return; } /* nobody rings during a briefing */ const m = phoneQ.shift(); if (!m) { phoneBusy = false; return; } phoneBusy = true; const e = $('phone'); e.querySelector('b').textContent = m[0]; e.querySelector('p').textContent = m[1]; e.classList.add('show'); Sound.tone(880, 890, .1, 'sine', .1); Sound.tone(1175, 1180, .16, 'sine', .1, null, (Sound.ctx?.currentTime || 0) + .12); setTimeout(() => { e.classList.remove('show'); setTimeout(nextPhone, 600); }, 3200 + m[1].length * 42); }
 
 // --- maps ------------------------------------------------------------------------------------------------
 const MAPN = 900, mapCv = document.createElement('canvas'); const m2 = (x, z, s = MAPN) => [(HALF + x) / (HALF * 2) * s, (HALF + z) / (HALF * 2) * s]; // north (up) is -z, east (right) is +x

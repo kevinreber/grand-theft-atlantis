@@ -2,7 +2,7 @@
 ()=>{
  step(.03);
  const j=SideJobs,l=Locker,check=(ok,label)=>{if(!ok)throw Error(label)};
- const visit=p=>{P.pos.copy(p);P.veh=null;useKey();j.update(.01);l.update(.01);updateHud(.01,camera);drawFull()};
+ const visit=p=>{P.pos.copy(p);P.veh=null;useKey();Talk.skip();j.update(.01);l.update(.01);updateHud(.01,camera);drawFull()};
  visit(j.club);check(save.side==='club','start F');War.begin();check(!War.on,'conflict');
  for(let i=0;i<250;i++)j.update(.05);
  check(!save.side,'lost wagon');

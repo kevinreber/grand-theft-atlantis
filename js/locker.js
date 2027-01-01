@@ -126,7 +126,7 @@ const Locker = {
     if (save.locker === 6) this.bell.position.copy(this.jones.position).add(V(1.46,.2,.88));
     else this.bell.position.copy(this.nodes[4]);
     this.target = save.locker === 6 ? null : this.nodes[save.side === 'bell' ? save.locker : 0];
-    this.marker.visible = !!this.target && !War.on && save.side !== 'club';
+    this.marker.visible = !!this.target && !War.on && !Talk.on && save.side !== 'club';
     if (this.target) this.marker.position.copy(this.target);
     this.marker.scale.setScalar(save.side === 'bell' && save.locker >= 2 && save.locker <= 4 ? 2.6 : 1); // echoes match the beast
   },
@@ -164,7 +164,6 @@ const Locker = {
     this.goal = '';
     save.locker = stage + 1;
     FX.bubbles(this.target,26,5,.5);
-    if (stage===0) ui.phone('Davy Jones','Moby Dick swallowed my bell. Follow the teal J to the white whale and listen for it.');
     if (stage===1) ui.phone('Vinnie','That’s no bell in his belly. The Kraken below is ringing it! I’ll swim through the three echoes.');
     if (stage===2 || stage===3) ui.note('The Locker Bell', (stage-1)+' of 3 echoes found');
     if (stage===4) ui.phone('Vinnie','Got the bell. Back to Jones before the Kraken asks for an encore.');

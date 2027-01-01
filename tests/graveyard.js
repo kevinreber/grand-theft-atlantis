@@ -32,7 +32,7 @@
   G.mode = 'play'; P.veh = null; W.stars = 0;
   P.pos.copy(YARD.mort).add(V(3, 2, 6)); P.vel.set(0, 0, 0);
   ok(Yard.offer(), 'Mort has no job');
-  useKey(); ok(Yard.on, 'the job did not start');
+  useKey(); ok(Talk.on && !Yard.on, 'Mort did not explain the job'); Talk.skip(); ok(Yard.on, 'the job did not start');
   P.pos.copy(SideJobs.club); ok(!SideJobs.offer(), 'two jobs at once');
   Yard.souls.forEach((s, i) => {
     P.pos.copy(s.o.position); Yard.update(.01); ok(s.got, 'soul ' + i + ' was not caught');
@@ -40,7 +40,7 @@
   ok(Gangs.grudge.bones > 0, 'the Skeleton Crew did not mind');
   const cash = P.cash; P.pos.copy(YARD.mort); Yard.update(.01);
   ok(!Yard.on && save.souls === 1 && P.cash === cash + 1000, 'no payment');
-  P.pos.copy(YARD.mort).add(V(3, 2, 6)); useKey(); G.mode = 'down'; Yard.update(.01); G.mode = 'play';
+  P.pos.copy(YARD.mort).add(V(3, 2, 6)); useKey(); Talk.skip(); G.mode = 'down'; Yard.update(.01); G.mode = 'play';
   ok(!Yard.on, 'going down should end the job');
 
   // Bess's soup.

@@ -154,8 +154,21 @@ const Yard = {
   offer() { return G.mode === 'play' && !this.on && !War.on && !Gangs.war && !P.veh && !this.otherJob() && near(P.pos, this.mort.position, 11) ? `${MORT}: Lost Souls` : ''; },
   accept() {
     if (!this.offer()) return false; if (W.stars) { ui.note('Lose the cops first', 'Mort runs a quiet place'); return !findCar(); }
+    Talk.start({ id: save.souls ? 'souls2' : 'souls', who: MORT, host: this.mort, eye: .7, reach: 2.8, size: 1.15, done: () => this.begin(), lines: save.souls ? [
+      [MORT, 'They got out again. It is the draught.'],
+      ['Vinnie', 'The same six?'],
+      [MORT, 'Same six, same ships, same fee for repeat business. Catch them all and bring them back to me.']] : [
+      [MORT, 'Ah. A visitor with a pulse. How unusual.'],
+      ['Vinnie', 'I am not here to be buried.'],
+      [MORT, 'Nobody ever is. Six of my residents have wandered off to haunt their old ships.'],
+      ['Vinnie', 'You want me to catch ghosts.'],
+      [MORT, 'Souls, please. They are quick, but they only fly in circles. Cut them off.'],
+      [MORT, 'Catch all six and bring them back to me. Do be gentle.']] });
+    return true;
+  },
+  begin() {
     this.on = true; this.held = 0; for (const [i, s] of this.souls.entries()) { s.got = false; s.a = i * 1.9; s.o.visible = true; this.place(s); }
-    ui.big('LOST SOULS', '#7dffcf', 'Catch six souls and bring them back to Mort', 3.4); ui.phone(MORT, save.souls ? 'They got out again. It is the draught. Same six, same ships, same fee for repeat business.' : 'Six of my residents have wandered off to haunt their old ships. They are quick, but they only fly in circles. Do be gentle.'); return true;
+    ui.big('LOST SOULS', '#7dffcf', 'Catch six souls and bring them back to Mort', 3.4);
   },
   // souls fly laps inside their ship, or round the one that stands on its nose
   place(s) { const { m, L, W, H, up, mid } = s.h, a = s.a; if (up) s.o.position.set(Math.sin(a) * 21, 52 + Math.sin(a * .7) * 22, Math.cos(a) * 21); else s.o.position.set(Math.sin(a) * W * (mid ? .16 : .2), mid ? Math.sin(a * 2) * 1.5 : H * .5, (s.h === HULLS['SHIP HAPPENS'] ? .24 : 0) * L + Math.cos(a) * L * (s.h === HULLS['SHIP HAPPENS'] ? .15 : .36)); s.o.position.applyMatrix4(m); s.o.position.y = Math.max(s.o.position.y, groundAt(s.o.position.x, s.o.position.z) + 2.2); },
