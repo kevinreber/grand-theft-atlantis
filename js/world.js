@@ -323,10 +323,7 @@ vec4 clouds(vec3 v,vec3 sun){ if(v.y<.015) return vec4(0.); vec2 p=v.xz/(v.y+.12
 // --- baking ---------------------------------------------------------------------------------------------------
 // Meshes with userData.far are skipped once the camera is that far away: the fog hides them anyway.
 function farMesh(scene, m, far) { if (far) { if (!m.boundingSphere) { m.geometry.computeBoundingSphere(); m.boundingSphere = m.geometry.boundingSphere; } m.userData.far = far; } scene.add(m); return m; }
-function bakeChunk(scene, k, m, far) {
-  const b = new THREE.BufferGeometry(), A = (n, a, s) => b.setAttribute(n, new THREE.Float32BufferAttribute(a, s));
-  A('position', k.p, 3); A('normal', k.n, 3); A('color', k.c, 3); A('aWin', k.w, 3); A('aEmi', k.e, 1); return farMesh(scene, new THREE.Mesh(b, m), far);
-}
+function bakeChunk(scene, k, m, far) { for (const g of Lean.pack(k)) { const M = farMesh(scene, new THREE.Mesh(g, m), far); Lean.add(M); } } // see lean.js
 function bakeChunks(scene, m, far) { for (const k of CHUNKS.values()) bakeChunk(scene, k, m, far); CHUNKS.clear(); }
 function makeSigns(scene, list, far = 0) {
   if (far) list = list.flatMap(s => [s, { ...s, ry: s.ry + Math.PI, x: s.x - Math.sin(s.ry) * .1, z: s.z - Math.cos(s.ry) * .1 }]); // these can be read from both sides
@@ -366,31 +363,31 @@ function buildWorld(scene) {
     c.multiplyScalar(.88 + .24 * noise(x * .3, z * .3)); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.defines = { GLOSS: '.16' };
+  const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.defines = { GLOSS: '.16', PBR: 1, PBR_WORLD: 1 };
   tm.onBeforeCompile = s => { // roads are drawn by the shader, so their edges stay crisp
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
       { vec2 p=vOW.xz; float dist=length(vOW-cameraPosition), far=smoothstep(320.,120.,dist), near=smoothstep(110.,25.,dist);
         vec3 wn=inverseTransformDirection(normal,viewMatrix); float town=min(${BOX_GLSL(SFC, 'p')},min(${BOX_GLSL(NYC, 'p')},${BOX_GLSL(BKN, 'p')})), sf=step(town,14.), city=max(sf,step(max(abs(p.x),abs(p.y)),${(CITY + 14).toFixed(1)})), steep=smoothstep(.9,.7,wn.y);
         vec4 a=texture2D(oN,p*.013), b=texture2D(oN,p*.09), c=texture2D(oN,p*.6);
         vec4 st=texture2D(oN,vec2((p.x+p.y)*.01,vOW.y*.05+a.b*.3)); // rock strata on slopes
-        float grain=mix(1.,.72+.56*c.b,near)*(.7+.6*a.b)*(.84+.32*b.b);
+        float pave=0., grain=(.8+.4*a.b)*(.93+.14*b.b); // the fine grain comes from surf() below
         diffuseColor.rgb*=mix(grain,1.,city*.6); diffuseColor.rgb*=mix(1.,.55+.9*st.b,steep);
         float rp=(p.x*.94+p.y*.34)*1.9+(b.b+a.b*2.)*7., wild=(1.-city)*(1.-steep); // sand ripples
         diffuseColor.rgb*=1.+.09*sin(rp)*near*wild;
-        vec2 bump=(b.rg-.5)*(.35+steep*1.2)+(c.rg-.5)*.55*near+vec2(.94,.34)*cos(rp)*.2*near*wild; bump*=1.-city*.75;
+        vec2 bump=(b.rg-.5)*(.2+steep*.5)+vec2(.94,.34)*cos(rp)*.2*near*wild; bump*=1.-city*.75;
         normal=normalize(normal+(viewMatrix*vec4(bump.x,0.,bump.y,0.)).xyz);
         float vd=min(length(p-vec2(${VOLC.x}.,${VOLC.z}.)),length(p-vec2(${CINDER.x}.,${CINDER.z}.))); if(vd<240.){ // lava glows through cracks in the volcano
           float cr=abs(texture2D(oN,p*.0105+3.1).b-.5)+abs(b.b-.5)*.05, wd=mix(.004,.03,smoothstep(230.,20.,vd)); float l=smoothstep(wd,wd*.2,cr)*smoothstep(238.,150.,vd); float pu=.75+.25*sin(oT.x*.9+vd*.12);
           diffuseColor.rgb*=.8; totalEmissiveRadiance+=mix(vec3(1.,.13,.01),vec3(1.,.55,.12),l*l)*l*pu*1.6; oGlow+=vec3(1.,.38,.08)*l*l*pu*.8+vec3(.5,.1,.01)*smoothstep(wd*4.,0.,cr)*.12*smoothstep(238.,150.,vd); }
         if(max(abs(p.x),abs(p.y))<${(CITY + 12).toFixed(1)}||town<12.){
           vec2 g=abs(mod(p+42.,84.)-42.); float d=min(g.x,g.y), aa=max(fwidth(d),.02);
-          float road=1.-smoothstep(9.-aa,9.+aa,d), curb=(1.-smoothstep(12.-aa,12.+aa,d))*(1.-road);
+          float road=1.-smoothstep(9.-aa,9.+aa,d); pave=1.+road; float curb=(1.-smoothstep(12.-aa,12.+aa,d))*(1.-road);
           vec2 tl=p/3.,tf=abs(fract(tl)-.5),ti=floor(tl); float ta=max(fwidth(tl.x)+fwidth(tl.y),.004), joint=smoothstep(.5-.018-ta,.5,max(tf.x,tf.y))*far; // paving stones
           diffuseColor.rgb*=(.86+.24*fract(sin(dot(ti,vec2(12.98,78.23)))*4375.5)*far)*(1.-joint*.38);
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.62,.45),smoothstep(.5,.72,a.b*.6+b.b*.45)*.55); // algae
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.6,.55)*(.8+.4*b.b),curb*.6);
           diffuseColor.rgb*=1.-.5*smoothstep(1.2,0.,abs(d-9.5))*(1.-road);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.07,.095)*(.55+.9*b.b)*(.8+.4*c.b),road);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.075,.09)*(.7+.6*b.b),road);
           // Sediment settles against the kerb and wears through lane paint.
           float silt=smoothstep(6.7,9.4,d+1.7*(b.b-.5))*road*near;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.26,.18)*(.45+c.b),silt*.56);
@@ -401,19 +398,25 @@ function buildWorld(scene) {
           float zm=max(g.x,g.y), za=max(fwidth(zm),.02), zf=abs(fract(d/2.4)-.5)*2.4; float zeb=smoothstep(9.8-za,9.8+za,zm)*(1.-smoothstep(14.-za,14.+za,zm))*step(d,7.5)*smoothstep(.6-aa,.6+aa,zf);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.95,.9),clamp(mk+zeb*.7,0.,1.)*road*far*wear);
           totalEmissiveRadiance+=vec3(.05,.9,.8)*mk*road*far*(1.05-oT.y); oGlow+=vec3(.02,.3,.28)*mk*road*far*(1.-oT.y);
-        } }`);
+        }
+        // what the ground is made of here
+        float pick=pDice(211.)*.5+.25, reefy=smoothstep(.52,.74,a.b*.55+b.b*.45)*smoothstep(-60.,0.,vOW.y);
+        int pm=pave>1.5?${PM.asphalt}:pave>.5?${PM.stone}:city>.5?${PM.plaster}:vd<215.?${PM.basalt}:steep>pick?${PM.rock}:reefy>pick?${PM.reef}:${PM.sand};
+        surf(pm,vOW,wn,(vOW-cameraPosition)/dist,oSun*step(.02,oT.y),dist,pm==${PM.reef}?.75:1.,diffuseColor.rgb,normal); }`);
   };
-  const terrain = new THREE.Mesh(g, tm); terrain.userData.nocast = true; farMesh(scene, terrain, 1150);
+  { // nine pieces that share one list of corners, so the ones behind you are not drawn
+    const all = g.index.array, n = GN / 3, L = [...Array(9)].map(() => []); for (let i = 0; i < all.length; i += 6) { const q = i / 6, k = Math.min(q % GN / n | 0, 2) + Math.min((q / GN | 0) / n | 0, 2) * 3; for (let e = 0; e < 6; e++) L[k].push(all[i + e]); }
+    for (const l of L) { const t = new THREE.BufferGeometry(); Object.assign(t.attributes, g.attributes); t.setIndex(l); const b = new THREE.Box3(), v = V(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(g.attributes.position, i)); t.boundingBox = b; t.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const M = new THREE.Mesh(t, tm); M.boundingSphere = t.boundingSphere; M.userData.nocast = true; farMesh(scene, M, 1150); } }
 
   // static batches
-  const sm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const sm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); sm.defines = { PBR: 1, PBR_WORLD: 1 };
   sm.onBeforeCompile = s => {
     s.vertexShader = 'attribute vec3 aWin; attribute float aEmi; varying vec3 vWin; varying float vEmi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWin=aWin; vEmi=aEmi;');
     s.fragmentShader = 'varying vec3 vWin; varying float vEmi; float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `
       float nite=1.-oT.y, dd=length(vOW-cameraPosition), near=smoothstep(120.,30.,dd);
       vec3 wn=inverseTransformDirection(normal,viewMatrix), an=abs(wn), V=(vOW-cameraPosition)/dd;
       vec2 uw=an.y>.6?vOW.xz:an.x>an.z?vOW.zy:vOW.xy; vec4 a=texture2D(oN,uw*.03), b=texture2D(oN,uw*.17), st=texture2D(oN,uw*vec2(.07,.006));
-      float solid=1.-smoothstep(.05,.3,vEmi);
+      float solid=1.-smoothstep(.05,.3,vEmi), pShow=1.; vec3 raw=vColor.rgb;
       diffuseColor.rgb*=mix(1.,(.84+.34*a.b)*(.86+.28*b.b)*(an.y>.6?1.:.86+.28*st.b),solid);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.36,.6,.42),solid*smoothstep(.5,.68,a.b+(b.b-.5)*.4)*smoothstep(38.,0.,vOW.y)*.4); // algae climbs from the seabed
       float town=solid*max(step(max(abs(vOW.x),abs(vOW.z)),${(CITY + 14).toFixed(1)}),step(${HALF}.,max(abs(vOW.x),-vOW.z))), upright=1.-smoothstep(.1,.4,an.y); // years of weather on the city's buildings
@@ -461,8 +464,12 @@ function buildWorld(scene) {
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.02,.07,.1),vec3(.2,.21,.19),shade*detail)*(.4+room),w*.92); diffuseColor.rgb*=1.+fr*(f.y<R.y?.55:-.28);
         totalEmissiveRadiance+=lc*w*on*room*(.16+.62*nite)*(.5+.5*r2); oGlow+=lc*w*on*room*nite*.26*r2;
         vec3 rf=reflect(V,normalize(wn+bn*.12+vec3(h21(id)-.5,h21(id+9.)-.5,h21(id+5.)-.5)*.05)); vec3 env=oceanCol(rf); float fz=1.-abs(dot(V,wn)); totalEmissiveRadiance+=env*env*w*(ws==1?.22:.1)*(1.-.6*on*nite)*(.75+.5*a.b)+env*env*w*.75*fz*fz*fz*(1.-.6*on*nite);
-        wb=mix(wb,wn,w); }
+        wb=mix(wb,wn,w); pShow=1.-w; }
       normal=normalize((viewMatrix*vec4(wb,0.)).xyz);
+      // what it is made of, judged by its paint: timber is brown, hulls and girders are dark grey, temples are pale
+      float hi=max(raw.r,max(raw.g,raw.b)), lo=min(raw.r,min(raw.g,raw.b)), sat=(hi-lo)/max(hi,.001);
+      int pm=wn.y>.75&&town>.5?${PM.plaster}:raw.r>raw.b*1.55&&raw.g<raw.r*.86&&hi<.34?${PM.wood}:hi<.2&&sat<.22&&vWin.z<.5?${PM.steel}:vOW.y<6.&&an.y<.1&&vWin.z<.5&&town>.5||hi>.5&&sat<.35?${PM.stone}:${PM.plaster};
+      surf(pm,vOW,wn,V,oSun*step(.02,oT.y),dd,solid*pShow*(pm==${PM.steel}?.5:1.),diffuseColor.rgb,normal); pRough=mix(.07,pRough,pShow);
       totalEmissiveRadiance+=diffuseColor.rgb*vEmi*(.42+.38*nite); oGlow+=diffuseColor.rgb*vEmi*smoothstep(.35,.8,vEmi)*(.12+.5*nite);`);
   };
   bakeChunks(scene, sm, 1150);
@@ -491,15 +498,13 @@ function buildWorld(scene) {
  { float kd=length(vOW-cameraPosition); if(kd<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(kd-3.)/8.) discard; }`); })(km.onBeforeCompile); // blades melt away near the camera
   const chunk = (L, n, geo, m, fn) => split(L, n).forEach(l => { const M = inst(geo, m, l, fn); M.computeBoundingSphere(); M.boundingSphere.radius += 15; M.frustumCulled = true; M.userData.far = 1150; });
   chunk(KELP, 230, kg, km, (M, [x, z, h], i) => M.setMatrixAt(i, mat(x, groundAt(x, z) - .5, z, 0, x * 3, 0, h * .8, h, h * .8)));
-  const branch = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? .55 : 0; branch.push(cyl(.05, .11, .9 + (i % 3) * .3, 5, y => col('#fff'), mat(Math.sin(a) * r * .5, .45, Math.cos(a) * r * .5, Math.cos(a) * r, 0, -Math.sin(a) * r))); }
-  const tube = []; for (let i = 0; i < 6; i++) { const a = i * 1.1, h = .5 + (i % 3) * .3; tube.push(cyl(.2, .13, h, 7, '#fff', mat(Math.sin(a) * .35, h / 2, Math.cos(a) * .35))); tube.push(cyl(.14, .14, .02, 7, '#553', mat(Math.sin(a) * .35, h + .01, Math.cos(a) * .35))); }
-  const CG = [merge(branch), merge([ball(.7, '#fff', mat(0, .3, 0, 0, 0, 0, 1, .8, 1), 10), ball(.4, '#ddd', mat(.6, .15, .2), 8)]), merge([...Array(7)].map((_, i) => box(.07, 1.1, .02, '#fff', mat((i - 3) * .13, .55 - Math.abs(i - 3) * .06, 0, 0, 0, -(i - 3) * .16))).concat(cyl(.5, .1, .05, 12, '#eee', mat(0, .7, 0, Math.PI / 2)))), merge(tube)];
-  const CC = ['#ff6f61', '#ff9ac1', '#ffb74a', '#b56cff', '#ff4f7a', '#4fd0c0', '#f7e08a'].map(col), cm = new THREE.MeshLambertMaterial({ vertexColors: true });
-  CG.forEach((geo, k) => chunk(CORAL.filter((_, i) => i % 4 === k), 450, geo, cm, (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, groundAt(x, z) - .15, z, 0, x * 7, 0, s)); M.setColorAt(i, CC[Math.floor(hash2(x, z) * 7)]); }));
+  const CG = Reef.kinds(); // staghorn, brain coral, sea fan, tube sponge
+  const CC = REEF_COLS.map(col), cm = new THREE.MeshLambertMaterial({ vertexColors: true }); cm.defines = { PBR: 1, PBR_WORLD: 1 }; cm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `{ vec3 wn=inverseTransformDirection(normal,viewMatrix), v=vOW-cameraPosition; float d=length(v); surf(${PM.reef},vOW*1.6,wn,v/d,vec3(0.),d,.7,diffuseColor.rgb,normal); }`); };
+  CG.forEach((geo, k) => Reef.plant(scene, geo, cm, CORAL.filter((_, i) => i % 4 === k), (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, groundAt(x, z) - .15, z, 0, x * 7, 0, s)); M.setColorAt(i, CC[Math.floor(hash2(x, z) * 7)]); }));
   const rg = new THREE.IcosahedronGeometry(1, 4); { const p = rg.attributes.position; for (let i = 0; i < p.count; i++) { const k = .75 + noise(p.getX(i) * 3 + 9, p.getY(i) * 3 + p.getZ(i) * 2 + 5) * .5; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } rg.computeVertexNormals(); }
-  const rkm = new THREE.MeshLambertMaterial({ color: '#7d8a92' }); rkm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
-    { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec4 a=texture2D(oN,vOW.xz*.06+vOW.y*.04), b=texture2D(oN,vec2(vOW.x+vOW.z,vOW.y*1.6)*.12); diffuseColor.rgb*=(.5+a.b)*(.5+b.b);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.33,.14)*(.5+b.b),smoothstep(.3,.8,wn.y+(a.b-.5))*.7); normal=normalize(normal+(viewMatrix*vec4((a.r-.5)*.9,(b.g-.5)*.9,(a.g-.5)*.9,0.)).xyz); }`); };
+  const rkm = new THREE.MeshLambertMaterial({ color: '#7d8a92' }); rkm.defines = { PBR: 1, PBR_WORLD: 1 }; rkm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
+    { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec4 a=texture2D(oN,vOW.xz*.06+vOW.y*.04), b=texture2D(oN,vec2(vOW.x+vOW.z,vOW.y*1.6)*.12); diffuseColor.rgb*=(.7+.6*a.b)*(.8+.4*b.b);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.33,.14)*(.5+b.b),smoothstep(.3,.8,wn.y+(a.b-.5))*.7); normal=normalize(normal+(viewMatrix*vec4((a.r-.5)*.5,(b.g-.5)*.5,(a.g-.5)*.5,0.)).xyz); vec3 v=vOW-cameraPosition; float d=length(v); surf(a.b*.6+b.b*.4>.6?${PM.reef}:${PM.rock},vOW,wn,v/d,oSun*step(.02,oT.y),d,1.,diffuseColor.rgb,normal); }`); };
   { const M = inst(rg, rkm, ROCK, (M, [x, z, s], i) => M.setMatrixAt(i, mat(x, groundAt(x, z), z, x, z, 0, s, s * .85, s * 1.1))); M.computeBoundingSphere(); M.userData.far = 1150; }
 
   // seagrass meadows. They use hash2 rather than srand so the city layout stays the same

@@ -78,10 +78,10 @@ const lit = (c, k = 3) => col(c).multiplyScalar(k); // vertex colours above 1 gl
 // Their shapes are in wildlife.js.
 // animals that swim in place of the swim wave: jellies pulse, crabs walk
 function deepMat(kind) {
-  const jelly = kind === 'jelly', m = jelly ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide }) : Real.mat(), skin = m.onBeforeCompile;
+  const jelly = kind === 'jelly', m = jelly ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide }) : Real.mat(), skin = m.onBeforeCompile; m.userData.ids = true;
   m.onBeforeCompile = (s, r) => {
     skin(s, r);
-    s.vertexShader = 'varying float vY; varying float vId;\n' + s.vertexShader.replace('#include <begoververtex>', '#include <begoververtex>\nvY=position.y; vId=float(gl_InstanceID);\n' + (jelly
+    s.vertexShader = 'attribute float aId; varying float vY; varying float vId;\n' + s.vertexShader.replace('#include <begoververtex>', '#include <begoververtex>\nvY=position.y; vId=aId;\n' + (jelly
       ? 'float pu=sin(oT.x*1.5+vId*2.1), dn=max(0.,-position.y-.2); transformed.xz*=1.+pu*.13*smoothstep(.9,-.3,position.y)*(dn>0.?exp(-dn*.5):1.); transformed.x+=sin(position.y*1.3+oT.x*1.2+vId)*.1*dn; transformed.z+=cos(position.y*1.1+oT.x*.9+vId)*.1*dn;'
       : 'float lg=max(0.,abs(position.x)-1.1); float st=sin(oT.x*3.+position.z*2.6+sign(position.x)*1.57+vId); transformed.y+=max(0.,st)*min(lg,3.)*.13; transformed.z+=cos(oT.x*3.+position.z*2.6+sign(position.x)*1.57+vId)*min(lg,4.)*.08;'));
     if (jelly) s.fragmentShader = 'varying float vY; varying float vId;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
