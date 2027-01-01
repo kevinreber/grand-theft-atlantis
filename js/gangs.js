@@ -13,7 +13,7 @@ const Gangs = {
 
   init() {
     save.gangs = Object.assign({ turf: {}, stash: 0, met: [] }, save.gangs);
-    this.corsairs=Array.from({length:4},corsairMaterial);
+    this.corsairs=Array.from({length:SUN_CREW.length+1},corsairMaterial);
     for (const k in GANGS) { if(k==='sun') continue; const m = this.mat[k] = bodyMat(0); m.uB.value.y = { eel: .34, dogfish: .16, narwhal: .14, cuttle: .08, flounder: .06, lobster: .05 }[GANGS[k].model] ?? .02; }
     for (const t of TURF) t.spots = this.spotsOf(t);
     // a flag at every hangout, in the colour of whoever holds the turf
@@ -62,7 +62,7 @@ const Gangs = {
   // --- members ---------------------------------------------------------------------
   spawn(g, x, y, z, o = {}) {
     const d = GANGS[g], T = GTIER[d.tier], k = o.boss ? 1.75 : 1;
-    const rank=g==='sun' ? (o.boss?2:[0,1,3][this.mem.length%3]) : null;
+    const rank=g==='sun' ? (o.boss?SUN_CAPTAIN:SUN_CREW[this.mem.length%SUN_CREW.length]) : null;
     const key=rank===null?g:g+rank;
     this.geo[key] ??= GANGSTER[d.model](rank??d.c);
     const mesh = new THREE.Mesh(this.geo[key], rank===null?this.mat[g]:this.corsairs[rank]); mesh.scale.setScalar(k); mesh.frustumCulled = false; G.scene.add(mesh); mesh.position.set(x, y, z);
@@ -71,7 +71,7 @@ const Gangs = {
       // Corsairs swim with both hands free. Seat the stock in the brass belt clasp.
       if (g === 'sun') {
         w.scale.setScalar(.57);
-        w.position.set(0, -.342, .68);
+        w.position.set(0, -.342, rank===1?.93:.68);
       } else w.position.set(d.r * .75, -.35, d.r * .8);
       mesh.add(w);
     } }
