@@ -41,10 +41,16 @@ const Street = (() => {
   };
   const pgable = (w, h, d, c, m) => paint(new THREE.CylinderGeometry(.03, Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4), c, m.multiply(mat(0, 0, 0, 0, 0, 0, w, h, d)));
   const FAR = { tree: 330, oak: 330, signal: 260, shed: 300, kiosk: 240, stop: 240, cooler: 260, washing: 220, garden: 260, coop: 220, aerial: 200, skylight: 220 }, NEAR2 = 165, CELL = 84, cells = new Map(), M = {}, last = V(1e9, 0, 0); let count = 0, when = 0, dirty = false;
+  // the parts you bump into, as [x, middle height, z, width, height, depth]. Leaves and washing are left out
+  const SOLID = {
+    oak: [[0, 2.7, 0, .7, 5.4, .7]], tree: [[0, 2.7, 0, .7, 5.4, .7]], signal: [[0, 4.8, 0, .5, 9.6, .5], [0, 8, 7.2, 1.1, 2.6, 1.1]], bench: [[0, 1.25, 0, 4, 2.5, 1]], meter: [[0, 1.5, 0, .5, 3, .4]], bin: [[0, 1, 0, 1.3, 2, 1.3]], post: [[0, 1.6, 0, 1.2, 3.2, 1.1]], hydrant: [[0, 1, 0, .9, 2, .9]], papers: [[0, 1.05, 0, 3.8, 2.1, .8]], rack: [[0, .9, 0, 2.6, 1.8, 1.8]], planter: [[0, .7, 0, 2.2, 1.4, 2.2]],
+    tables: [-1.9, 1.9].flatMap(a => [[a, .9, 0, 1.8, 1.8, 1.8], [a, 5, 0, 3, .9, 3]]), shed: [[0, 6.9, 0, 9.4, 1.9, 3.8], ...[-4.5, 0, 4.5].flatMap(a => [-1.5, 1.5].map(b => [a, 3, b, .3, 6, .3]))], rubbish: [[.4, .8, .1, 4.6, 1.6, 1.8]], kiosk: [[0, 4.3, .4, 7.2, .4, 4.6]], stop: [[0, 4.5, 0, 7, .3, 3]],
+    cooler: [[0, 1.25, 0, 3, 2.5, 2.2]], vents: [[.1, 1, 0, 2.8, 2, 2.4]], aerial: [[0, 2.7, 0, .3, 5.4, .3]], skylight: [[0, .7, 0, 3.6, 1.4, 2.4]], garden: [[0, .6, -1.6, 4.6, 1.2, .9], [0, .6, 1.6, 4.6, 1.2, .9], [0, 3.7, 0, 3, .6, 3]], washing: [[-3.4, 1.7, 0, .3, 3.4, .3], [3.4, 1.7, 0, .3, 3.4, .3]], coop: [[0, 1.9, 0, 3.4, 3.8, 2.4]],
+  };
   const key = (a, b) => a * 4096 + b;
   return {
     KINDS: KINDS2, cells, get count() { return count; }, M,
-    add(kind, x, y, z, yaw = 0, s = 1) { const k = key(Math.floor(x / CELL), Math.floor(z / CELL)); let c = cells.get(k); if (!c) cells.set(k, c = {}); (c[kind] ??= []).push([x, y, z, yaw, s]); count++; dirty = true; },
+    add(kind, x, y, z, yaw = 0, s = 1) { const k = key(Math.floor(x / CELL), Math.floor(z / CELL)); let c = cells.get(k); if (!c) cells.set(k, c = {}); (c[kind] ??= []).push([x, y, z, yaw, s]); if (SOLID[kind]) { const m = mat(x, y, z, 0, yaw, 0, s); for (const b of SOLID[kind]) Solids.box(m, ...b); } count++; dirty = true; },
     // what stands on a flat roof. y is its height in the world
     roof(x, z, w, d, y, R, homes) { const n = Math.min(5, 1 + (w * d / 130 | 0)), L = homes ? ['vents', 'aerial', 'skylight', 'washing', 'garden', 'coop', 'vents', 'cooler'] : ['cooler', 'cooler', 'vents', 'skylight', 'aerial', 'cooler']; for (let i = 0; i < n; i++) { const a = i * 2.4 + R(0, 1), q = .22 + R() * .1; this.add(R.of(L), x + Math.sin(a) * (w - 5) * q * 1.3, y, z + Math.cos(a) * (d - 5) * q * 1.3, (R() * 4 | 0) * Math.PI / 2, w < 12 ? .75 : 1); } },
     // both pavements of every street in a grid: a row along the kerb, and things against the walls

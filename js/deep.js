@@ -15,7 +15,7 @@ const LEDGE = .82, FLOOR_R = .64; // how far out the ledge half way down and the
 
 // clear away whatever stood on the old sea bed wherever gone(x, z) is true
 function clearGround(gone) {
-  const sift = (L, f) => { const k = L.filter(e => !f(e)); L.length = 0; for (const e of k) L.push(e); };
+  Solids.flush(); const sift = (L, f) => { const k = L.filter(e => !f(e)); L.length = 0; for (const e of k) L.push(e); };
   for (const L of [KELP, CORAL, ROCK]) sift(L, e => gone(e[0], e[1])); sift(GLOWS, e => gone(e[0], e[2]));
   sift(COVER, c => gone(c.x, c.z)); const old = c => gone((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2); sift(ALLCOL, old); for (const L of GRID.values()) sift(L, old);
   for (const c of CHUNKS.values()) {
@@ -63,7 +63,7 @@ const lit = (c, k = 3) => col(c).multiplyScalar(k); // vertex colours above 1 gl
   }
   // glowing shelves up the cliffs, so you can see how far down you are
   for (let i = 0; i < 230; i++) { const [x, z] = abyssPt(R(0, TAU), R(.68, 1.02)), y = g(x, z); if (y > -60) continue; const c = one(SEA); pBall(x, y, z, R(.7, 2.1), c, { emi: .9, seg: 8, sy: .35 }); if (i % 2) glow(x, y + 1, z, R(7, 13), c); }
-  for (let i = 0; i < 60; i++) { const [x, z, y] = spot(.1, .92), q = R(1.5, 7); ROCK.push([x, z, q]); if (q > 4) colCyl(x, z, q * .85, y - q, y + q * .7); }
+  for (let i = 0; i < 60; i++) { const [x, z, y] = spot(.1, .92), q = R(1.5, 7); ROCK.push([x, z, q]); Solids.rock(x, z, q); }
   // a whale fall: one old whale feeds the whole neighbourhood
   const [wx, wz] = abyssPt(1.35, .22), bone = '#cfd6cf', wy = Math.max(g(wx - 14, wz), g(wx, wz), g(wx + 14, wz));
   for (let i = 0; i < 26; i++) { const x = wx - 20 + i * 1.5, w = i < 6 ? .5 + i * .1 : 1.1; pBall(x, wy + 1.2, wz, w, bone, { seg: 8 }); if (i < 8 || i > 21) continue;
@@ -78,10 +78,10 @@ const lit = (c, k = 3) => col(c).multiplyScalar(k); // vertex colours above 1 gl
 // Their shapes are in wildlife.js.
 // animals that swim in place of the swim wave: jellies pulse, crabs walk
 function deepMat(kind) {
-  const jelly = kind === 'jelly', m = jelly ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide }) : Real.mat(), skin = m.onBeforeCompile;
+  const jelly = kind === 'jelly', m = jelly ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide }) : Real.mat(), skin = m.onBeforeCompile; m.userData.ids = true;
   m.onBeforeCompile = (s, r) => {
     skin(s, r);
-    s.vertexShader = 'varying float vY; varying float vId;\n' + s.vertexShader.replace('#include <begoververtex>', '#include <begoververtex>\nvY=position.y; vId=float(gl_InstanceID);\n' + (jelly
+    s.vertexShader = 'attribute float aId; varying float vY; varying float vId;\n' + s.vertexShader.replace('#include <begoververtex>', '#include <begoververtex>\nvY=position.y; vId=aId;\n' + (jelly
       ? 'float pu=sin(oT.x*1.5+vId*2.1), dn=max(0.,-position.y-.2); transformed.xz*=1.+pu*.13*smoothstep(.9,-.3,position.y)*(dn>0.?exp(-dn*.5):1.); transformed.x+=sin(position.y*1.3+oT.x*1.2+vId)*.1*dn; transformed.z+=cos(position.y*1.1+oT.x*.9+vId)*.1*dn;'
       : 'float lg=max(0.,abs(position.x)-1.1); float st=sin(oT.x*3.+position.z*2.6+sign(position.x)*1.57+vId); transformed.y+=max(0.,st)*min(lg,3.)*.13; transformed.z+=cos(oT.x*3.+position.z*2.6+sign(position.x)*1.57+vId)*min(lg,4.)*.08;'));
     if (jelly) s.fragmentShader = 'varying float vY; varying float vId;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

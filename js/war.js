@@ -306,7 +306,7 @@ const War = {
   },
   how() { return TOUCH ? 'Hold Boost and Up to leap, then land on top' : 'Hold Shift and Space to leap, then land on top'; },
   updateSub(f, dt) {
-    const d = f.pos.distanceTo(P.pos), blind = !!W.cover || G.mode !== 'play'; f.cd -= dt; f.think -= dt;
+    const d = f.pos.distanceTo(P.pos), hull = _v4.copy(f.pos).addScaledVector(dirOf(f.yaw, f.pitch, _v3), clamp(_v3.dot(_v1.copy(P.pos).sub(f.pos)), -4.2, 3.4)), blind = !!W.cover || G.mode !== 'play'; f.cd -= dt; f.think -= dt;
     if (f.think < 0) { // circle the shark, keeping off walls
       f.think = .25; const a = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z) + .6 * f.side; f.goal = f.goal || V(); if (!blind) f.goal.set(P.pos.x + Math.sin(a) * 34, clamp(P.pos.y + 4 * f.side, 6, SURF - 9), P.pos.z + Math.cos(a) * 34); f.want.copy(f.goal).sub(f.pos).normalize();
       if (segHit(f.pos, _v1.copy(f.pos).addScaledVector(f.want, 22)) < 1) { f.want.y += 1.2; f.want.normalize(); } f.see = d < 105 && !blind && P.pos.y < SURF && segHit(f.pos, P.pos) >= 1;
@@ -315,7 +315,7 @@ const War = {
     f.pos.addScaledVector(f.vel, dt); collide(f.pos, 3); f.pos.y = Math.min(f.pos.y, SURF - 5);
     const look = f.see ? _v1.copy(P.pos).sub(f.pos) : _v1.copy(f.vel), h = Math.hypot(look.x, look.z); f.yaw += clamp(angDiff(f.yaw, Math.atan2(look.x, look.z)), -1.5 * dt, 1.5 * dt); f.pitch = damp(f.pitch, clamp(Math.atan2(look.y, h + .1), -.7, .7), 2, dt); pose(f.group, f.yaw, f.pitch); if (rnd() < dt * 9) FX.bubbles(_v2.copy(f.pos).addScaledVector(dirOf(f.yaw, f.pitch, _v3), -6), 1, 1, .4);
     if (f.see && f.cd < 0 && G.t > this.cd) { dirOf(f.yaw, f.pitch, _v3); if (_v3.dot(_v1.copy(P.pos).sub(f.pos).normalize()) > .85) { f.cd = rnd(3.5, 5.5); this.cd = G.t + 1.2; this.fire('torp', _v2.copy(f.pos).addScaledVector(_v3, 7), _v3, 30, 7, 20, f); Sound.harpoon(f.pos); FX.bubbles(_v2, 16, 5, .4); } }
-    const gap = 2.6 + (P.veh ? P.veh.d.r : 1.4); if (d < gap) { _v1.copy(P.pos).sub(f.pos).normalize(); const into = -P.vel.dot(_v1); P.pos.copy(f.pos).addScaledVector(_v1, gap); if (into > 0) { P.vel.addScaledVector(_v1, into * 1.3); if (P.veh && into > 15) { ui.pop('RAMMED', f.pos.clone()); f.vel.addScaledVector(_v1, -into * .7); this.hit(f, 2); damageCar(P.veh, into * .5); } } }
+    const gap = 2.6 + (P.veh ? P.veh.d.r : 1.4); if (hull.distanceTo(P.pos) < gap) { _v1.copy(P.pos).sub(hull).normalize(); const into = -P.vel.dot(_v1); P.pos.copy(hull).addScaledVector(_v1, gap); if (into > 0) { P.vel.addScaledVector(_v1, into * 1.3); if (P.veh && into > 15) { ui.pop('RAMMED', f.pos.clone()); f.vel.addScaledVector(_v1, -into * .7); this.hit(f, 2); damageCar(P.veh, into * .5); } } }
   },
 
   // --- ships -------------------------------------------------------------------------------
@@ -389,4 +389,4 @@ const War = {
   radar(edge) { this.jobMarkers((x,z,c,ch) => edge(x,z,13,c,ch)); if (!this.on && this.next && this.spot) edge(this.spot.x, this.spot.z, 13, '#ffd23d', '!'); for (const f of this.foes) if (!f.dead && (this.on || near(f.pos, P.pos, 200))) edge(f.pos.x, f.pos.z, f.kind === 'ship' ? 13 : 9, '#ff5a4a', ''); },
   map(put) { this.jobMarkers(put); if (!this.on && this.next) put(...this.next.at, '#ffd23d', '!'); for (const f of this.foes) if (!f.dead) put(f.pos.x, f.pos.z, '#ff5a4a', 'N'); },
 };
-const _v1 = V(), _v2 = V(), _v3 = V();
+const _v1 = V(), _v2 = V(), _v3 = V(), _v4 = V();

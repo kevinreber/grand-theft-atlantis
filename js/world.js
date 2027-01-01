@@ -59,7 +59,7 @@ function addCol(c) { ALLCOL.push(c); for (let i = Math.floor(c.x0 / CS); i <= Ma
 let LIFT = 0; // raises whatever is being built, so the same building fits on a flat street or a hillside
 const colBox = (x, z, w, d, y0, y1) => addCol({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y0 + LIFT, y1: y1 + LIFT });
 const colCyl = (x, z, r, y0, y1) => addCol({ x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: y0 + LIFT, y1: y1 + LIFT, r, cx: x, cz: z });
-const _n = V();
+const _n = V(), _m = V();
 // push a sphere out of everything solid. Returns the strongest contact normal, or null.
 function collide(p, r) {
   let hit = null;
@@ -67,8 +67,9 @@ function collide(p, r) {
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
-      if (p.y + r < c.y0 || p.y - r > c.y1) continue;
-      if (c.blob) { // a stretched ball lying along the trench: part of the Kraken
+      if (p.y + r < c.y0 || p.y - r > c.y1 || p.x + r < c.x0 || p.x - r > c.x1 || p.z + r < c.z0 || p.z - r > c.z1) continue;
+      if (c.k) { if (Solids.hit(c, p, r, _m)) hit = _n.copy(_m); } // leaning, tapered and round shapes, see solids.js
+      else if (c.blob) { // a stretched ball lying along the trench: part of the Kraken
         const x = p.x - c.cx, z = p.z - c.cz, y = p.y - c.cy, s = x * -.687 + z * .726, w = x * .726 + z * .687, [a, b, e] = c.blob, d = Math.hypot(s / (a + r), y / (b + r), w / (e + r)) || .01; if (d >= 1) continue;
         const k = 1 / d - 1; p.x += x * k; p.y += y * k; p.z += z * k; const nx = s / (a * a), ny = y / (b * b), nw = w / (e * e), l = Math.hypot(nx, ny, nw) || 1; hit = _n.set((nx * -.687 + nw * .726) / l, ny / l, (nx * .726 + nw * .687) / l);
       } else if (c.r) {
@@ -101,7 +102,8 @@ function segHit(a, b, ground = true) {
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
-      if (c.st === _stamp) continue; c.st = _stamp;
+      if (c.st === _stamp || c.thin) continue; c.st = _stamp; // you can see, and shoot, past a lamp post
+      if (c.k) { const t = Solids.ray(c, a, dx, dy, dz); if (t < best) best = t; continue; }
       if (c.blob) {
         const [ra, rb, re] = c.blob, x = a.x - c.cx, z = a.z - c.cz, os = (x * -.687 + z * .726) / ra, ow = (x * .726 + z * .687) / re, oy = (a.y - c.cy) / rb, ds = (dx * -.687 + dz * .726) / ra, dw = (dx * .726 + dz * .687) / re, vy = dy / rb;
         const A = ds * ds + dw * dw + vy * vy, B = os * ds + ow * dw + oy * vy, C = os * os + ow * ow + oy * oy - 1, D = B * B - A * C; if (C <= 0 || A < 1e-9 || D < 0) continue; const t = (-B - Math.sqrt(D)) / A; if (t > 0 && t < best) best = t; continue;
@@ -124,12 +126,13 @@ function segHit(a, b, ground = true) {
 // Buildings and props are baked into a few big meshes, split into chunks so the
 // camera can skip what it can't see.
 const UNIT = { box: new THREE.BoxGeometry(1, 1, 1).toNonIndexed() };
-const unitCyl = (top, seg, open) => UNIT['c' + top + seg + open] ??= new THREE.CylinderGeometry(top, 1, 1, seg, 1, open).toNonIndexed();
-const unitBall = s => UNIT['s' + s] ??= new THREE.SphereGeometry(1, s, Math.ceil(s * .7)).toNonIndexed();
-const unitDome = s => UNIT['d' + s] ??= new THREE.SphereGeometry(1, s, Math.ceil(s * .5), 0, TAU, 0, Math.PI / 2).toNonIndexed();
+const unitCyl = (top, seg, open) => UNIT['c' + top + seg + open] ??= Object.assign(new THREE.CylinderGeometry(top, 1, 1, seg, 1, open).toNonIndexed(), { solid: { cyl: { top, seg, open } } });
+const unitBall = s => UNIT['s' + s] ??= Object.assign(new THREE.SphereGeometry(1, s, Math.ceil(s * .7)).toNonIndexed(), { solid: { k: 'ball', x: 1, y: 1, z: 1 } });
+const unitDome = s => UNIT['d' + s] ??= Object.assign(new THREE.SphereGeometry(1, s, Math.ceil(s * .5), 0, TAU, 0, Math.PI / 2).toNonIndexed(), { solid: { k: 'dome', x: 1, y: .5, z: 1, up: .5 } });
 const CHUNKS = new Map();
 const _v = V(), _nm = new THREE.Matrix3();
 function put(g, m, color, o = {}) {
+  Solids.piece(g, m, o);
   const x = m.elements[12], z = m.elements[14], key = Math.floor(x / 210) + ',' + Math.floor(z / 210);
   let c = CHUNKS.get(key); if (!c) CHUNKS.set(key, c = { p: [], n: [], c: [], w: [], e: [] });
   const P = g.attributes.position, N = g.attributes.normal, C = color.isColor ? color : col(color), seed = o.win || 0, e = o.emi || 0;
@@ -141,9 +144,9 @@ function put(g, m, color, o = {}) {
     const sh = o.shade ? lerp(.62, 1, clamp((py - o.shade) / 40, 0, 1)) : 1;
     CC ? c.c.push(C.r * sh * CC.getX(i), C.g * sh * CC.getY(i), C.b * sh * CC.getZ(i)) : c.c.push(C.r * sh, C.g * sh, C.b * sh); c.e.push(e);
     if (seed && Math.abs(_v.y) < .5) { // which window: bays along the wall, storeys up it, style and seed
-      const nx = N.getX(i), nz = N.getZ(i), u = round ? UV.getX(i) * bays(TAU * sx) : Math.abs(nx) > .5 ? (.5 - P.getZ(i) * Math.sign(nx)) * bays(sz) : (.5 + P.getX(i) * Math.sign(nz)) * bays(sx);
+      const nx = N.getX(i), nz = N.getZ(i), u = o.style === PANE ? (o.u0 ?? ROOM.W / 2) + (px - x) * _v.z - (pz - z) * _v.x : round ? UV.getX(i) * bays(TAU * sx) : Math.abs(nx) > .5 ? (.5 - P.getZ(i) * Math.sign(nx)) * bays(sz) : (.5 + P.getX(i) * Math.sign(nz)) * bays(sx);
       c.w.push(u, (py - (o.y0 || 0)) / (o.fh || FLOOR), seed + (o.style || 0) * 100);
-    } else c.w.push(0, 0, 0);
+    } else c.w.push(0, 0, MASON);
   }
 }
 const pBox = (x, y, z, w, h, d, c, o = {}) => { put(UNIT.box, mat(x, y + h / 2, z, 0, o.ry || 0, 0, w, h, d), c, o); if (o.solid) colBox(x, z, w, d, y, y + h); };
@@ -293,11 +296,11 @@ for (let i = 0; i < 8; i++) srand();
 const isWild = (x, z) => rectD(x, z, -CITY - 16, -CITY - 16, CITY + 16, CITY + 16) > 0 && rectD(x, z, CITY, -210, 725, 210) > 0;
 for (let i = 0; i < 26; i++) { const x = sr(-290, 300), z = sr(470, 740); if (segDist(x, z, TR) < 130) continue; const r = sr(24, 42), hh = sr(30, 52); COVER.push({ x, z, r, y1: groundAt(x, z) + hh * .85, kind: 'kelp' }); for (let k = 0; k < r * 2.1; k++) { const a = srand() * TAU, q = Math.sqrt(srand()) * r; KELP.push([x + Math.sin(a) * q, z + Math.cos(a) * q, hh * sr(.7, 1.15)]); } }
 for (let i = 0; i < 1500; i++) { const d = srand() < .6, x = d ? sr(-800, -440) : sr(-800, 800), z = d ? sr(180, 800) : sr(-800, 800); if (!isWild(x, z) || Math.hypot(x - VOLC.x, z - VOLC.z) < 200 || groundAt(x, z) < -30) continue; CORAL.push([x, z, d ? sr(2, 8) : sr(1.5, 4)]); }
-for (let i = 0; i < 420; i++) { const x = sr(-840, 840), z = sr(-840, 840); if (!isWild(x, z) || Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < 100) continue; const s = Math.pow(srand(), 3) * 13 + 1.5; ROCK.push([x, z, s]); if (s > 4) colCyl(x, z, s * .85, groundAt(x, z) - s, groundAt(x, z) + s * .7); }
+for (let i = 0; i < 420; i++) { const x = sr(-840, 840), z = sr(-840, 840); if (!isWild(x, z) || Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < 100) continue; const s = Math.pow(srand(), 3) * 13 + 1.5; ROCK.push([x, z, s]); Solids.rock(x, z, s); }
 for (const [x, z, r] of [[-560, 420, 30], [-660, 560, 38], [-520, 640, 26]]) for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, px = x + Math.cos(a) * r, g = groundAt(x, z) - 4; pBall(px, g + Math.sin(a) * r, z, 5.5 + noise(i, x) * 3, i % 2 ? '#d9705f' : '#c95a78', { seg: 16 }); if (i < 3 || i > 11) colCyl(px, z, 6, g - 4, g + r * .5); }
 // --- collectables --------------------------------------------------------------------------------------
 for (const [x, z] of [[-560, 420], [-660, 560], [425, 440], [860, 300], [0, -560], [-90, 560], [140, 640], [-740, -300], [250, -600], [760, 0], [-700, 100], [365, 462]]) POI.clams.push(V(x, groundAt(x, z), z));
-for (const [x, y, z] of [[-42, 162, -42], [0, 74, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [580, 62, 595], [210, 3, 238], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
+for (const [x, y, z] of [[-42, 162, -42], [0, 79, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [580, 62, 595], [210, 3, 238], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
 for (let i = 0; i < 44; i++) { const r = (Math.floor(sr(-ROADS, ROADS + 1))) * PITCH, t = (Math.floor(sr(-ROADS, ROADS)) + sr(.3, .7)) * PITCH, s = spick([-1, 1]); POI.parked.push(srand() < .5 ? [r + s * 7.6, t, s > 0 ? Math.PI : 0] : [t, r + s * 7.6, s > 0 ? Math.PI / 2 : -Math.PI / 2]); }
 POI.parked.push([446, 40, 0], [560, 0, 1], [0, -505, 0], [-440, 330, 1], [60, 470, 2]);
 
@@ -323,11 +326,8 @@ vec4 clouds(vec3 v,vec3 sun){ if(v.y<.015) return vec4(0.); vec2 p=v.xz/(v.y+.12
 // --- baking ---------------------------------------------------------------------------------------------------
 // Meshes with userData.far are skipped once the camera is that far away: the fog hides them anyway.
 function farMesh(scene, m, far) { if (far) { if (!m.boundingSphere) { m.geometry.computeBoundingSphere(); m.boundingSphere = m.geometry.boundingSphere; } m.userData.far = far; } scene.add(m); return m; }
-function bakeChunk(scene, k, m, far) {
-  const b = new THREE.BufferGeometry(), A = (n, a, s) => b.setAttribute(n, new THREE.Float32BufferAttribute(a, s));
-  A('position', k.p, 3); A('normal', k.n, 3); A('color', k.c, 3); A('aWin', k.w, 3); A('aEmi', k.e, 1); return farMesh(scene, new THREE.Mesh(b, m), far);
-}
-function bakeChunks(scene, m, far) { for (const k of CHUNKS.values()) bakeChunk(scene, k, m, far); CHUNKS.clear(); }
+function bakeChunk(scene, k, m, far) { for (const g of Lean.pack(k)) { const M = farMesh(scene, new THREE.Mesh(g, m), far); Lean.add(M); } } // see lean.js
+function bakeChunks(scene, m, far) { Solids.flush(); for (const k of CHUNKS.values()) bakeChunk(scene, k, m, far); CHUNKS.clear(); }
 function makeSigns(scene, list, far = 0) {
   if (far) list = list.flatMap(s => [s, { ...s, ry: s.ry + Math.PI, x: s.x - Math.sin(s.ry) * .1, z: s.z - Math.cos(s.ry) * .1 }]); // these can be read from both sides
   const names = [...new Set(list.map(s => s.text + '|' + s.c + '|' + s.c2))], cols = 2, rows = Math.ceil(names.length / cols), cv = document.createElement('canvas'); H = far ? rows * 92 : 2048; cv.width = 1024; cv.height = H;
@@ -366,31 +366,31 @@ function buildWorld(scene) {
     c.multiplyScalar(.88 + .24 * noise(x * .3, z * .3)); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.defines = { GLOSS: '.16' };
+  const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.defines = { GLOSS: '.16', PBR: 1, PBR_WORLD: 1 };
   tm.onBeforeCompile = s => { // roads are drawn by the shader, so their edges stay crisp
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
       { vec2 p=vOW.xz; float dist=length(vOW-cameraPosition), far=smoothstep(320.,120.,dist), near=smoothstep(110.,25.,dist);
         vec3 wn=inverseTransformDirection(normal,viewMatrix); float town=min(${BOX_GLSL(SFC, 'p')},min(${BOX_GLSL(NYC, 'p')},${BOX_GLSL(BKN, 'p')})), sf=step(town,14.), city=max(sf,step(max(abs(p.x),abs(p.y)),${(CITY + 14).toFixed(1)})), steep=smoothstep(.9,.7,wn.y);
         vec4 a=texture2D(oN,p*.013), b=texture2D(oN,p*.09), c=texture2D(oN,p*.6);
         vec4 st=texture2D(oN,vec2((p.x+p.y)*.01,vOW.y*.05+a.b*.3)); // rock strata on slopes
-        float grain=mix(1.,.72+.56*c.b,near)*(.7+.6*a.b)*(.84+.32*b.b);
+        float pave=0., grain=(.8+.4*a.b)*(.93+.14*b.b); // the fine grain comes from surf() below
         diffuseColor.rgb*=mix(grain,1.,city*.6); diffuseColor.rgb*=mix(1.,.55+.9*st.b,steep);
         float rp=(p.x*.94+p.y*.34)*1.9+(b.b+a.b*2.)*7., wild=(1.-city)*(1.-steep); // sand ripples
         diffuseColor.rgb*=1.+.09*sin(rp)*near*wild;
-        vec2 bump=(b.rg-.5)*(.35+steep*1.2)+(c.rg-.5)*.55*near+vec2(.94,.34)*cos(rp)*.2*near*wild; bump*=1.-city*.75;
+        vec2 bump=(b.rg-.5)*(.2+steep*.5)+vec2(.94,.34)*cos(rp)*.2*near*wild; bump*=1.-city*.75;
         normal=normalize(normal+(viewMatrix*vec4(bump.x,0.,bump.y,0.)).xyz);
         float vd=min(length(p-vec2(${VOLC.x}.,${VOLC.z}.)),length(p-vec2(${CINDER.x}.,${CINDER.z}.))); if(vd<240.){ // lava glows through cracks in the volcano
           float cr=abs(texture2D(oN,p*.0105+3.1).b-.5)+abs(b.b-.5)*.05, wd=mix(.004,.03,smoothstep(230.,20.,vd)); float l=smoothstep(wd,wd*.2,cr)*smoothstep(238.,150.,vd); float pu=.75+.25*sin(oT.x*.9+vd*.12);
           diffuseColor.rgb*=.8; totalEmissiveRadiance+=mix(vec3(1.,.13,.01),vec3(1.,.55,.12),l*l)*l*pu*1.6; oGlow+=vec3(1.,.38,.08)*l*l*pu*.8+vec3(.5,.1,.01)*smoothstep(wd*4.,0.,cr)*.12*smoothstep(238.,150.,vd); }
         if(max(abs(p.x),abs(p.y))<${(CITY + 12).toFixed(1)}||town<12.){
           vec2 g=abs(mod(p+42.,84.)-42.); float d=min(g.x,g.y), aa=max(fwidth(d),.02);
-          float road=1.-smoothstep(9.-aa,9.+aa,d), curb=(1.-smoothstep(12.-aa,12.+aa,d))*(1.-road);
+          float road=1.-smoothstep(9.-aa,9.+aa,d); pave=1.+road; float curb=(1.-smoothstep(12.-aa,12.+aa,d))*(1.-road);
           vec2 tl=p/3.,tf=abs(fract(tl)-.5),ti=floor(tl); float ta=max(fwidth(tl.x)+fwidth(tl.y),.004), joint=smoothstep(.5-.018-ta,.5,max(tf.x,tf.y))*far; // paving stones
           diffuseColor.rgb*=(.86+.24*fract(sin(dot(ti,vec2(12.98,78.23)))*4375.5)*far)*(1.-joint*.38);
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.62,.45),smoothstep(.5,.72,a.b*.6+b.b*.45)*.55); // algae
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.6,.55)*(.8+.4*b.b),curb*.6);
           diffuseColor.rgb*=1.-.5*smoothstep(1.2,0.,abs(d-9.5))*(1.-road);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.07,.095)*(.55+.9*b.b)*(.8+.4*c.b),road);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.075,.09)*(.7+.6*b.b),road);
           // Sediment settles against the kerb and wears through lane paint.
           float silt=smoothstep(6.7,9.4,d+1.7*(b.b-.5))*road*near;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.26,.18)*(.45+c.b),silt*.56);
@@ -401,19 +401,25 @@ function buildWorld(scene) {
           float zm=max(g.x,g.y), za=max(fwidth(zm),.02), zf=abs(fract(d/2.4)-.5)*2.4; float zeb=smoothstep(9.8-za,9.8+za,zm)*(1.-smoothstep(14.-za,14.+za,zm))*step(d,7.5)*smoothstep(.6-aa,.6+aa,zf);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.95,.9),clamp(mk+zeb*.7,0.,1.)*road*far*wear);
           totalEmissiveRadiance+=vec3(.05,.9,.8)*mk*road*far*(1.05-oT.y); oGlow+=vec3(.02,.3,.28)*mk*road*far*(1.-oT.y);
-        } }`);
+        }
+        // what the ground is made of here
+        float pick=pDice(211.)*.5+.25, reefy=smoothstep(.52,.74,a.b*.55+b.b*.45)*smoothstep(-60.,0.,vOW.y);
+        int pm=pave>1.5?${PM.asphalt}:pave>.5?${PM.stone}:city>.5?${PM.plaster}:vd<215.?${PM.basalt}:steep>pick?${PM.rock}:reefy>pick?${PM.reef}:${PM.sand};
+        surf(pm,vOW,wn,(vOW-cameraPosition)/dist,oSun*step(.02,oT.y),dist,pm==${PM.reef}?.75:1.,diffuseColor.rgb,normal); }`);
   };
-  const terrain = new THREE.Mesh(g, tm); terrain.userData.nocast = true; farMesh(scene, terrain, 1150);
+  { // nine pieces that share one list of corners, so the ones behind you are not drawn
+    const all = g.index.array, n = GN / 3, L = [...Array(9)].map(() => []); for (let i = 0; i < all.length; i += 6) { const q = i / 6, k = Math.min(q % GN / n | 0, 2) + Math.min((q / GN | 0) / n | 0, 2) * 3; for (let e = 0; e < 6; e++) L[k].push(all[i + e]); }
+    for (const l of L) { const t = new THREE.BufferGeometry(); Object.assign(t.attributes, g.attributes); t.setIndex(l); const b = new THREE.Box3(), v = V(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(g.attributes.position, i)); t.boundingBox = b; t.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const M = new THREE.Mesh(t, tm); M.boundingSphere = t.boundingSphere; M.userData.nocast = true; farMesh(scene, M, 1150); } }
 
   // static batches
-  const sm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const sm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); sm.defines = { PBR: 1, PBR_WORLD: 1 };
   sm.onBeforeCompile = s => {
     s.vertexShader = 'attribute vec3 aWin; attribute float aEmi; varying vec3 vWin; varying float vEmi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWin=aWin; vEmi=aEmi;');
-    s.fragmentShader = 'varying vec3 vWin; varying float vEmi; float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `
+    s.uniforms.rA = Rooms.u; s.fragmentShader = 'varying vec3 vWin; varying float vEmi; float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n' + s.fragmentShader.replace('void main() {', () => ROOM_GLSL + 'void main() {').replace('#include <emissivemap_fragment>', `
       float nite=1.-oT.y, dd=length(vOW-cameraPosition), near=smoothstep(120.,30.,dd);
       vec3 wn=inverseTransformDirection(normal,viewMatrix), an=abs(wn), V=(vOW-cameraPosition)/dd;
       vec2 uw=an.y>.6?vOW.xz:an.x>an.z?vOW.zy:vOW.xy; vec4 a=texture2D(oN,uw*.03), b=texture2D(oN,uw*.17), st=texture2D(oN,uw*vec2(.07,.006));
-      float solid=1.-smoothstep(.05,.3,vEmi);
+      float solid=1.-smoothstep(.05,.3,vEmi), pShow=1.; vec3 raw=vColor.rgb;
       diffuseColor.rgb*=mix(1.,(.84+.34*a.b)*(.86+.28*b.b)*(an.y>.6?1.:.86+.28*st.b),solid);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.36,.6,.42),solid*smoothstep(.5,.68,a.b+(b.b-.5)*.4)*smoothstep(38.,0.,vOW.y)*.4); // algae climbs from the seabed
       float town=solid*max(step(max(abs(vOW.x),abs(vOW.z)),${(CITY + 14).toFixed(1)}),step(${HALF}.,max(abs(vOW.x),-vOW.z))), upright=1.-smoothstep(.1,.4,an.y); // years of weather on the city's buildings
@@ -431,38 +437,50 @@ function buildWorld(scene) {
       float bevel=exp(-fract(block.y)*16.)-exp((fract(block.y)-1.)*16.);
       diffuseColor.rgb*=1.+stone*(.23*(h21(floor(block))-.5)-.46*max(mortar.x,mortar.y)+.29*bevel);
       if(vWin.z>.5){ vec3 T=normalize(vec3(wn.z,0.,-wn.x));
-        int ws=int(vWin.z*.01+.001); // window style, see buildings.js
-        vec2 cs=vec2(ws==0?2.6:ws==1?1.7:ws==2?2.4:ws==3?3.2:ws==4?3.6:3.9,ws==5?7.2:4.8);
-        vec4 R=ws==0?vec4(.23,.2,.77,.82):ws==1?vec4(.035,.21,.965,.985):ws==2?vec4(.03,.3,.97,.8):ws==3?vec4(.22,.16,.78,.88):ws==4?vec4(.13,.05,.87,.8):vec4(.05,.14,.95,.7);
-        vec2 q=vWin.xy,id=floor(q),f=q-id,aa=fwidth(q)*.7+.002,lip=vec2(.16,.17)/cs; float farW=smoothstep(130.,280.,dd),detail=1.-smoothstep(45.,120.,dd);
-        vec2 e=min(f-R.xy,R.zw-f)/aa, e2=min(f-R.xy+lip,R.zw+lip-f)/aa; float w=clamp(min(e.x,e.y)+.5,0.,1.), fr=clamp(min(e2.x,e2.y)+.5,0.,1.);
-        if(ws==3){ float h0=.58; vec2 c0=(f-vec2(.5,h0))/vec2(.28,.3), c1=(f-vec2(.5,h0))/(vec2(.28,.3)+lip); float s0=max(aa.x,aa.y)*3.; if(f.y>h0){ w*=1.-smoothstep(1.-s0,1.+s0,length(c0)); fr*=1.-smoothstep(1.-s0,1.+s0,length(c1)); } }
-        float cover=(R.z-R.x)*(R.w-R.y)*(ws==3?.85:1.); fr=(fr-w)*(1.-farW); w=mix(w,cover,farW);
-        if(ws!=1&&ws!=5){ // cut stone between the windows
+        int ws=int(vWin.z*.01+.001); // window style, see buildings.js. 6 is a plain pane, measured in game units
+        vec2 cs=ws==6?vec2(1.):vec2(ws==0?2.6:ws==1?1.7:ws==2?2.4:ws==3?3.2:ws==4?3.6:3.9,ws==5?7.2:4.8);
+        vec4 R=ws==0?vec4(.23,.2,.77,.82):ws==1?vec4(.035,.21,.965,.985):ws==2?vec4(.03,.3,.97,.8):ws==3?vec4(.22,.16,.78,.88):ws==4?vec4(.13,.05,.87,.8):ws==5?vec4(.05,.14,.95,.7):vec4(-9.,-9.,9.,9.);
+        vec2 q=vWin.xy,id=ws==6?vec2(0.):floor(q),f=q-id,aa=fwidth(q)*.7+.002,lip=vec2(.16,.17)/cs; float farW=smoothstep(130.,280.,dd),detail=1.-smoothstep(45.,120.,dd);
+        // the glass sits back in the wall, so the line of sight meets the side of the opening first when you look along the street
+        float cz=max(-dot(V,wn),.03), px=length(dFdx(V))*.5+length(dFdy(V))*.5; vec2 run=vec2(dot(V,T),V.y)/cz; float deep=(ws==1?.07:ws==6?0.:ws==5?.3:.42)*(1.-smoothstep(70.,130.,dd)); vec2 g=f+clamp(run*deep,-1.6,1.6)/cs;
+        #define HOLE(F,G) { vec2 e_=min(F-R.xy+G,R.zw+G-F)/aa; h_=clamp(min(e_.x,e_.y)+.5,0.,1.); if(ws==3&&F.y>.58){ float s0=max(aa.x,aa.y)*3.; h_*=1.-smoothstep(1.-s0,1.+s0,length((F-vec2(.5,.58))/(vec2(.28,.3)+G))); } }
+        float h_,w,fr,w1; HOLE(f,vec2(0.)) w=h_; HOLE(f,lip) fr=h_; HOLE(g,vec2(0.)) w1=h_;
+        float cover=(R.z-R.x)*(R.w-R.y)*(ws==3?.85:1.); fr=(fr-w)*(1.-farW); if(ws!=6) w=mix(w,cover,farW); float jamb=w*(1.-w1)*(1.-farW); w-=jamb;
+        if(ws!=1&&ws<5){ // cut stone between the windows
           vec2 bk=vec2(q.x*cs.x/1.5,q.y*cs.y/.6), bp=max(fwidth(bk),vec2(.001)); bk.x+=.5*mod(floor(bk.y),2.); vec2 sm=abs(fract(bk+.5)-.5); vec2 jt=1.-smoothstep(vec2(.012,.03)-bp,vec2(.012,.03)+bp,sm);
-          diffuseColor.rgb*=1.+near*detail*(1.-w)*(1.-fr)*(.2*(h21(floor(bk))-.5)-.32*max(jt.x,jt.y)); }
+          diffuseColor.rgb*=1.+near*detail*(1.-w)*(1.-jamb)*(1.-fr)*(.2*(h21(floor(bk))-.5)-.32*max(jt.x,jt.y)); }
         if(ws==1) diffuseColor.rgb*=mix(1.,.5,(1.-w)*step(f.y,R.y)*(1.-farW)); // dark panels hide the floors of a glass wall
-        // offices light up several bays at a time, homes one window at a time
-        float rn=ws==1?3.:ws==2?4.:1.; vec2 lid=vec2(floor(id.x/rn),id.y); float sd=mod(floor(vWin.z+.5),100.);
-        float r=h21(lid+sd*7.3),r2=h21(lid.yx+sd+3.),on=ws==5?1.:smoothstep(.78-.26*nite,.8-.26*nite,r);
-        vec3 lc=r>.9?vec3(.72,.92,1.):mix(vec3(1.,.6,.26),vec3(1.,.82,.55),r2);
-        // glazing bars, a shaded reveal at the top and side, and a pale sill
-        vec2 bar=vec2(.045)/cs, bars=1.-smoothstep(bar-aa,bar+aa,abs(f-vec2(.5,ws==5?.56:R.y+(R.w-R.y)*.72))); if(ws==1||ws==2) bars=vec2(0.);
-        float frame=max(bars.x,bars.y)*detail*w, reveal=(1.-smoothstep(0.,.3,min((f.x-R.x)*cs.x,(R.w-f.y)*cs.y)))*detail*w;
-        diffuseColor.rgb*=1.-.46*reveal; w-=frame;
-        // look into a room behind the glass
-        vec2 rf0=vec2(fract(q.x/rn),f.y); vec3 rd=vec3(dot(V,T)/(cs.x*rn),V.y/cs.y,max(-dot(V,wn),.02)/6.); vec3 k=vec3(((rd.x>0.?1.:0.)-rf0.x)/rd.x,((rd.y>0.?1.:0.)-rf0.y)/rd.y,1./rd.z); float m=min(k.x,min(k.y,k.z)); vec3 h=vec3(rf0,0.)+rd*m;
-        float room=m==k.z?.85:m==k.y?(rd.y>0.?1.25:.4):.6; room*=1.-.35*h.z;
-        room*=1.-.55*detail*(1.-smoothstep(.04,.065,h.y))*step(.015,h.y);
-        if(m==k.y && rd.y>0.) room+=detail*1.6*(1.-smoothstep(.08,.13,length((fract(h.xz*vec2(rn,2.))-.5)*vec2(1.,2.))));
-        if(m==k.z) room*=1.-.75*step(h.y,.2+.35*r2)*step(abs(fract(h.x*rn)-.25-.5*r2),.2);
-        float shade=(ws==0||ws==3||ws==4)?step(.25,h21(id+sd))*smoothstep(-.01,.01,(f.y-R.y)/(R.w-R.y)-1.+.6*h21(id.yx+sd*3.)):0.; room=mix(room,.62+.1*sin(f.y*cs.y*26.)*detail,shade*.85); // blinds
-        room=mix(room,.75,smoothstep(60.,150.,dd));
-        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.02,.07,.1),vec3(.2,.21,.19),shade*detail)*(.4+room),w*.92); diffuseColor.rgb*=1.+fr*(f.y<R.y?.55:-.28);
-        totalEmissiveRadiance+=lc*w*on*room*(.16+.62*nite)*(.5+.5*r2); oGlow+=lc*w*on*room*nite*.26*r2;
-        vec3 rf=reflect(V,normalize(wn+bn*.12+vec3(h21(id)-.5,h21(id+9.)-.5,h21(id+5.)-.5)*.05)); vec3 env=oceanCol(rf); float fz=1.-abs(dot(V,wn)); totalEmissiveRadiance+=env*env*w*(ws==1?.22:.1)*(1.-.6*on*nite)*(.75+.5*a.b)+env*env*w*.75*fz*fz*fz*(1.-.6*on*nite);
-        wb=mix(wb,wn,w); }
+        // offices light up several bays at a time, homes one room at a time
+        float rn=ws==1||ws==5?4.:ws==0||ws==2?3.:2.; vec2 lid=vec2(floor(id.x/rn),id.y); float sd=mod(floor(vWin.z+.5),100.);
+        float r=h21(lid+sd*7.3),r2=h21(lid.yx+sd+3.),on=ws>4?1.:1.-smoothstep(.5,.52,r);
+        vec3 lc=r2>.86?vec3(.74,.9,1.):mix(vec3(1.,.66,.34),vec3(1.,.84,.6),r2);
+        // glazing bars and a pale sill. The sides of the opening are stone, dark above and light below
+        vec2 bar=vec2(.045)/cs, bars=1.-smoothstep(bar-aa,bar+aa,abs(g-vec2(.5,ws==5?.56:R.y+(R.w-R.y)*.72))); if(ws==1||ws==2||ws==6) bars=vec2(0.);
+        vec2 rim=min(g-R.xy,R.zw-g)*cs; float sash=ws==6?0.:1.-smoothstep(.07,.09,min(rim.x,rim.y)); float frame=max(max(bars.x,bars.y),sash)*detail*w;
+        vec3 paintw=ws==1||ws==2?vec3(.1,.12,.13):ws==5?vec3(.09,.08,.07):mix(vec3(.42,.4,.34),vec3(.1,.16,.17),step(.5,fract(sd*.37)));
+        diffuseColor.rgb*=1.-jamb*(g.y<R.y?.1:g.y>R.w?.74:.5); diffuseColor.rgb=mix(diffuseColor.rgb,paintw,frame); w-=frame;
+        if(ws==3) diffuseColor.rgb*=1.-.3*jamb*step(.58,g.y);
+        float soft=(1.-smoothstep(0.,.45,min(rim.x+.1,rim.y+.1)))*detail*w; // the wall shades the edge of the glass
+        // the room behind it
+        bool house=ws==6&&sd>50.5; vec2 size=ws==6?vec2(7.2,house?4.6:6.4):vec2(cs.x*rn,ws==5?6.4:4.45); vec2 at=ws==6?q:vec2((g.x+id.x-lid.x*rn)*cs.x,g.y*cs.y); float rid=dot(lid,vec2(7.13,3.71))+sd*1.37, pickr=h21(lid+sd*3.1); vec3 in_;
+        float home=ws==4||house||(ws==0||ws==3)&&fract(sd*.61)<.65?1.:0., noon=oT.y; if(home<.5&&ws<5) on*=1.-nite*step(.3,r);
+        int kind=ws>4&&!house?5+int(floor(h21(vec2(floor(lid.x/2.)+sd,2.))*2.999)):home>.5?2+int(floor(pickr*2.999)):pickr<.72?0:1;
+        float busy=(ws>4?.72:home>.5?mix(.95,.7,noon):mix(.5,.95,noon))*step(.5,on), k1=smoothstep(200.,110.,dd); vec3 day_=mix(vec3(.05,.16,.2)*noon,lc*.34,on); in_=day_;
+        if(w>.004&&k1>0.) in_=mix(day_,room(at,run,size,dd,1./cz,px,rid,kind,on*(.5+.28*nite),noon,lc,busy),k1);
+        // curtains and blinds hang just behind the glass
+        float cl=h21(id+sd), drop=(g.y-R.y)/(R.w-R.y), sidew=.1+.22*h21(lid+sd+1.), cx=(g.x-R.x)/(R.z-R.x), hang=0.; vec3 cc=mix(vec3(.5,.47,.4),vec3(.36,.2,.17),step(.6,h21(lid+sd*2.))); cc=mix(cc,vec3(.2,.3,.34),step(.8,h21(lid+sd*5.)));
+        if(home>.5&&ws<5&&cl>.3){ float e1=min(cx,1.-cx); hang=1.-smoothstep(sidew-.01,sidew+.01,e1+.012*sin(g.y*19.+oT.x*.5+rid)); cc*=.72+.3*sin(cx*95.+2.*sin(g.y*5.)); }
+        else if(ws<5&&ws!=1&&cl>.25){ hang=smoothstep(-.01,.01,drop-1.+.5*h21(id.yx+sd*3.)); cc=vec3(.5,.49,.44)*(.78+.22*detail*sin(g.y*cs.y*40.)); }
+        in_=mix(in_,cc*(vec3(.1,.3,.36)*noon+lc*on*.24),hang*.94*(1.-farW)); in_*=1.-.45*soft;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.008,.014,.016),w); diffuseColor.rgb*=1.+fr*(f.y<R.y?.45:-.28);
+        totalEmissiveRadiance+=in_*w*(.95+.25*nite); oGlow+=lc*w*on*nite*.1*r2*(1.-hang*.6);
+        vec3 rf=reflect(V,normalize(wn+bn*.08+vec3(h21(id)-.5,h21(id+9.)-.5,h21(id+5.)-.5)*.035)); vec3 env=oceanCol(rf); float fz=1.-cz; totalEmissiveRadiance+=env*env*w*((ws==1?.13:.06)+.85*fz*fz*fz*fz)*(.8+.4*a.b);
+        wb=mix(wb,wn,w); pShow=1.-w-frame; }
       normal=normalize((viewMatrix*vec4(wb,0.)).xyz);
+      // what it is made of, judged by its paint: timber is brown, hulls and girders are dark grey, temples are pale
+      float hi=max(raw.r,max(raw.g,raw.b)), lo=min(raw.r,min(raw.g,raw.b)), sat=(hi-lo)/max(hi,.001);
+      int pm=wn.y>.75&&town>.5?${PM.plaster}:raw.r>raw.b*1.55&&raw.g<raw.r*.86&&hi<.34&&(vWin.z>.5?min(distance(vOW.xz,vec2(${GULP.x}.,${GULP.z}.)),distance(vOW.xz,vec2(${CRUDE.x}.,${CRUDE.z}.)))<330.:vWin.z>-.5)?${PM.wood}:hi<.2&&sat<.22&&vWin.z<.5?${PM.steel}:vOW.y<6.&&an.y<.1&&vWin.z<.5&&town>.5||hi>.5&&sat<.35?${PM.stone}:${PM.plaster};
+      surf(pm,vOW,wn,V,oSun*step(.02,oT.y),dd,solid*pShow*(pm==${PM.steel}?.5:1.),diffuseColor.rgb,normal); pRough=mix(.07,pRough,pShow);
       totalEmissiveRadiance+=diffuseColor.rgb*vEmi*(.42+.38*nite); oGlow+=diffuseColor.rgb*vEmi*smoothstep(.35,.8,vEmi)*(.12+.5*nite);`);
   };
   bakeChunks(scene, sm, 1150);
@@ -491,15 +509,14 @@ function buildWorld(scene) {
  { float kd=length(vOW-cameraPosition); if(kd<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(kd-3.)/8.) discard; }`); })(km.onBeforeCompile); // blades melt away near the camera
   const chunk = (L, n, geo, m, fn) => split(L, n).forEach(l => { const M = inst(geo, m, l, fn); M.computeBoundingSphere(); M.boundingSphere.radius += 15; M.frustumCulled = true; M.userData.far = 1150; });
   chunk(KELP, 230, kg, km, (M, [x, z, h], i) => M.setMatrixAt(i, mat(x, groundAt(x, z) - .5, z, 0, x * 3, 0, h * .8, h, h * .8)));
-  const branch = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? .55 : 0; branch.push(cyl(.05, .11, .9 + (i % 3) * .3, 5, y => col('#fff'), mat(Math.sin(a) * r * .5, .45, Math.cos(a) * r * .5, Math.cos(a) * r, 0, -Math.sin(a) * r))); }
-  const tube = []; for (let i = 0; i < 6; i++) { const a = i * 1.1, h = .5 + (i % 3) * .3; tube.push(cyl(.2, .13, h, 7, '#fff', mat(Math.sin(a) * .35, h / 2, Math.cos(a) * .35))); tube.push(cyl(.14, .14, .02, 7, '#553', mat(Math.sin(a) * .35, h + .01, Math.cos(a) * .35))); }
-  const CG = [merge(branch), merge([ball(.7, '#fff', mat(0, .3, 0, 0, 0, 0, 1, .8, 1), 10), ball(.4, '#ddd', mat(.6, .15, .2), 8)]), merge([...Array(7)].map((_, i) => box(.07, 1.1, .02, '#fff', mat((i - 3) * .13, .55 - Math.abs(i - 3) * .06, 0, 0, 0, -(i - 3) * .16))).concat(cyl(.5, .1, .05, 12, '#eee', mat(0, .7, 0, Math.PI / 2)))), merge(tube)];
-  const CC = ['#ff6f61', '#ff9ac1', '#ffb74a', '#b56cff', '#ff4f7a', '#4fd0c0', '#f7e08a'].map(col), cm = new THREE.MeshLambertMaterial({ vertexColors: true });
-  CG.forEach((geo, k) => chunk(CORAL.filter((_, i) => i % 4 === k), 450, geo, cm, (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, groundAt(x, z) - .15, z, 0, x * 7, 0, s)); M.setColorAt(i, CC[Math.floor(hash2(x, z) * 7)]); }));
+  const CG = Reef.kinds(); // staghorn, brain coral, sea fan, tube sponge
+  const CC = REEF_COLS.map(col), cm = new THREE.MeshLambertMaterial({ vertexColors: true }); cm.defines = { PBR: 1, PBR_WORLD: 1 }; cm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `{ vec3 wn=inverseTransformDirection(normal,viewMatrix), v=vOW-cameraPosition; float d=length(v); surf(${PM.reef},vOW*1.6,wn,v/d,vec3(0.),d,.7,diffuseColor.rgb,normal); }`); };
+  CG.forEach((geo, k) => Reef.plant(scene, geo, cm, CORAL.filter((_, i) => i % 4 === k), (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, groundAt(x, z) - .15, z, 0, x * 7, 0, s)); M.setColorAt(i, CC[Math.floor(hash2(x, z) * 7)]); }));
+  CORAL.forEach(([x, z, s], i) => Solids.coral(i % 4, x, z, s));
   const rg = new THREE.IcosahedronGeometry(1, 4); { const p = rg.attributes.position; for (let i = 0; i < p.count; i++) { const k = .75 + noise(p.getX(i) * 3 + 9, p.getY(i) * 3 + p.getZ(i) * 2 + 5) * .5; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } rg.computeVertexNormals(); }
-  const rkm = new THREE.MeshLambertMaterial({ color: '#7d8a92' }); rkm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
-    { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec4 a=texture2D(oN,vOW.xz*.06+vOW.y*.04), b=texture2D(oN,vec2(vOW.x+vOW.z,vOW.y*1.6)*.12); diffuseColor.rgb*=(.5+a.b)*(.5+b.b);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.33,.14)*(.5+b.b),smoothstep(.3,.8,wn.y+(a.b-.5))*.7); normal=normalize(normal+(viewMatrix*vec4((a.r-.5)*.9,(b.g-.5)*.9,(a.g-.5)*.9,0.)).xyz); }`); };
+  const rkm = new THREE.MeshLambertMaterial({ color: '#7d8a92' }); rkm.defines = { PBR: 1, PBR_WORLD: 1 }; rkm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
+    { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec4 a=texture2D(oN,vOW.xz*.06+vOW.y*.04), b=texture2D(oN,vec2(vOW.x+vOW.z,vOW.y*1.6)*.12); diffuseColor.rgb*=(.7+.6*a.b)*(.8+.4*b.b);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.33,.14)*(.5+b.b),smoothstep(.3,.8,wn.y+(a.b-.5))*.7); normal=normalize(normal+(viewMatrix*vec4((a.r-.5)*.5,(b.g-.5)*.5,(a.g-.5)*.5,0.)).xyz); vec3 v=vOW-cameraPosition; float d=length(v); surf(a.b*.6+b.b*.4>.6?${PM.reef}:${PM.rock},vOW,wn,v/d,oSun*step(.02,oT.y),d,1.,diffuseColor.rgb,normal); }`); };
   { const M = inst(rg, rkm, ROCK, (M, [x, z, s], i) => M.setMatrixAt(i, mat(x, groundAt(x, z), z, x, z, 0, s, s * .85, s * 1.1))); M.computeBoundingSphere(); M.userData.far = 1150; }
 
   // seagrass meadows. They use hash2 rather than srand so the city layout stays the same

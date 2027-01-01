@@ -40,18 +40,18 @@ for (let s = -310; s <= 90; s += 50) { const [x, z] = riftPt(s, 0); COVER.push({
 {
   let sd = 977; const R = (a = 0, b = 1) => { sd = (sd * 16807) % 2147483647; return a + (b - a) * sd / 2147483647; }, g = groundAt;
   // boulders on the floor and the shelves
-  for (let i = 0; i < 170; i++) { const [x, z] = riftPt(R(-335, 92), R(-118, 118)), q = Math.pow(R(), 2) * 5 + .8, y = g(x, z); if (riftAt(x, z) > .9 || Math.hypot(...riftSW(x, z, 102, 42)) < 1) continue; RIFT.rocks.push([x, z, q]); if (q > 3) colCyl(x, z, q * .85, y - q, y + q * .7); }
+  for (let i = 0; i < 170; i++) { const [x, z] = riftPt(R(-335, 92), R(-118, 118)), q = Math.pow(R(), 2) * 5 + .8, y = g(x, z); if (riftAt(x, z) > .9 || Math.hypot(...riftSW(x, z, 102, 42)) < 1) continue; RIFT.rocks.push([x, z, q]); Solids.rock(x, z, q); }
   // stolen anchors, the big ones taller than a house
   const anchor = (x, z, k, lean, ry) => {
     const y = g(x, z) + k * 5; RIFT.anchors.push(mat(x, y, z, lean, ry, .2 - R(0, .4), k));
-    colCyl(x, z, k * 1.6, y - k * 9, y + k * 7);
+    const M = RIFT.anchors[RIFT.anchors.length - 1]; Solids.box(M, 0, -.2, 0, 1.5, 15.8, 1.2); Solids.box(M, 0, 5.6, 0, 10.8, 1.4, 1.4); Solids.box(M, 0, 8.9, 0, 3.4, 3.4, .6); for (const s of [-1, 1]) { Solids.box(M, s * 2.3, -7.7, 0, 4.6, 1.8, 1.4); Solids.box(M, s * 5.3, -5, 0, 2.6, 4.6, 2.6); }
   };
   for (const [s, w, k] of [[-232, 26, 2.6], [-215, -44, 1.5], [-118, 68, 2], [-165, -66, 3], [-45, 52, 1.6], [-45, -44, 2.3], [2, 18, 2.1]]) { const [x, z] = riftPt(s, w); anchor(x, z, k, R(-.5, .5), R(0, TAU)); }
   // One anchor chain still runs from the floor to the top of the north-east end: a way up you can follow by feel
   const [ax, az] = riftPt(-238, -14), [bx, bz] = riftPt(-352, -20), ay = g(ax, az) + 2, by = g(bx, bz) + 3, way = [], up = V(0, 1, 0), q = new THREE.Quaternion(), spin = new THREE.Quaternion();
   for (let i = 0; i <= 60; i++) { const t = i / 60, u = Math.pow(t, 1.6), x = lerp(ax, bx, u), z = lerp(az, bz, u); way.push(V(x, Math.max(lerp(ay, by, t), g(x, z) + 1), z)); }
   const line = new THREE.CatmullRomCurve3(way), links = Math.round(line.getLength() / 5.4);
-  for (let i = 0; i <= links; i++) { q.setFromUnitVectors(up, line.getTangentAt(i / links)).multiply(spin.setFromAxisAngle(up, (i % 2) * Math.PI / 2 + i * .04)); RIFT.links.push(new THREE.Matrix4().compose(line.getPointAt(i / links), q, V(1, 1, 1))); }
+  for (let i = 0; i <= links; i++) { q.setFromUnitVectors(up, line.getTangentAt(i / links)).multiply(spin.setFromAxisAngle(up, (i % 2) * Math.PI / 2 + i * .04)); RIFT.links.push(new THREE.Matrix4().compose(line.getPointAt(i / links), q, V(1, 1, 1))); if (i % 2) Solids.box(RIFT.links[i], 0, 0, 0, 3.4, 10.8, 1.6); }
   RIFT.chain = V(ax, ay, az);
   const clam = riftPt(-30, -58), shell = riftPt(-5, 24); POI.clams.push(V(clam[0], g(...clam), clam[1])); POI.conches.push(V(shell[0], g(...shell) + 5, shell[1]));
 }

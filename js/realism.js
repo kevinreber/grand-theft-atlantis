@@ -75,7 +75,7 @@ const Real = {
   // plate: [length, height] of the steel plates in metres
   mat(mode, o = {}) {
     const m = mode === undefined ? new THREE.MeshLambertMaterial({ vertexColors: true }) : bodyMat(mode), swim = m.onBeforeCompile, [px, py] = o.plate || [1, .6];
-    m.defines = { ...m.defines, GLOSS: '(.16+.3*vM.x*(1.-vM.y)+.5*step(vM.x+vM.y+vM.z,.01)+.22*vM.z)' };
+    m.defines = { ...m.defines, PBR: 1, GLOSS: '(.16+.3*vM.x*(1.-vM.y)+.5*step(vM.x+vM.y+vM.z,.01)+.22*vM.z)' };
     m.onBeforeCompile = (s, r) => {
       if (mode !== undefined) swim(s, r);
       s.vertexShader = 'attribute vec4 aM; varying vec4 vM; varying vec3 vR,vRN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vR=position; vRN=normal;');
@@ -99,7 +99,9 @@ const Real = {
             float P=${px.toFixed(3)}; vec2 s=seam(vR)/P; vec4 g=tri(vR,.16/P); float run=texture2D(oN,vec2((vR.z+vR.x)*.5/P,vR.y*.045/P)).b, near=exp(-min(s.x,s.y)*26.);
             c*=.66+.66*g.b; c*=1.-.16*near; c*=.82+.36*run;
             float rust=vM.w*clamp(smoothstep(.56,.74,run*.62+g.b*.38+near*.1)+.6*smoothstep(.62,.72,tri(vR,.5/P).b),0.,1.); c=mix(c,mix(vec3(.12,.042,.016),vec3(.26,.1,.035),b.b),rust*.85); }
-          diffuseColor.rgb=c; }`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bump(normal,-vViewPosition);');
+          diffuseColor.rgb=c; }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+normal=bump(normal,-vViewPosition);
+        { int pm=vM.z>.5?${PM.steel}:vM.x>.5&&vM.y<.5&&vM.w<.001?${PM.hide}:-1; surf(pm,vR,normalize(vRN),vec3(0.),vec3(0.),length(vViewPosition),pm==${PM.hide}?.7:.25+.45*vM.w,diffuseColor.rgb,normal); if(pm==${PM.steel}) pMetal=.55*(1.-smoothstep(.1,.5,vM.w)); }`);
     };
     m.customProgramCacheKey = () => 'real-' + (mode === undefined ? 0 : 1) + [px, py, o.far || 70]; return m;
   },

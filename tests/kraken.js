@@ -16,7 +16,7 @@
  STREAM_PTS.forEach(p=>spot('stream',p,8));for(const p of POI.sprays)spot('spray',p,6);
  check(!buried.length,'buried: '+buried.join('; '));
  // arms stay clear of buildings and the pier; lying over rocks is fine
- const hits=new Set();for(const A of Kraken.lines)A.P.forEach((p,k)=>{for(const c of ALLCOL){if(c.blob||c.y1-c.y0<6||(c.r&&ROCK.some(q=>q[0]===c.cx&&q[1]===c.cz)))continue;const r=A.R[k]+1;if(p.x>c.x0-r&&p.x<c.x1+r&&p.z>c.z0-r&&p.z<c.z1+r&&p.y-r<c.y1&&p.y+r>c.y0)hits.add([c.x0,c.z0,c.x1,c.z1].map(Math.round).join())}});
+ const hits=new Set();for(const A of Kraken.lines)A.P.forEach((p,k)=>{for(const c of ALLCOL){if(c.blob||c.reef||(c.k&&Math.min(c.hx,c.hz)<1)||c.y1-c.y0<6||(c.r&&ROCK.some(q=>q[0]===c.cx&&q[1]===c.cz)))continue;const r=A.R[k]+1;if(p.x>c.x0-r&&p.x<c.x1+r&&p.z>c.z0-r&&p.z<c.z1+r&&p.y-r<c.y1&&p.y+r>c.y0&&(!c.k||Solids.hit(c,p,r,null)))hits.add([c.x0,c.z0,c.x1,c.z1].map(Math.round).join())}});
  check(!hits.size,'arm through '+[...hits].join(' | '));
  // solid: swimming at it from outside never gets you in, and harpoons stop at the skin
  for(const [s,w,y] of [[-150,-190,60],[-150,0,165],[24,-120,60],[60,150,40]]){const p=kPt(s,w,y),to=kPt(s,0,-10),d=to.clone().sub(p).normalize();

@@ -13,10 +13,10 @@ const Old = {
   lampsReady() { if (this.lampP.value.length) return; for (const l of LAMPLIGHT) { this.lampP.value.push(l.p); this.lampC.value.push(new THREE.Vector4(l.c.r * l.k, l.c.g * l.k, l.c.b * l.k, 1)); } },
   // aS = [what it is made of, wear, how much silt settles on it, edge distance for cloth or glow for glass], aG = [metres along, metres around, seed]
   mat() {
-    if (this.m) return this.m; this.lampsReady(); const N = LAMPLIGHT.length, m = this.m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { ...m.defines, GLOSS: '.12' };
+    if (this.m) return this.m; this.lampsReady(); const N = LAMPLIGHT.length, m = this.m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { ...m.defines, PBR: 1, PBR_WORLD: 1, GLOSS: '.12' }; m.userData.ids = true;
     m.onBeforeCompile = s => {
       s.uniforms.uLP = this.lampP; s.uniforms.uLC = this.lampC;
-      s.vertexShader = 'attribute vec4 aS; attribute vec3 aG; varying vec4 vS; varying vec3 vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS; vG=aG;\n#ifdef USE_INSTANCING\nvG.z+=float(gl_InstanceID)*.37;\n#endif');
+      s.vertexShader = '#ifdef USE_INSTANCING\nattribute float aId;\n#endif\nattribute vec4 aS; attribute vec3 aG; varying vec4 vS; varying vec3 vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS; vG=aG;\n#ifdef USE_INSTANCING\nvG.z+=aId*.37;\n#endif');
       s.fragmentShader = s.fragmentShader.replace('void main() {', () => `varying vec4 vS; varying vec3 vG; uniform vec3 uLP[${N}]; uniform vec4 uLC[${N}]; vec3 gW; float gKind, gShine=0.;
         bool is(float k){ return abs(gKind-k)<.5; }
         vec4 tri(vec3 p){ return texture2D(oN,p.zy)*gW.x+texture2D(oN,p.xz)*gW.y+texture2D(oN,p.xy)*gW.z; }
@@ -47,7 +47,8 @@ const Old = {
           { vec3 wn=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix); float st=smoothstep(.35,.95,wn.y+(a.b-.5)*1.5+(b.b-.5)*.5)*vS.z; c=mix(c,vec3(.13,.115,.09)*(.6+.8*b.b),st*(is(1.)?.55:1.)); gShine*=1.-st; }
           #endif
           diffuseColor.rgb=c; }`)
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bump(normal,-vViewPosition);')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal=bump(normal,-vViewPosition); { int pm=is(1.)?${PM.wood}:is(2.)?${PM.steel}:is(4.)?${PM.rock}:-1; vec3 v=vOW-cameraPosition; float d=length(v); surf(pm,vOW,inverseTransformDirection(normal,viewMatrix),v/d,vec3(0.),d,pm==${PM.rock}?.8:.45,diffuseColor.rgb,normal); }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           if(is(5.)){ float f=abs(dot(normalize(vNormal),normalize(vViewPosition))), dirt=smoothstep(.3,.62,tri(vOW*.5).b); totalEmissiveRadiance+=vColor.rgb*vS.w*(.15+.85*f*f)*(.25+.75*dirt); oGlow+=vColor.rgb*vS.w*pow(f,5.)*.25*dirt; }`)
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>

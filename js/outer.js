@@ -149,10 +149,10 @@ const Outer = {
     for (let i = 0; i < (oil > .4 ? 2 : ice > .5 ? 5 : 20); i++) { const p = spot(i, 21.7); if (p && g(...p) > -45) reef.push([...p, dry > .5 ? 2.5 + R(i, 4.4) * 5 : 1.5 + R(i, 4.4) * 3.5]); }
     if (ice < .4 && oil < .4) for (let i = 0; i < 560 * (1 - dry * .75); i++) { const p = spot(i, 41.1); if (!p) continue; const [x, z] = p, y = g(x, z); if (y < -30 || y > 75 || noise(x * .022 + 7, z * .022) < .56 - .1 * R(i, 3.3)) continue; grass.push([x, z, .7 + R(i, 9.9) * 1.5]); }
     if (ice < .3 && dry < .3 && oil < .2 && hash2(t.i * 3.3, t.j * 5.1) < .42) { const r = 22 + R(1, 77) * 20, x = cx + (R(2, 77) - .5) * 90, z = cz + (R(3, 77) - .5) * 90, hh = 30 + R(4, 77) * 22; if (this.wild(x - r, z) && this.wild(x + r, z) && this.wild(x, z - r) && this.wild(x, z + r) && Math.max(Math.abs(x), Math.abs(z)) > HALF + r) { COVER.push({ x, z, r, y1: g(x, z) + hh * .85, kind: 'kelp' }); for (let i = 0; i < r * 2; i++) { const a = R(i, 81) * TAU, q = Math.sqrt(R(i, 83)) * r; weed.push([x + Math.sin(a) * q, z + Math.cos(a) * q, hh * (.7 + R(i, 85) * .45)]); } } }
-    const inst = (geo, m, L, fn, far) => { if (!L.length) return; const M = new THREE.InstancedMesh(geo, m, L.length); L.forEach((e, i) => fn(M, e, i)); M.computeBoundingSphere(); M.boundingSphere.radius += 12; M.userData.far = far; t.group.add(M); return M; };
-    inst(k.rockGeo, k.rock, rocks, (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, g(x, z), z, x, z, 0, s, s * .85, s * 1.1)); M.setColorAt(i, this._t.set(dry > .5 ? '#d98a5c' : ice > .5 ? '#e4f6ff' : '#ffffff')); if (s > 4) colCyl(x, z, s * .85, g(x, z) - s, g(x, z) + s * .7); }, 700);
+    const inst = (geo, m, L, fn, far) => { if (!L.length) return; const M = new THREE.InstancedMesh(geo, m, L.length); L.forEach((e, i) => fn(M, e, i)); M.computeBoundingSphere(); M.boundingSphere.radius += 12; M.userData.far = far; if (geo.userData.far) M.userData.reef = geo; t.group.add(M); return M; };
+    inst(k.rockGeo, k.rock, rocks, (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, g(x, z), z, x, z, 0, s, s * .85, s * 1.1)); M.setColorAt(i, this._t.set(dry > .5 ? '#d98a5c' : ice > .5 ? '#e4f6ff' : '#ffffff')); Solids.rock(x, z, s); }, 700);
     // in the desert the reef is organ pipe sponge, the nearest thing the sea has to cactus
-    inst(k.corals[dry > .5 ? 3 : (t.i + t.j) % 4], k.coral, reef, (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, g(x, z) - .15, z, 0, x * 7, 0, s, dry > .5 ? s * 1.5 : s, s)); M.setColorAt(i, this._t.set(dry > .5 ? ['#7d8a52', '#94804e', '#6c7f5a'][i % 3] : ice > .5 ? '#cfe3ea' : k.coralCols[Math.floor(hash2(x, z) * 7)])); }, 560);
+    inst(k.corals[dry > .5 ? 3 : (t.i + t.j) % 4], k.coral, reef, (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, g(x, z) - .15, z, 0, x * 7, 0, s, dry > .5 ? s * 1.5 : s, s)); Solids.coral(dry > .5 ? 3 : (t.i + t.j) % 4, x, z, s, dry > .5 ? 1.5 : 1); M.setColorAt(i, this._t.set(dry > .5 ? ['#7d8a52', '#94804e', '#6c7f5a'][i % 3] : ice > .5 ? '#cfe3ea' : k.coralCols[Math.floor(hash2(x, z) * 7)])); }, 560);
     inst(k.kelpGeo, k.kelp, weed, (M, [x, z, h], i) => M.setMatrixAt(i, mat(x, g(x, z) - .5, z, 0, x * 3, 0, h * .8, h, h * .8)), 800);
     const gr = inst(k.bladeGeo, k.grass, grass, (M, [x, z, s], i) => M.setMatrixAt(i, mat(x, g(x, z) - .1, z, 0, x * 5, 0, s * 1.1, s, s * 1.1)), 175); if (gr) gr.userData.nocast = true;
   },
@@ -162,7 +162,7 @@ const Outer = {
   place(name, x, z, jobs, done) { this.places.push({ name, x, z, jobs, done, at: 0, seed: 7001 + this.places.length * 977, chunks: new Map(), glows: [], signs: [], map: MAPB.length }); },
   work(p) { // one job of this place. Returns false when there is nothing left to do
     if (p.ready) return false; const old = _seed; _seed = p.seed; const g0 = GLOWS.length, s0 = SIGNS.length, m0 = MAPB.length;
-    if (p.at < p.jobs.length) { p.jobs[p.at++](); LIFT = 0; p.seed = _seed; p.glows.push(...GLOWS.splice(g0)); p.signs.push(...SIGNS.splice(s0)); (p.foot ??= []).push(...MAPB.slice(m0)); for (const [k, c] of CHUNKS) p.chunks.set(k, c); _seed = old; return true; }
+    if (p.at < p.jobs.length) { p.jobs[p.at++](); LIFT = 0; Solids.flush(); p.seed = _seed; p.glows.push(...GLOWS.splice(g0)); p.signs.push(...SIGNS.splice(s0)); (p.foot ??= []).push(...MAPB.slice(m0)); for (const [k, c] of CHUNKS) p.chunks.set(k, c); _seed = old; return true; }
     _seed = old; const k = p.chunks.keys().next(); // then bake it, one chunk at a time
     if (!k.done) { if (!p.baking) { p.baking = 1; CHUNKS.clear(); } bakeChunk(this.scene, p.chunks.get(k.value), this.kit.build, NEAR + 150); p.chunks.delete(k.value); return true; }
     if (p.signs.length) makeSigns(this.scene, p.signs, 900); if (p.glows.length) this.kit.makeGlows(p.glows, NEAR); p.done && p.done(); mapPlace(p.foot || []); p.ready = true; return true;
@@ -181,7 +181,7 @@ const Outer = {
       const m = new THREE.MeshBasicMaterial({ color: L.way > 0 ? '#39e6ff' : '#ff9a3d', toneMapped: false }), n = L.pts.length;
       for (let a = 0; a < n; a += 60) { const ks = []; for (let k = a; k < Math.min(a + 60, n); k += 8) ks.push(k); const M = new THREE.InstancedMesh(ring, m, ks.length); ks.forEach((k, i) => M.setMatrixAt(i, aim(L, k))); M.computeBoundingSphere(); M.userData.far = 900; M.userData.nocast = true; scene.add(M); }
       for (const [i, s] of L.stops.entries()) { // a gate at every stop, with the name of the next one
-        const M = new THREE.Mesh(gate, gm); M.applyMatrix4(aim(L, s.k)); M.updateMatrix(); M.matrixAutoUpdate = false; M.boundingSphere = gate.boundingSphere.clone().translate(L.pts[s.k]); M.frustumCulled = false; M.userData.far = 800; scene.add(M);
+        const M = new THREE.Mesh(gate, gm); M.applyMatrix4(aim(L, s.k)); M.updateMatrix(); M.matrixAutoUpdate = false; M.boundingSphere = gate.boundingSphere.clone().translate(L.pts[s.k]); M.frustumCulled = false; M.userData.far = 800; scene.add(M); Solids.ring(M.matrix, 15, 2.2, 2.2, 18);
         const T = L.tan[s.k], ry = Math.atan2(-T.x, -T.z), next = L.stops[(i + 1) % L.stops.length].name; for (const [txt, y, w] of [[s.name, 21, 30], ['NEXT: ' + next, 16.6, 22]]) signs.push({ text: txt.toUpperCase(), x: s.p.x - T.x * 3.4, y: s.p.y + y, z: s.p.z - T.z * 3.4, ry, w, c: L.way > 0 ? '#7df3ff' : '#ffb454', c2: '#c9e6ee' });
       }
       // streaks, only along the stretch near the camera
