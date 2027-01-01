@@ -37,7 +37,7 @@ function begin() {
   ui.phone('Cousin Hammer', TOUCH ? 'Vinnie! Fresh out of Alcatrawl and already in a loud shirt. Stick to swim, drag to look. Go and stretch your fins.' : 'Vinnie! Fresh out of Alcatrawl and already in a loud shirt. WASD to swim, mouse to steer, hold Shift to boost. Go and stretch your fins.');
   ui.phone('Cousin Hammer', TOUCH ? 'Need wheels? Get close to any ride and tap Ride. Bite chomps whatever is in front of you.' : 'Need wheels? Get close to any ride and press E. Click to chomp whatever is in front of you.');
   ui.phone('Cousin Hammer', TOUCH ? 'Near the surface, hold Boost and Up together. You will like what happens.' : 'Near the surface, hold Shift and Space together. You will like what happens.');
-  ui.phone('Cousin Hammer', "Atlantis too small for you? Look for the E on your radar. That's the Conveyor, a fast current out to San Francisquid and three little towns.");
+  ui.phone('Cousin Hammer', "Atlantis too small for you? Look for the E on your radar. That's the Conveyor, a fast current out to San Fransquidsco, New Orca and three little towns.");
   War.call();
 }
 function press(k) {

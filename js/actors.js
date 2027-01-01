@@ -63,16 +63,16 @@ function laneTarget(v, out) { // drive on the right, heading for the next crossi
   const d = v.dir, g = v.grid || GRIDS[0], x = g.x + v.ni * PITCH, z = g.z + v.nj * PITCH; return out.set(x - DZ[d] * LANE, laneY(d) + (g === GRIDS[0] ? 0 : groundAt(v.pos.x + DX[d] * 7, v.pos.z + DZ[d] * 7)), z + DX[d] * LANE);
 }
 function placeTraffic(v) {
-  const o = offscreen(130, 280); if (!o) return false; const g = GRIDS.find(g => rectD(P.pos.x, P.pos.z, g.x - g.nx * PITCH, g.z - g.nz * PITCH, g.x + g.nx * PITCH, g.z + g.nz * PITCH) < 290); if (!g) return false; const i = Math.round((o[0] - g.x) / PITCH), j = Math.round((o[1] - g.z) / PITCH), dir = rnd() * 4 | 0;
+  const o = offscreen(130, 280); if (!o) return false; const g = GRIDS.reduce((a, b) => boxD(a, P.pos.x, P.pos.z) <= boxD(b, P.pos.x, P.pos.z) ? a : b); if (boxD(g, P.pos.x, P.pos.z) > 290) return false; const i = Math.round((o[0] - g.x) / PITCH), j = Math.round((o[1] - g.z) / PITCH), dir = rnd() * 4 | 0;
   if (!onGrid(g, i, j)) return false; const ni = i + DX[dir], nj = j + DZ[dir]; if (!onGrid(g, ni, nj)) return false;
-  v.grid = g; routeCar(v, ni, nj, dir); laneTarget(v, v.pos); v.pos.x -= DX[dir] * PITCH * rnd(.3, .9); v.pos.z -= DZ[dir] * PITCH * rnd(.3, .9); if (g !== GRIDS[0]) v.pos.y = laneY(dir) + groundAt(v.pos.x, v.pos.z);
+  v.grid = g; if (v.type === 'cab') v.body.geometry = carGeo('cab', g.cab || v.c); routeCar(v, ni, nj, dir); laneTarget(v, v.pos); v.pos.x -= DX[dir] * PITCH * rnd(.3, .9); v.pos.z -= DZ[dir] * PITCH * rnd(.3, .9); if (g !== GRIDS[0]) v.pos.y = laneY(dir) + groundAt(v.pos.x, v.pos.z);
   for (const w of cars) if (w !== v && near(w.pos, v.pos, 14)) return false;
   v.yaw = Math.atan2(DX[dir], DZ[dir]); v.spd = v.want; v.vel.set(0, 0, 0); v.hp = v.d.hp; v.ai = 'traffic'; v.panic = 0; setDriver(v, true); return true;
 }
 const TRAFFIC = ['cab', 'cab', 'wagon', 'wagon', 'cuda', 'truck', 'wagon', 'cuda', 'cruiser', 'cab'];
 function initTraffic() {
   for (let i = 0; i < 38; i++) { const t = TRAFFIC[i % TRAFFIC.length], v = makeCar(t, pick(CARS[t].paint)); v.pos.set(0, -500, 0); v.ai = 'pool'; }
-  for (const [x, z, yaw] of POI.parked) { const t = pick(['cuda', 'wagon', 'cuda', 'cab', 'truck']), v = makeCar(t, pick(CARS[t].paint)); v.ai = 'parked'; v.home = [x, z, yaw]; v.pos.set(x, groundAt(x, z) + 1.9, z); v.yaw = yaw; setDriver(v, false); }
+  for (const [x, z, yaw, kind] of POI.parked) { const t = kind || pick(['cuda', 'wagon', 'cuda', 'cab', 'truck']), v = makeCar(t, kind ? CAB : pick(CARS[t].paint)); v.ai = 'parked'; v.home = [x, z, yaw]; v.pos.set(x, groundAt(x, z) + 1.9, z); v.yaw = yaw; setDriver(v, false); }
   for (const j of POI.jails) for (const s of [-12, 12]) { const v = makeCar('cruiser', '#10141b'); v.ai = 'parked'; v.home = [j.x + s, j.z - 6, 0]; v.pos.set(j.x + s, groundAt(j.x + s, j.z - 6) + 1.9, j.z - 6); setDriver(v, false); }
 }
 function damageCar(v, n, byPlayer) {
@@ -134,7 +134,7 @@ function initCits() {
   for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < (CITIZENS[k].mode === 1 ? 8 : CAP); i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
 }
 function sidewalk(x, z, out) { // nearest-ish spot on a pavement
-  const sf = inSF(x, z, 10); if (!sf && Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), Kraken.top(x, z), -150) + rnd(3, 14), z);
+  const sf = inTown(x, z, 10); if (!sf && Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), Kraken.top(x, z), -150) + rnd(3, 14), z);
   const s = pick([-1, 1]) * rnd(10, 13); if (rnd() < .5) x = Math.round(x / PITCH) * PITCH + s; else z = Math.round(z / PITCH) * PITCH + s; return out.set(x, (sf ? groundAt(x, z) : 0) + (rnd() < .75 ? rnd(1.8, 6) : rnd(8, 40)), z);
 }
 function spawnCit(c, x, z) { sidewalk(x, z, c.pos); collide(c.pos, 1.2); c.on = true; c.scare = 0; c.vel.set(0, 0, 0); newGoal(c); }

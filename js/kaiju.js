@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------------
-// kaiju.js: Barnaclysm, the living volcano that wades around Mount Barnacle.
+// kaiju.js: Barnaclysm, the living volcano that wades across the Cinder
+// Shelf, in the far north-west beyond the Golden Bait Bridge.
 // About 200 m tall: the smoking cones on its back stand out of the sea like an
 // island. A real skeleton moves one smooth skin, and each foot stays planted
 // on the sea bed until the next step.
@@ -104,9 +105,9 @@ function kaijuGeo() {
 }
 const Kaiju = {
   name: 'Barnaclysm', icon: 'V', tint: '#ff8a4a', blood: [.5, .16, .04], beaten: ['EXTINCT', 'Barnaclysm goes dormant'], hp: KJ.hp, max: KJ.hp, prize: KJ.prize, on: false,
-  pos: V(-300, 0, -640), yaw: 0, vel: V(), state: 'roam', t: 0, cd: 5, sp: 0, gait: 0, way: 0, heat: .5, charge: -1, crouch: 0, look: { x: 0, y: 0 }, jaw: 0, jawTo: 0, mouth: V(), arm: 0, armTo: 0,
-  route: [[-250, -560], [-235, -690], [-320, -750], [-400, -690], [-385, -570]],
-  zone: p => p.x > -520 && p.x < -130 && p.z < -400 && p.z > -850,
+  pos: V(CINDER.x + 25, 0, CINDER.z + 15), yaw: 0, vel: V(), state: 'roam', t: 0, cd: 5, sp: 0, gait: 0, way: 0, heat: .5, charge: -1, crouch: 0, look: { x: 0, y: 0 }, jaw: 0, jawTo: 0, mouth: V(), arm: 0, armTo: 0,
+  route: [[75, 95], [90, -35], [5, -95], [-75, -35], [-60, 85]].map(([x, z]) => [CINDER.x + x, CINDER.z + z]),
+  zone: p => Math.hypot(p.x - CINDER.x, p.z - CINDER.z) < 300,
   init(scene) {
     const m = beastMat({ key: 'kaiju', size: 3.4, deep: .6, gloss: .2, hot: '#ff5216', climb: 'y', climbK: .005, lift: .07 }), R = this.rest = KJ_BONES.map(b => V(b[2], b[3], b[4])); this.B = KJ_BONES.map(([n, p], i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(R[i]); if (p >= 0) b.position.sub(R[p]); return b; }); KJ_BONES.forEach(([, p], i) => { if (p >= 0) this.B[p].add(this.B[i]); });
     const M = this.mesh = new THREE.SkinnedMesh(kaijuGeo(), m); M.frustumCulled = false; M.add(this.B[0]); M.updateMatrixWorld(true); M.bind(new THREE.Skeleton(this.B), new THREE.Matrix4()); scene.add(M); this.u = m.uH.value; this.b = Object.fromEntries(this.B.map(b => [b.name, b]));
@@ -136,7 +137,7 @@ const Kaiju = {
     if (S !== 'roam') { this.blind = sees && d < 380 ? 0 : (this.blind || 0) + dt; if (this.blind > 5) { this.go('roam'); this.cd = 5; this.charge = -1; } }
     if (S === 'roam') {
       const w = this.route[this.way], x = w[0] - this.pos.x, z = w[1] - this.pos.z; if (x * x + z * z < 900) this.way = (this.way + 1) % this.route.length; to = Math.atan2(x, z); want = 13;
-      if (this.on && d < 300) ui.phoneOnce('kaiju', 'Cousin Hammer', 'See that smoking island up north? It has legs. They call it Barnaclysm. When its back lights up, get clear of the falling rocks.');
+      if (this.on && d < 300) ui.phoneOnce('kaiju', 'Cousin Hammer', 'See that smoking island out past the bridge? It has legs. They call it Barnaclysm. When its back lights up, get clear of the falling rocks.');
       if (this.cd < 0 && sees && d < (this.sore > 0 ? 380 : 105)) { this.go('hunt', 3); this.jawTo = .6; Beasts.roar(this.mouth, 46, 4); }
     } else if (S === 'hunt') { // turn to the shark and pick an attack
       to = Math.atan2(dx, dz); turn = .42; want = d > 130 ? 17 : d < 60 ? -5 : 0;
@@ -149,7 +150,7 @@ const Kaiju = {
     this.crouchTo = S === 'stagger' ? 18 : S === 'charge' ? 9 : 0;
     this.heat = damp(this.heat, S === 'charge' ? 1.6 : S === 'roam' ? .5 : .9, 1.2, dt); if (S !== 'charge') { this.charge -= dt * 1.4; if (this.charge < 0) this.charge = -1; }
     // walk: turn and lean into the next step, keep clear of the city and the rim
-    const da = angDiff(this.yaw, to), rate = clamp(da, -turn, turn); this.yaw += rate * dt; this.sp = damp(this.sp, want * clamp(1.3 - Math.abs(da), .15, 1), 1, dt); const x = clamp(this.pos.x + Math.sin(this.yaw) * this.sp * dt, -470, -185), z = clamp(this.pos.z + Math.cos(this.yaw) * this.sp * dt, -790, -515); this.vel.set((x - this.pos.x) / dt, 0, (z - this.pos.z) / dt); this.pos.x = x; this.pos.z = z; this.walk(dt, rate); this.pose(dt); this.solid();
+    const da = angDiff(this.yaw, to), rate = clamp(da, -turn, turn); this.yaw += rate * dt; this.sp = damp(this.sp, want * clamp(1.3 - Math.abs(da), .15, 1), 1, dt); const x = clamp(this.pos.x + Math.sin(this.yaw) * this.sp * dt, CINDER.x - 145, CINDER.x + 140), z = clamp(this.pos.z + Math.cos(this.yaw) * this.sp * dt, CINDER.z - 135, CINDER.z + 140); this.vel.set((x - this.pos.x) / dt, 0, (z - this.pos.z) / dt); this.pos.x = x; this.pos.z = z; this.walk(dt, rate); this.pose(dt); this.solid();
   },
   walk(dt, rate) {
     const F = this.feet, busy = F.some(f => f.k < 1); if (!busy) { let worst = null, wd = 13; for (const f of F) { const e = this.spot(f.s, this.sp * .7).distanceTo(f.p) * (f === this.last ? .72 : 1); if (e > wd) { wd = e; worst = f; } } if (worst && this.state !== 'rear') { worst.k = 0; worst.from.copy(worst.p); this.last = worst; } }

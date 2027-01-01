@@ -2,22 +2,24 @@
 ()=>{
  const check=(ok,label)=>{if(!ok)throw Error(label)},L=Leviathan,K=Kaiju; step(.03); updateCops=()=>{}; updateCits=()=>{}; SideJobs.update=()=>{};
  const go=(n,f)=>{for(let i=0;i<n;i++){phoneQ.length=0;f&&f(i);step(.04)}}, finite=v=>[v.x,v.y,v.z].every(Number.isFinite), out=[];
+ // --- they live well away from Atlantis
+ for(const b of [L,K,Cthulhu,RedTide,...Crabs])check(Math.hypot(b.pos.x,b.pos.z)>1000,'too close to Atlantis: '+b.name+' '+[b.pos.x|0,b.pos.z|0]);
  // --- the Leviathan cruises in its own water and leaps out of the sea
- P.pos.set(100,60,-40); let top=0,wide=-999; L.breachIn=1; go(1500,()=>{P.pos.set(100,60,-40);P.vel.set(0,0,0);top=Math.max(top,L.pos.y);wide=Math.max(wide,L.pos.x);check(finite(L.pos),'lost at '+L.state)});
- check(top>SURF+12,'breach '+top); check(wide<-400,'reached the city '+wide); check(L.state==='cruise'||L.state==='breach','peaceful '+L.state);
+ P.pos.set(100,60,-40); let top=0,wide=-9999; L.breachIn=1; go(1500,()=>{P.pos.set(100,60,-40);P.vel.set(0,0,0);top=Math.max(top,L.pos.y);wide=Math.max(wide,L.pos.x);check(finite(L.pos),'lost at '+L.state)});
+ check(top>SURF+12,'breach '+top); check(wide<-1000,'reached the city '+wide); check(L.state==='cruise'||L.state==='breach','peaceful '+L.state);
  // it hunts a shark that sits in the open, gives a warning, and carries it off
- const still=()=>{P.pos.set(-600,70,100);P.vel.set(0,0,0)}; L.go('cruise');L.flew=0;L.fly=undefined;L.breachIn=99;L.cd=0;L.pos.set(-560,90,0);L.lay();const seen=new Set();let n=0;
+ const still=()=>{P.pos.set(-600+LV.dx,70,100+LV.dz);P.vel.set(0,0,0)}; L.go('cruise');L.flew=0;L.fly=undefined;L.breachIn=99;L.cd=0;L.pos.set(-560+LV.dx,90,LV.dz);L.lay();const seen=new Set();let n=0;
  for(;n<1500&&L.state!=='carry';n++){still();P.hp=100;go(1);seen.add(L.state)} check(L.state==='carry'&&['stalk','rear','lunge'].every(s=>seen.has(s)),'hunt '+[...seen]); out.push('caught after '+(n*.04|0)+' s');
  P.hp=100;let high=0;go(400,()=>{high=Math.max(high,P.pos.y)});check(L.state!=='carry'&&high>SURF+10,'thrown clear '+high);check(G.mode==='play','survives one ride');
  // boosting tears loose, and kelp hides the shark
- L.go('carry',7);L.held=0;L.slip=0;L.nip=1;P.hp=100;L.pos.set(-600,60,100);L.dir.set(0,0,1);L.lay();go(45,()=>{P.st=1;keys.KeyW=keys.ShiftLeft=true});keys.KeyW=keys.ShiftLeft=false;check(L.state!=='carry','tear loose');
+ L.go('carry',7);L.held=0;L.slip=0;L.nip=1;P.hp=100;L.pos.set(-600+LV.dx,60,100+LV.dz);L.dir.set(0,0,1);L.lay();go(45,()=>{P.st=1;keys.KeyW=keys.ShiftLeft=true});keys.KeyW=keys.ShiftLeft=false;check(L.state!=='carry','tear loose');
  L.go('stalk',99);go(130,()=>{P.pos.set(0,20,0);P.vel.set(0,0,0)});check(L.state==='cruise','gives up '+L.state);
  // one blast counts once, and a win pays out
  let hp=L.hp;for(const p of L.parts)Beasts.hurt(p,100,p.pos);check(hp-L.hp<=141,'one blast '+(hp-L.hp)); let cash=P.cash;G.t+=1;Beasts.hurt(L.parts[0],9999,L.pos.clone());check(P.cash===cash+LV.prize&&![...Beasts.targets()].some(t=>t.beast===L),'paid');
  go(700,()=>{P.pos.set(0,20,0);P.vel.set(0,0,0)});check(L.P[20].y-groundAt(L.P[20].x,L.P[20].z)<14,'rests on the sea bed');L.t=-1;go(2);check(L.alive()&&L.state==='cruise','returns');
  // --- Barnaclysm walks its beat with one foot planted
  let far=0,slip=0,air=0;const was=K.feet.map(f=>f.p.clone()),at=K.pos.clone();go(1500,()=>{P.pos.set(100,60,-40);P.vel.set(0,0,0);far=Math.max(far,K.pos.distanceTo(at));K.feet.forEach((f,i)=>{if(f.k===1)slip=Math.max(slip,0);was[i].copy(f.p)});if(K.feet.every(f=>f.k<1))air++;check(finite(K.b.head.getWorldPosition(V())),'pose')});
- check(far>80&&!air,'walk '+far);check(K.pos.z<-500&&K.pos.x<-180,'keeps off the city');
+ check(far>80&&!air,'walk '+far);check(Math.abs(K.pos.x-CINDER.x)<230&&Math.abs(K.pos.z-CINDER.z)<230,'keeps to the Cinder Shelf '+[K.pos.x|0,K.pos.z|0]);
  // each attack can hurt, and none kills outright
  const near=(d,y)=>{P.pos.set(K.pos.x+Math.sin(K.yaw)*d,groundAt(K.pos.x,K.pos.z)+y,K.pos.z+Math.cos(K.yaw)*d);P.vel.set(0,0,0)};
  K.zone=()=>true;K.go('charge',2.3);P.hp=100;go(180,()=>near(110,60));const lava=100-P.hp;K.go('inhale',1.4);P.hp=100;K.bombs.forEach(b=>b.t=0);go(110,()=>near(110,110));const steam=100-P.hp;K.go('rear',1.5);K.stomper=K.feet[0];K.bombs.forEach(b=>b.t=0);P.hp=100;let stomp=0;go(42,()=>{near(60,20);stomp=Math.max(stomp,100-P.hp)});
@@ -42,8 +44,8 @@
   const shell=c.hp;G.t+=1;Beasts.hurt(c.parts[0],40,c.pos);const a=shell-c.hp;G.t+=1;Beasts.hurt(c.parts[1],40,c.pos);check(shell-a-c.hp>a*3,kd+' soft face');
   go(260,()=>{P.pos.set(c.pos.x,150,c.pos.z);P.vel.set(0,0,0)});check(c.state==='hide',kd+' digs in '+c.state);cash=P.cash;G.t+=1;Beasts.hurt(c.parts[1],9999,c.pos);check(P.cash===cash+600,'paid '+kd);out.push(kd+' snap '+(most|0))}
  // --- the Red Tide leaves strangers alone, then circles and dives when crossed
- const R=RedTide;R.go('glide');R.pos.set(5,96,640);P.pos.set(0,20,0);go(700,()=>{P.pos.set(0,20,0);P.vel.set(0,0,0);check(finite(R.pos),'red lost')});check(R.state==='glide'&&Math.hypot(R.pos.x-RT.x,R.pos.z-RT.z)<190,'red patrol');
- const st=()=>{P.pos.set(-120,95,640);P.vel.set(0,0,0)},rs=new Set();R.anger();P.hp=100;let worst=0,sum=0;go(520,()=>{st();rs.add(R.state);sum+=100-P.hp;worst=Math.max(worst,100-P.hp);P.hp=100});check(['circle','aim','dive','tired'].every(s=>rs.has(s))&&sum>12&&worst<30,'red dives '+[...rs]+' '+sum+' '+worst);out.push('Red Tide, three dives standing still: '+(sum|0));
+ const R=RedTide;R.go('glide');R.pos.set(RT.x+RT.R,96,RT.z);P.pos.set(0,20,0);go(700,()=>{P.pos.set(0,20,0);P.vel.set(0,0,0);check(finite(R.pos),'red lost')});check(R.state==='glide'&&Math.hypot(R.pos.x-RT.x,R.pos.z-RT.z)<190,'red patrol');
+ const st=()=>{P.pos.set(RT.x,95,RT.z);P.vel.set(0,0,0)},rs=new Set();R.anger();P.hp=100;let worst=0,sum=0;go(520,()=>{st();rs.add(R.state);sum+=100-P.hp;worst=Math.max(worst,100-P.hp);P.hp=100});check(['circle','aim','dive','tired'].every(s=>rs.has(s))&&sum>12&&worst<30,'red dives '+[...rs]+' '+sum+' '+worst);out.push('Red Tide, three dives standing still: '+(sum|0));
  cash=P.cash;G.t+=1;Beasts.hurt(R.parts[1],99999,R.pos);check(P.cash===cash+RT.prize,'paid red');go(10);R.t=-1;go(2);check(R.alive()&&R.state==='glide','red returns');
  // --- Gladys: a ride heals, hides, steers and lets go
  const g=Gladys;P.pos.copy(g.seat).y+=6;go(1);check(g.offer()==='Ride Gladys','offer');P.hp=40;P.vel.set(0,0,0);useKey();check(g.riding,'aboard');W.stars=2;const outward=Math.sign(angDiff(g.yaw,Math.atan2(g.pos.x,g.pos.z)))<0?'KeyD':'KeyA';keys[outward]=keys.KeyW=true;const y1=g.yaw;go(70);keys[outward]=keys.KeyW=false;

@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
-// cthulhu.js: Cthulhu, asleep on his haunches east of the Temple of Poseidon.
+// cthulhu.js: Cthulhu, asleep on his haunches in R'lyeh, a drowned ruin far to the north-east.
 // Our own take on the sleeper from Lovecraft's 1928 story: a drowned giant with
 // six uneven eyes, a beard of tentacles and torn skate wings. He never leaves
 // his seat. Come close and he wakes: he stares, inhales and swings.
 // ---------------------------------------------------------------------------
-const CT = { x: 215, z: -655, hp: 3600, prize: 7000, tents: 12, links: 5 };
+const CT = { x: RLYEH.x, z: RLYEH.z, hp: 3600, prize: 7000, tents: 12, links: 5 };
 const CT_BONES = [['hips', -1, 0, 26, -6], ['spine', 0, 0, 50, 0], ['chest', 1, 0, 80, 0], ['neck', 2, 0, 100, 10], ['head', 3, 0, 118, 22], ['armL', 2, 44, 97, 0], ['foreL', 5, 68, 64, 14], ['handL', 6, 60, 38, 54], ['armR', 2, -44, 97, 0], ['foreR', 8, -68, 64, 14], ['handR', 9, -60, 38, 54], ['wingL', 2, 14, 102, -26], ['wingR', 2, -14, 102, -26]];
 const CT_TENT = [...Array(CT.tents)].map((_, i) => { const front = i < 7, u = front ? i / 6 * 2 - 1 : (i - 7) / 4 * 2 - 1, x = u * (front ? 11 : 8.5), y = (front ? 120 : 114) - u * u * 2, z = (front ? 47 : 40) - u * u * 7, L = (front ? 58 : 40) * (.8 + .35 * hash2(i, 5)); return [...Array(CT.links + 1)].map((_, k) => { const t = k / CT.links; return [x * (1 + t * 1.7), y - L * t, z + (front ? 9 : 3) * Math.sin(t * 2.4)]; }); });
 CT_TENT.forEach((T, i) => { for (let k = 0; k < CT.links; k++) CT_BONES.push([`t${i}_${k}`, k ? CT_BONES.length - 1 : 4, ...T[k]]); });

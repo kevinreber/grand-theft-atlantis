@@ -12,9 +12,11 @@ const NEAR = 1000;                                               // beyond this 
 const GULP = { x: -1764, z: 504 }, CRUDE = { x: -900, z: -1720 }, BRR = { x: 330, z: -1760 }, LAKE = { x: -1585, z: 655, r: 78 };
 const BRIDGE = { x: -2352, z0: -1000, z1: -1600, y: 45 }, ROCKPEN = { x: -1965, z: -1330 };
 
+const RLYEH = { x: 1560, z: -1760 }, ashy = (x, z) => 1 - smooth(170, 380, Math.hypot(x - CINDER.x, z - CINDER.z)), drowned = (x, z) => 1 - smooth(200, 520, Math.hypot(x - RLYEH.x, z - RLYEH.z)); // where Barnaclysm walks, and where Cthulhu sleeps
+const HARBOR = { x: 1560, z: 470 };                             // the statue stands here
 const bump = (x, z, p, r0, r1) => 1 - smooth(r0, r1, Math.hypot(x - p.x, z - p.z));
 // how much a place belongs to each kind of sea bed
-const dryness = (x, z) => bump(x, z, GULP, 420, 720), cold = (x, z) => smooth(-1180, -1420, z) * smooth(-420, -180, x), oily = (x, z) => bump(x, z, CRUDE, 230, 520);
+const dryness = (x, z) => bump(x, z, GULP, 420, 720), cold = (x, z) => smooth(-1180, -1420, z) * smooth(-420, -180, x) * smooth(1010, 720, x), oily = (x, z) => bump(x, z, CRUDE, 230, 520);
 function outerHeight(x, z) {
   const r = Math.max(Math.abs(x), Math.abs(z)), away = smooth(930, 1250, r);
   let h = fbm(x * .011 + 40, z * .011 + 9) * 46 - 8 + (noise(x * .0023 + 11, z * .0023 + 4) - .5) * 74 * away;
@@ -27,20 +29,28 @@ function outerHeight(x, z) {
   }
   h = lerp(h, -4 + noise(x * .03, z * .03) * 5, bump(x, z, CRUDE, 190, 330));
   h = lerp(h, 9 + noise(x * .025, z * .025) * 4, bump(x, z, BRR, 190, 330));
-  // San Francisquid, the bay north of it, the far end of the bridge, and Alcatrawl rock
+  // San Fransquidsco, the bay north of it, the far end of the bridge, and Alcatrawl rock
   const sf = rectD(x, z, SFC.x - SFC.half - 14, SFC.z - SFC.half - 14, SFC.x + SFC.half + 14, SFC.z + SFC.half + 14);
   if (sf < 420) {
     h = lerp(sfHeight(x, z), h, smooth(4, 130, sf));
     h = lerp(h, -62 + noise(x * .02, z * .02) * 16, 1 - smooth(0, 92, rectD(x, z, -2720, -1470, -1740, -1116)));
   }
   if (z < -1000 && x < -1700) { h = lerp(h, BRIDGE.y - 1, bump(x, z, { x: BRIDGE.x, z: -1665 }, 74, 190)); const q = Math.hypot(x - ROCKPEN.x, z - ROCKPEN.z) + (noise(x * .05, z * .05) - .5) * 22; h = lerp(h, 36, 1 - smooth(74, 122, q)); }
+  // New Orca: an island and a river bank, both flat, with a deep river and a harbour between them
+  const ny = Math.min(boxD(NYC, x, z), boxD(BKN, x, z)) - 14; if (ny < 420) {
+    h = lerp(h, -74 + noise(x * .02, z * .02) * 12, Math.max(1 - smooth(60, 240, ny), 1 - smooth(0, 170, rectD(x, z, 1380, 240, 2000, 640))));
+    h = lerp(NYC.base, h, smooth(3, 62, ny)); h = lerp(h, -16, bump(x, z, HARBOR, 46, 92));
+  }
+  h = lerp(h, 4 + noise(x * .03, z * .03) * 3, bump(x, z, RLYEH, 150, 330));
+  { const a = Math.hypot(x - CINDER.x, z - CINDER.z); if (a < 420) { let c = -6 + noise(x * .03, z * .03) * 9; for (let i = 0; i < 9; i++) { const q = i * .7 + .3, r = 205 + 60 * hash2(i, 2), e = Math.hypot(x - CINDER.x - Math.sin(q) * r, z - CINDER.z - Math.cos(q) * r), R = 34 + 26 * hash2(i, 5); if (e < R) c += e < R * .22 ? R * .62 : R * .8 * (1 - e / R); } h = lerp(c, h, smooth(260, 420, a)); } } // a ring of small cinder cones
+  if (x > 0 && x < 1060 && z > 0) h -= 135 * (1 - smooth(18, 105, segDist(x, z, TR) + (noise(x * .03, z * .03) - .5) * 26)) * smooth(1060, 920, x); // the end of Midnight Trench climbs out through the hills
   // hills: round Atlantis, and along the edge of the world
-  const jag = r + (noise(x * .012, z * .012) - .5) * 70, e = Math.min(x - WORLD.x0, z - WORLD.z0, z < -HALF ? WORLD.x1 - x : 1e9, x < -HALF ? WORLD.z1 - z : 1e9) + (noise(x * .015, z * .015) - .5) * 50 * away;
+  const jag = r + (noise(x * .012, z * .012) - .5) * 70, e = Math.min(x - WORLD.x0, z - WORLD.z0, WORLD.x1 - x, Math.abs(x) > HALF ? WORLD.z1 - z : 1e9) + (noise(x * .015, z * .015) - .5) * 50 * away;
   const rim = smooth(770, 930, jag) * (1 - smooth(935, 1090, r)) * (1 - .9 * pass(x, z)), edge = 1 - smooth(20, 150, e);
   return h + Math.max(rim, edge) * rimLift(x, z);
 }
 
-const outside = (x, z) => x < -HALF || z < -HALF;
+const outside = (x, z) => x < -HALF || z < -HALF || x > HALF;
 
 // --- districts -----------------------------------------------------------------------------------------------
 DISTRICTS.unshift(
@@ -49,25 +59,39 @@ DISTRICTS.unshift(
   ["Fisherman's Warp", (x, z) => inSF(x, z, 130) && z < SFC.z - SFC.half + 84 && z > SFC.z - SFC.half - 130],
   ['Nob Krill', (x, z) => inSF(x, z, 12) && x > SFC.x - 84 && z < SFC.z + 168],
   ['Haight-Abyssbury', (x, z) => inSF(x, z, 12)],
+  ['Central Shark', (x, z) => x > NYC.x - 84 && x < NYC.x + 84 && z > NYC.z - 420 && z < NYC.z - 168],
+  ['Tides Square', (x, z) => Math.abs(x - NYC.x + 84) < 84 && Math.abs(z - NYC.z - 42) < 84],
+  ['Whale Street', (x, z) => boxD(NYC, x, z) < 14 && z > NYC.z + 252],
+  ['Mantahattan', (x, z) => boxD(NYC, x, z) < 30],
+  ['Brookfin', (x, z) => boxD(BKN, x, z) < 30],
+  ['The Brookfin Bridge', (x, z) => Math.abs(z - NYC.z) < 50 && x > NYC.x && x < BKN.x],
+  ['Lady Libertide', (x, z) => Math.hypot(x - HARBOR.x, z - HARBOR.z) < 110],
+  ["R'lyeh", (x, z) => Math.hypot(x - RLYEH.x, z - RLYEH.z) < 260],
+  ['The Cinder Shelf', (x, z) => Math.hypot(x - CINDER.x, z - CINDER.z) < 320],
   ['Dry Gulp', (x, z) => Math.hypot(x - GULP.x, z - GULP.z) < 230],
   ['Brine Lake', (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) < 110],
   ['Crudewater', (x, z) => Math.hypot(x - CRUDE.x, z - CRUDE.z) < 260],
   ['Brrmuda', (x, z) => Math.hypot(x - BRR.x, z - BRR.z) < 270],
   ['The Parched Sea', (x, z) => x < -HALF && dryness(x, z) > .3],
   ['The Cold Shelf', (x, z) => z < -HALF && cold(x, z) > .5],
-  ['The Open Blue', (x, z) => Math.max(-x, -z) > HALF]);
+  ['The Eastern Deep', (x, z) => x > HALF],
+  ['The Open Blue', (x, z) => outside(x, z)]);
 // names for the map: [name, x, z, big]
-const OUTER_NAMES = [['San Francisquid', SFC.x, SFC.z - 20, 1], ['The Golden Bait Bridge', BRIDGE.x - 30, -1330], ['Alcatrawl', ROCKPEN.x + 10, ROCKPEN.z - 70], ['Dry Gulp', GULP.x, GULP.z + 205, 1], ['Brine Lake', LAKE.x + 105, LAKE.z + 15], ['Crudewater', CRUDE.x, CRUDE.z + 110, 1], ['Brrmuda', BRR.x, BRR.z - 120, 1], ['The Parched Sea', -1250, 620], ['The Cold Shelf', 560, -1330]];
-const OUTER_SHOPS = [[SFC.x + 84, sfHeight(SFC.x + 84, SFC.z + 84) + 27, SFC.z + 84], [GULP.x, 36, GULP.z + 84]];
+const OUTER_NAMES = [['San Fransquidsco', SFC.x, SFC.z - 20, 1], ['The Golden Bait Bridge', BRIDGE.x - 30, -1330], ['Alcatrawl', ROCKPEN.x + 10, ROCKPEN.z - 70], ['Dry Gulp', GULP.x, GULP.z + 205, 1], ['Brine Lake', LAKE.x + 105, LAKE.z + 15], ['Crudewater', CRUDE.x, CRUDE.z + 110, 1], ['Brrmuda', BRR.x, BRR.z - 120, 1], ['The Parched Sea', -1250, 620], ['The Cold Shelf', 560, -1330], ['New Orca', NYC.x, NYC.z + 30, 1], ['Brookfin', BKN.x, BKN.z - 190], ['Central Shark', NYC.x, NYC.z - 290], ['Lady Libertide', HARBOR.x, HARBOR.z + 80], ["R'lyeh", RLYEH.x, RLYEH.z + 110, 1], ['The Cinder Shelf', CINDER.x, CINDER.z + 190, 1]];
+const OUTER_SHOPS = [[SFC.x + 84, sfHeight(SFC.x + 84, SFC.z + 84) + 27, SFC.z + 84], [GULP.x, 36, GULP.z + 84], [NYC.x - 84, NYC.base + 27, NYC.z + 252]];
 POI.jails.push(V(SFC.x + 126, sfHeight(SFC.x + 126, SFC.z + 75) + 5, SFC.z + 75));
-POI.hospitals.push(Object.assign(V(SFC.x - 42, sfHeight(SFC.x - 42, SFC.z + 156) + 5, SFC.z + 156), { name: 'San Francisquid General' }));
+POI.hospitals.push(Object.assign(V(SFC.x - 42, sfHeight(SFC.x - 42, SFC.z + 156) + 5, SFC.z + 156), { name: 'San Fransquidsco General' }));
 POI.sprays.push(V(SFC.x + 210, sfHeight(SFC.x + 210, SFC.z + 210) + 6, SFC.z + 210), V(GULP.x + 42, 13, GULP.z + 126));
 
+POI.jails.push(V(NYC.x + 126, NYC.base + 5, NYC.z + 159));
+POI.hospitals.push(Object.assign(V(NYC.x - 126, NYC.base + 5, NYC.z - 93), { name: 'Mount Siren Hospital' }));
+POI.sprays.push(V(NYC.x - 210, NYC.base + 6, NYC.z + 210));
+
 // --- the Conveyor: one long express current in each direction -------------------------------------------------
-const STOPS = [['Atlantis West', -700, 60], ['Dry Gulp', -1655, 340], ['San Francisquid', -1768, -560], ['Crudewater', -920, -1545], ['Brrmuda', 180, -1590], ['Atlantis North', -60, -500]];
+const STOPS = [['Atlantis West', -700, 60], ['Dry Gulp', -1655, 340], ['San Fransquidsco', -1768, -560], ['Crudewater', -920, -1545], ['Brrmuda', 180, -1590], ['New Orca', 1400, -520], ['Atlantis North', -60, -500]];
 const STREAMS = [{ pts: STREAM_PTS, tan: STREAM_TAN, push: 120, top: 92 }];
 {
-  const c = new THREE.CatmullRomCurve3([[-560, 94, -140], [-632, 90, 10], [-745, 87, 70], [-900, 85, 84], [-1150, 88, 190], [-1440, 84, 372], [-1640, 84, 345], [-1768, 92, 110], [-1772, 104, -300], [-1766, 108, -600], [-1640, 104, -1010], [-1390, 92, -1380], [-1080, 90, -1540], [-760, 90, -1560], [-300, 92, -1620], [60, 90, -1600], [262, 92, -1500], [250, 100, -1240], [112, 112, -950], [80, 119, -760], [20, 119, -590], [-110, 115, -480], [-400, 104, -455], [-520, 98, -320]].map(p => V(...p)), true, 'centripetal');
+  const c = new THREE.CatmullRomCurve3([[-560, 94, -140], [-632, 90, 10], [-745, 87, 70], [-900, 85, 84], [-1150, 88, 190], [-1440, 84, 372], [-1640, 84, 345], [-1768, 92, 110], [-1772, 104, -300], [-1766, 108, -600], [-1640, 104, -1010], [-1390, 92, -1380], [-1080, 90, -1540], [-760, 90, -1560], [-300, 92, -1620], [60, 90, -1600], [330, 92, -1540], [660, 94, -1440], [1030, 96, -1290], [1290, 98, -1060], [1392, 98, -780], [1400, 98, -500], [1310, 98, -350], [1120, 100, -322], [900, 104, -335], [700, 110, -400], [430, 116, -462], [100, 118, -478], [-110, 115, -480], [-400, 104, -455], [-520, 98, -320]].map(p => V(...p)), true, 'centripetal');
   const n = Math.round(c.getLength() / 12), a = c.getSpacedPoints(n); a.pop();
   const lane = (side, turn) => { // the two directions run side by side
     let p = a.map((q, i) => { const s = a[(i + 1) % n].clone().sub(a[(i + n - 1) % n]).normalize(); return V(q.x - s.z * side, q.y, q.z + s.x * side); }); if (turn) p.reverse();
@@ -95,13 +119,14 @@ const Outer = {
     const h = this.tile(i, j).h, u = (fi - i) * TN, v = (fj - j) * TN, a = u | 0, b = v | 0, o = b * (TN + 1) + a; return lerp(lerp(h[o], h[o + 1], u - a), lerp(h[o + TN + 1], h[o + TN + 2], u - a), v - b);
   },
   paint(c, x, y, z, up) {
-    const K = this.K ??= Object.fromEntries(Object.entries({ sand: '#c9ae78', sand2: '#a88f62', rock: '#4c5f72', pave: '#82959b', red: '#bf7443', red2: '#9c5430', strata: '#8a4a2e', salt: '#dcd6c4', snow: '#dbe9ee', snow2: '#a9c3d0', ice: '#6f93a8', oil: '#4c463c', oil2: '#2c2a28', moss: '#7c8a63', deep: '#1c2742', track: '#8d6a4a' }).map(([k, v]) => [k, col(v)]));
+    const K = this.K ??= Object.fromEntries(Object.entries({ sand: '#c9ae78', sand2: '#a88f62', rock: '#4c5f72', pave: '#82959b', red: '#bf7443', red2: '#9c5430', strata: '#8a4a2e', salt: '#dcd6c4', snow: '#dbe9ee', snow2: '#a9c3d0', ice: '#6f93a8', oil: '#4c463c', oil2: '#2c2a28', moss: '#7c8a63', deep: '#1c2742', track: '#8d6a4a', ash: '#2f2a33', slime: '#3c4a3e' }).map(([k, v]) => [k, col(v)]));
     const n = noise(x * .05, z * .05), dry = dryness(x, z), ice = cold(x, z), oil = oily(x, z); c.copy(K.sand).lerp(K.sand2, n); let rock = this._r ??= col(0); rock.copy(K.rock);
     c.lerp(K.moss, .6 * smooth(-1250, -1650, x) * smooth(100, -250, z) * (.5 + n));
     if (dry > 0) { c.lerp(this._t.copy(K.red).lerp(K.red2, n), dry); rock.lerp(this._t.copy(K.strata).multiplyScalar(.75 + .5 * noise(y * .22, 3)), dry); c.lerp(K.salt, smooth(LAKE.r + 34, LAKE.r + 2, Math.hypot(x - LAKE.x, z - LAKE.z) + n * 16)); if (Math.abs(x - GULP.x) < 13 + n * 3 && Math.abs(z - GULP.z) < 190) c.lerp(K.track, .75); }
     if (ice > 0) { c.lerp(this._t.copy(K.snow).lerp(K.snow2, n * .8), ice); rock.lerp(K.ice, ice); }
     if (oil > 0) c.lerp(this._t.copy(K.oil).lerp(K.oil2, smooth(.45, .7, noise(x * .03 + 4, z * .03))), oil);
-    c.lerp(rock, smooth(.93, .72, up)); c.lerp(K.deep, smooth(-25, -75, y) * .8); if (inSF(x, z, 16)) c.copy(K.pave);
+    { const a = ashy(x, z), d = drowned(x, z); if (a > 0) { c.lerp(K.ash, a); rock.lerp(K.ash, a); } if (d > 0) { c.lerp(K.slime, d * .85); rock.lerp(K.slime, d); } }
+    c.lerp(rock, smooth(.93, .72, up)); c.lerp(K.deep, smooth(-25, -75, y) * .8); if (inTown(x, z, 16)) c.copy(K.pave);
     return c.multiplyScalar(.88 + .24 * noise(x * .3, z * .3));
   },
   _t: col(0),
@@ -116,7 +141,7 @@ const Outer = {
     const m = new THREE.Mesh(g, this.kit.terrain); m.userData.nocast = true; t.group = new THREE.Group(); t.group.add(m); this.grow(t); this.scene.add(t.group);
   },
   // free of streets, buildings and the express lanes
-  wild: (x, z) => !inSF(x, z, 24) && Math.hypot(x - GULP.x, z - GULP.z) > 175 && Math.hypot(x - CRUDE.x, z - CRUDE.z) > 165 && Math.hypot(x - BRR.x, z - BRR.z) > 150 && Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + 12 && Math.hypot(x - ROCKPEN.x, z - ROCKPEN.z) > 100,
+  wild: (x, z) => !inTown(x, z, 24) && Math.hypot(x - HARBOR.x, z - HARBOR.z) > 75 && Math.hypot(x - RLYEH.x, z - RLYEH.z) > 190 && Math.hypot(x - CINDER.x, z - CINDER.z) > 270 && !(x > NYC.x && x < BKN.x && Math.abs(z - NYC.z) < 40) && Math.hypot(x - GULP.x, z - GULP.z) > 175 && Math.hypot(x - CRUDE.x, z - CRUDE.z) > 165 && Math.hypot(x - BRR.x, z - BRR.z) > 150 && Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + 12 && Math.hypot(x - ROCKPEN.x, z - ROCKPEN.z) > 100,
   grow(t) {
     const k = this.kit, seed = t.i * 31 + t.j * 7.7, R = (i, n) => hash2(i * 1.37 + seed, n + t.j * .61), g = groundAt, cx = t.x + TILE / 2, cz = t.z + TILE / 2, dry = dryness(cx, cz), ice = cold(cx, cz), oil = oily(cx, cz), rocks = [], reef = [], grass = [], weed = [];
     const spot = (i, n) => { const x = t.x + R(i, n) * TILE, z = t.z + R(i, n + 1) * TILE; return this.wild(x, z) && outside(x, z) ? [x, z] : null; };
@@ -166,14 +191,14 @@ const Outer = {
   },
   ride(L, k) { // told as you pass a stop: where you are, and where the water is taking you
     const n = L.pts.length, next = L.stops.reduce((a, s) => ((s.k - k + n) % n) < ((a.k - k + n) % n) ? s : a), m = ((next.k - k + n) % n) * 12;
-    ui.phoneOnce('conveyor', 'Cousin Hammer', "That's the Conveyor. It runs all the way out to San Francisquid and the towns. Blue goes west first, amber goes north first. Steer out of it when you see your stop.");
+    ui.phoneOnce('conveyor', 'Cousin Hammer', "That's the Conveyor. It runs all the way out to San Fransquidsco, New Orca and the towns. Blue goes west first, amber goes east first. Steer out of it when you see your stop.");
     if (m < 420 && this.lastStop !== next.name + L.way) { this.lastStop = next.name + L.way; ui.note(next.name, 'Next stop. Steer out of the current to get off'); }
   },
   update(cam, t) {
     const i0 = (cam.x - WORLD.x0) / TILE, j0 = (cam.z - WORLD.z0) / TILE, r = NEAR / TILE, due = []; const start = performance.now(), busy = () => performance.now() - start > (G.mode === 'title' ? 9 : 4);
     for (const q of this.tiles.values()) if (q.group) q.group.visible = Math.hypot(q.i + .5 - i0, q.j + .5 - j0) < r + .8;
     for (let i = Math.max(0, Math.floor(i0 - r)); i <= Math.min((WORLD.x1 - WORLD.x0) / TILE - 1, i0 + r); i++) for (let j = Math.max(0, Math.floor(j0 - r)); j <= Math.min((WORLD.z1 - WORLD.z0) / TILE - 1, j0 + r); j++) {
-      const d = Math.hypot(i + .5 - i0, j + .5 - j0); if (d > r + .8 || (WORLD.x0 + (i + .5) * TILE > -HALF && WORLD.z0 + (j + .5) * TILE > -HALF)) continue; const q = this.tiles.get(this.key(i, j)); if (!q?.group) due.push([d, i, j]);
+      const d = Math.hypot(i + .5 - i0, j + .5 - j0); if (d > r + .8 || !outside(WORLD.x0 + (i + .5) * TILE, WORLD.z0 + (j + .5) * TILE)) continue; const q = this.tiles.get(this.key(i, j)); if (!q?.group) due.push([d, i, j]);
     }
     if (due.length) { due.sort((a, b) => a[0] - b[0]); for (const [d, i, j] of due) { if (d * TILE > 420 && busy()) break; this.show(this.tile(i, j)); } } // the closest ground can't wait
     // places: nearest first, a few milliseconds at a time, all at once if you are nearly there
@@ -188,9 +213,9 @@ const Outer = {
   },
   // every region has its own water. Returns how much thicker the haze is
   sky(rows, cam) {
-    const x = cam.x, z = cam.z; if (cam.y > SURF || Math.max(-x, -z) < HALF) return 1; const mix = (k, r, g, b, m = 1) => { for (let i = 0; i < 3; i++) { const c = rows[i], l = (c[0] + c[1] + c[2]) / 3; c[0] = lerp(c[0], (c[0] * .6 + l * .4) * r, k * m); c[1] = lerp(c[1], (c[1] * .6 + l * .4) * g, k * m); c[2] = lerp(c[2], (c[2] * .6 + l * .4) * b, k * m); } };
-    const dry = dryness(x, z), ice = cold(x, z), oil = oily(x, z), sf = 1 - smooth(60, 420, rectD(x, z, SFC.x - SFC.half, -1560, SFC.x + SFC.half, SFC.z + SFC.half));
-    if (dry) mix(dry, 1.6, 1.02, .92); if (ice) mix(ice, 1.25, 1.1, 1.14); if (oil) mix(oil, 1.0, .72, .7); if (sf) mix(sf, 1.12, 1, 1); return 1 + oil * .2 - ice * .12 - dry * .08;
+    const x = cam.x, z = cam.z; if (cam.y > SURF || !outside(x, z)) return 1; const mix = (k, r, g, b, m = 1) => { for (let i = 0; i < 3; i++) { const c = rows[i], l = (c[0] + c[1] + c[2]) / 3; c[0] = lerp(c[0], (c[0] * .6 + l * .4) * r, k * m); c[1] = lerp(c[1], (c[1] * .6 + l * .4) * g, k * m); c[2] = lerp(c[2], (c[2] * .6 + l * .4) * b, k * m); } };
+    const dry = dryness(x, z), ice = cold(x, z), oil = oily(x, z), ny = 1 - smooth(40, 380, Math.min(boxD(NYC, x, z), boxD(BKN, x, z))), old = drowned(x, z), ash = ashy(x, z), sf = 1 - smooth(60, 420, rectD(x, z, SFC.x - SFC.half, -1560, SFC.x + SFC.half, SFC.z + SFC.half));
+    if (dry) mix(dry, 1.6, 1.02, .92); if (ice) mix(ice, 1.25, 1.1, 1.14); if (oil) mix(oil, 1.0, .72, .7); if (sf) mix(sf, 1.12, 1, 1); if (ny) mix(ny, 1.05, .97, 1.02); if (old) mix(old, .62, .98, .62); if (ash) mix(ash, 1.3, .7, .62); return 1 + old * .25 + ash * .15 + oil * .2 - ice * .12 - dry * .08;
   },
 };
 outerGround = (x, z) => Outer.ground(x, z);

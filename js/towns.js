@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // towns.js: everywhere beyond Atlantis.
-//   San Francisquid  a big city on three hills, with the Golden Bait Bridge and Alcatrawl
+//   San Fransquidsco  a big city on three hills, with the Golden Bait Bridge and Alcatrawl
 //   Dry Gulp         a timber town on a desert of red sand, next to a lake of brine
 //   Crudewater       an oil town under the legs of a rig
 //   Brrmuda          a village and a research station under the ice
@@ -26,7 +26,7 @@ function onSlope(x, z, w, d, sides, build, stone = '#8c8678') {
 const lampPost = (x, z, c = '#ffd9a0') => { level(x, z); pCyl(x, 0, z, .26, 8, '#2b3b42', { seg: 6 }); pBox(x, 7.9, z, 1.5, .25, 1.5, '#2b3b42'); pCyl(x, 8.1, z, .55, 1.3, c, { emi: 1.1, seg: 6, top: .8 }); pCyl(x, 9.4, z, .8, .6, '#2b3b42', { seg: 6, top: .1 }); glow(x, 8.7, z, 12, c); LIFT = 0; };
 const crateStack = (x, z, n, R) => { for (let i = 0; i < n; i++) { const a = R(0, TAU), q = R(0, 4), s = R(1.4, 2.4); pBox(x + Math.sin(a) * q, 0, z + Math.cos(a) * q, s, s, s, R.of(['#7a5b3c', '#6b4d34', '#8a6a48']), { ry: R(0, 1.5) }); } };
 
-// === San Francisquid ==========================================================================================
+// === San Fransquidsco ==========================================================================================
 GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
 {
   const X = SFC.x, Z = SFC.z, jobs = [], LADY = ['#b9a8a2', '#a9b7b0', '#c6b994', '#9fb0bf', '#c2a59a', '#b3b49a', '#a8a0b8', '#cfc8b6'], ORANGE = '#a8452c', CREAM = '#d8d0bd';
@@ -63,7 +63,7 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
       const s = 39 * .2; pCyl(cx, LOBBY + n * FLOOR, cz, s * q, h * .24, '#dad6c8', { seg: 4, top: .03, ry: Math.PI / 4 }); for (const a of [-1, 1]) pBox(cx + a * 9, LOBBY + h * .3, cz, 3.4, h * .42, 7, '#c9c6ba'); pBall(cx, LOBBY + n * FLOOR + h * .24, cz, 1, '#ffdf9a', { emi: 1.4, seg: 8 }); glow(cx, LOBBY + n * FLOOR + h * .24, cz, 30, '#ffdf9a'); MAPB.push([cx, cz, 44, 44, 140]);
       sign('TRANS-ABYSSAL PYRAMID', cx, 9.5, cz + 22.4, 0, 26, '#ffe3b0', '#8fd8e8'); })); },
     '1,0': (cx, cz) => jobs.push(() => onSlope(cx, cz - 6, 48, 36, [0, 2], () => { civic(cx, cz - 6, 48, 36, 3, '#8b8f8c', RIBBON, 5); sign('S.F.P.D. HARPOON DIVISION', cx, 14, cz + 13.6, 0, 34, '#5aa0ff', '#ffffff'); MAPB.push([cx, cz - 6, 48, 36, 30]); glow(cx, 24, cz - 6, 26, '#3f7bff'); })),
-    '-1,1': (cx, cz) => jobs.push(() => onSlope(cx, cz - 6, 46, 34, [0, 2], () => { civic(cx, cz - 6, 46, 34, 4, '#b5b6a8', PUNCHED, 11); pBox(cx, 27.5, cz - 6, 3, 13, 3, '#ff4a5e', { emi: 1 }); pBox(cx, 32.5, cz - 6, 11, 3, 3, '#ff4a5e', { emi: 1 }); sign('SAN FRANCISQUID GENERAL', cx, 17, cz + 12.6, 0, 32, '#ff4a5e', '#ffffff'); MAPB.push([cx, cz - 6, 46, 34, 24]); glow(cx, 33, cz - 6, 26, '#ff4a5e'); })),
+    '-1,1': (cx, cz) => jobs.push(() => onSlope(cx, cz - 6, 46, 34, [0, 2], () => { civic(cx, cz - 6, 46, 34, 4, '#b5b6a8', PUNCHED, 11); pBox(cx, 27.5, cz - 6, 3, 13, 3, '#ff4a5e', { emi: 1 }); pBox(cx, 32.5, cz - 6, 11, 3, 3, '#ff4a5e', { emi: 1 }); sign('SAN FRANSQUIDSCO GENERAL', cx, 17, cz + 12.6, 0, 32, '#ff4a5e', '#ffffff'); MAPB.push([cx, cz - 6, 46, 34, 24]); glow(cx, 33, cz - 6, 26, '#ff4a5e'); })),
     '2,2': (cx, cz) => jobs.push(() => { LIFT = groundAt(cx, cz); const n = POI.sprays.length; spray(cx, cz); POI.sprays.length = n; LIFT = 0; }),
     // Union Scuare: a lawn of kelp, and a column with a squid on top
     '0,0': (cx, cz) => jobs.push(() => { LIFT = groundAt(cx, cz); pBox(cx, -6, cz, 58, 6.6, 58, '#a39e90', { solid: 1 }); pBox(cx, .6, cz, 20, 1, 20, '#b9b4a6', { solid: 1 }); pCyl(cx, 1.6, cz, 1.9, 34, CREAM, { seg: 14, top: .8, solid: 1 }); pCyl(cx, 35.6, cz, 3, 1, TRIM, { seg: 14 }); pCyl(cx, 36.6, cz, 1.3, 6.5, COPPER, { seg: 10, top: .15 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; pRod(V(cx + Math.sin(a), 37.5, cz + Math.cos(a)), V(cx + Math.sin(a) * 3.4, 39.5 - (i % 2), cz + Math.cos(a) * 3.4), .28, COPPER, { top: .3 }); } glow(cx, 40, cz, 20, '#ffe3b0');
@@ -122,7 +122,7 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
     for (const [y, h] of [[by + 38, 8], [by + 76, 7.5], [by + 111, 7], [topY - 9, 7]]) { pBox(bx, y, tz, 26, h, 4.4, ORANGE, { solid: 1 }); for (let k = 0; k < 7; k++) pBox(bx + (k - 3) * 3.3, y + .8, tz, .7, h - 1.6, 5, '#934029'); pBox(bx, y + h, tz, 27, .7, 5.4, '#934029'); }
     for (const s of [-1, 1]) { pBeam(V(bx - 13, g + 30, tz), V(bx + 13, by - 10, tz + s * .2), 2.2, 2.2, ORANGE); pBeam(V(bx + 13, g + 30, tz), V(bx - 13, by - 10, tz), 2.2, 2.2, ORANGE); glow(bx + s * 15, topY + 3, tz, 24, '#ff5a3d'); pBall(bx + s * 15, topY + 1, tz, .9, '#ff5a3d', { emi: 1.5, seg: 7 }); glow(bx + s * 15, by + 60, tz + 7, 26, '#ffb060'); }
   });
-  jobs.push(() => { for (const [z, t] of [[bz0 + 6, 'THE GOLDEN BAIT BRIDGE'], [bz1 - 2, 'WELCOME TO SAN FRANCISQUID']]) { LIFT = by; for (const s of [-1, 1]) pBox(bx + s * 15, -6, z, 2, 20, 2, ORANGE, { solid: 1 }); pBox(bx, 12, z, 32, 1.6, 1.8, ORANGE, { solid: 1 }); sign(t, bx, 16, z + 1.1, 0, 28, '#ffcb80', '#ff8a5a'); LIFT = 0; } });
+  jobs.push(() => { for (const [z, t] of [[bz0 + 6, 'THE GOLDEN BAIT BRIDGE'], [bz1 - 2, 'WELCOME TO SAN FRANSQUIDSCO']]) { LIFT = by; for (const s of [-1, 1]) pBox(bx + s * 15, -6, z, 2, 20, 2, ORANGE, { solid: 1 }); pBox(bx, 12, z, 32, 1.6, 1.8, ORANGE, { solid: 1 }); sign(t, bx, 16, z + 1.1, 0, 28, '#ffcb80', '#ff8a5a'); LIFT = 0; } });
 
   // --- Alcatrawl
   jobs.push(() => {
@@ -135,7 +135,7 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
     pCyl(x - 38, 0, z + 20, .5, 18, DARK, { seg: 5 }); pCyl(x - 38, 18, z + 20, 4.4, 7, '#8a5a44', { seg: 12, solid: 1 }); pCyl(x - 38, 25, z + 20, 4.8, 2.4, '#5d4236', { seg: 12, top: .1 }); for (let i = 0; i < 4; i++) pRod(V(x - 38 + Math.sin(i * 1.57) * 4.6, 0, z + 20 + Math.cos(i * 1.57) * 4.6), V(x - 38 + Math.sin(i * 1.57) * 3.4, 18, z + 20 + Math.cos(i * 1.57) * 3.4), .3, DARK);
     sign('ALCATRAWL FEDERAL PEN', x - 6, 11, z + 4.6, 0, 40, '#ffe3b0', '#ff8a5a'); sign('NO VISITORS. NO SHARKS.', x + 1, 5, z + 33.6, 0, 20, '#ffe3b0', '#ff8a5a'); MAPB.push([x, z, 92, 66, 20], [x - 6, z - 8, 62, 24, 70]); crateStack(x + 14, z + 20, 6, R);
   });
-  Outer.place('San Francisquid', X, Z, jobs, () => {
+  Outer.place('San Fransquidsco', X, Z, jobs, () => {
     // three cable cars climb the hills all day
     const body = '#6e2f2a', cream = '#cdbf9a', g = merge([box(3.4, .5, 9.6, '#3a2c26', mat(0, .9, 0)), box(3.2, 1.3, 9.2, body, mat(0, 1.7, 0)), box(3.3, .22, 9.4, cream, mat(0, 2.45, 0)), box(3.7, .3, 10, cream, mat(0, 5.2, 0)), box(2.3, .6, 7.6, body, mat(0, 5.6, 0)), ...[-1, 1].flatMap(s => [-4.4, -2.2, 0, 2.2, 4.4].map(z => box(.18, 2.7, .18, cream, mat(s * 1.5, 3.8, z)))), box(3, 2.4, 3.4, '#86a6a4', mat(0, 3.8, 0)), ...[-1, 1].map(s => box(.5, .5, .2, col('#ffdc90').multiplyScalar(2.4), mat(0, 2.9, s * 4.75))), ...[-3.2, 3.2].flatMap(z => [-1.2, 1.2].map(x => cyl(.55, .55, .3, 10, '#2a2e30', mat(x, .55, z, 0, 0, Math.PI / 2))))]), m = new THREE.MeshLambertMaterial({ vertexColors: true });
     LINES.concat([[0, X + PITCH, Z, 1]]).forEach(([dir, lx, lz, off], i) => { const M = new THREE.Mesh(g, m); G.scene.add(M); M.userData.far = 420; M.boundingSphere = new THREE.Sphere(V(), 7); M.frustumCulled = false; const car = { x: X, z: Z, M, tick(t) { const s = Math.sin(t * .022 + i * 2 + (off ? Math.PI : 0)) * (SFC.half - 20), q = off ? 0 : 0, px = dir ? lx + s : lx + q, pz = dir ? lz + q : lz + s, h = groundAt(px, pz), k = 4, a = dir ? groundAt(px + k, pz) - groundAt(px - k, pz) : groundAt(px, pz + k) - groundAt(px, pz - k); M.position.set(px, h, pz); M.rotation.set(-Math.atan2(a, 2 * k), dir ? Math.PI / 2 : 0, 0, 'YXZ'); M.visible = near(M.position, G.cam.pos, 420); } }; delete M.userData.far; Outer.moving.push(car); });

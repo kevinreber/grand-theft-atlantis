@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
-// leviathan.js: the Leviathan, a sea serpent 340 m long that patrols the open
-// water west of the city. The body follows the exact path the head took, so it
+// leviathan.js: the Leviathan, a sea serpent 340 m long that patrols the
+// Open Blue, half way between Atlantis and San Fransquidsco. The body follows the exact path the head took, so it
 // pours over hills and arcs out of the sea.
 // ---------------------------------------------------------------------------
-const LV = { bite: 24, len: 340, step: 8, nodes: 46, hp: 2600, prize: 4000 };
+const LV = { dx: -630, dz: -680, bite: 24, len: 340, step: 8, nodes: 46, hp: 2600, prize: 4000 };
 // how thick the body is, by distance behind the head
 const lvR = s => { const K = [[-6, 8], [0, 8], [18, 7.9], [45, 9.4], [85, 11.4], [140, 11.8], [200, 9.8], [255, 6.4], [300, 3.4], [340, .9]]; for (let i = 1; i < K.length; i++) if (s <= K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth(K[i - 1][0], K[i][0], s)); return .9; };
 function leviathanGeo() {
@@ -97,10 +97,10 @@ const LV_BEND = `uniform vec3 uP[${LV.nodes}]; uniform vec3 uU[${LV.nodes}]; uni
     p=m+R*p.x+U*p.y+T*max(p.z,0.); n=R*n.x+U*n.y+T*n.z; }`;
 const Leviathan = {
   name: 'The Leviathan', icon: 'L', tint: '#7fc8d8', blood: [.16, .05, .1], beaten: ['NASTY, BRUTISH AND LONG', 'The Leviathan is beaten'], hp: LV.hp, max: LV.hp, prize: LV.prize, on: false,
-  pos: V(-560, 90, 60), dir: V(0, 0, -1), up: V(0, 1, 0), vel: V(), trail: [], state: 'cruise', t: 0, cd: 6, jaw: .06, jawTo: .06, sp: 16, way: 0, breachIn: 18, phase: 0, mouth: V(), slip: 0,
+  pos: V(LV.dx - 560, 90, LV.dz + 60), dir: V(0, 0, -1), up: V(0, 1, 0), vel: V(), trail: [], state: 'cruise', t: 0, cd: 6, jaw: .06, jawTo: .06, sp: 16, way: 0, breachIn: 18, phase: 0, mouth: V(), slip: 0,
   // where it swims: x, height above the sea bed, z
-  route: [[-540, 60, -200], [-640, 45, -330], [-690, 70, -120], [-600, 50, 120], [-690, 60, 330], [-620, 50, 560], [-500, 65, 640], [-480, 50, 420], [-560, 70, 220]],
-  zone: p => p.x < -436 && p.x > -850 && p.z > -440 && p.z < 780,
+  route: [[-540, 60, -200], [-640, 45, -330], [-690, 70, -120], [-600, 50, 120], [-690, 60, 330], [-620, 50, 560], [-500, 65, 640], [-480, 50, 420], [-560, 70, 220]].map(([x, y, z]) => [x + LV.dx, y, z + LV.dz]),
+  zone: p => p.x < LV.dx - 436 && p.x > LV.dx - 850 && p.z > LV.dz - 440 && p.z < LV.dz + 780,
   init(scene) {
     const N = LV.nodes; this.P = [...Array(N)].map(() => V()); this.U = [...Array(N)].map(() => V(0, 1, 0)); this.uL = { value: { x: 0, y: 0, z: 1, w: 0 } };
     const m = beastMat({ key: 'leviathan', size: 2.6, deep: .34, gloss: .4, climb: 'z', hot: '#7fe8ff', head: LV_BEND, uniforms: { uP: { value: this.P }, uU: { value: this.U }, uL: this.uL }, bend: 'vec3 bN=vec3(0.,1.,0.); bend(transformed,bN);', bendNormal: 'vec3 bP=position; bend(bP,objectNormal);' });
@@ -123,8 +123,8 @@ const Leviathan = {
     this.jawTo = .05 + .03 * Math.sin(G.t * .7);
     if (S === 'cruise') {
       const w = this.route[this.way]; to.set(w[0], groundAt(w[0], w[2]) + w[1], w[2]).sub(this.pos); if (to.x * to.x + to.z * to.z < 1600) this.way = (this.way + 1) % this.route.length; this.breachIn -= dt;
-      if (this.breachIn < 0 && this.pos.x < -470) { this.breachIn = rnd(30, 50); this.go('breach', 9); }
-      if (d < 260 && this.on) ui.phoneOnce('leviathan', 'Cousin Hammer', TOUCH ? 'That shape out west is the Leviathan. Kelp or ink hides you. If it bites, hold Boost to tear loose, or enjoy the view.' : 'That shape out west is the Leviathan. Kelp or ink hides you. If it bites, hold Shift to tear loose, or enjoy the view.');
+      if (this.breachIn < 0 && this.pos.x < LV.dx - 470) { this.breachIn = rnd(30, 50); this.go('breach', 9); }
+      if (d < 260 && this.on) ui.phoneOnce('leviathan', 'Cousin Hammer', TOUCH ? 'That shape in the blue is the Leviathan. Kelp or ink hides you. If it bites, hold Boost to tear loose, or enjoy the view.' : 'That shape in the blue is the Leviathan. Kelp or ink hides you. If it bites, hold Shift to tear loose, or enjoy the view.');
       if (this.cd < 0 && this.sees() && d < (this.sore > 0 ? 300 : 120)) { this.go('stalk', rnd(4, 6)); Beasts.roar(this.mouth, 62, 3.2); }
     } else if (S === 'stalk') { // ring round the shark, closing in
       const a = Math.atan2(this.pos.x - P.pos.x, this.pos.z - P.pos.z) + .7, r = 88; to.set(P.pos.x + Math.sin(a) * r, P.pos.y + 14, P.pos.z + Math.cos(a) * r).sub(this.pos); sp = 34; turn = .85; if (this.t < 0) this.go('rear', 6);
@@ -134,9 +134,9 @@ const Leviathan = {
       this.jawTo = .7; sp = 84; turn = this.mouth.distanceTo(this.aim) > 45 ? .9 : .4; to.copy(this.aim).sub(this.pos); if (to.dot(this.dir) < 20) to.copy(this.dir);
       if (G.mode === 'play' && d < (P.veh ? 11 : 8.5)) { hurtRide(12, 'Leviathan'); Sound.crunch(); G.shake = 1; FX.bubbles(P.pos, 50, 12, .6); if (P.veh) { this.go('pass', 2.5); this.cd = 5; } else if (G.mode === 'play') { this.go('carry', 7); this.slip = 0; this.held = 0; this.nip = 1.1; ui.note('In its jaws', TOUCH ? 'Hold Boost to tear loose' : 'Hold Shift to tear loose'); } } else if (this.t < 0) this.go('pass', 2.2);
     } else if (S === 'pass') { to.copy(this.dir).setY(.1); sp = 48; if (this.t < 0) { this.cd = 3; this.go(d < 330 ? 'stalk' : 'cruise', rnd(3.5, 6)); } }
-    else if (S === 'dive') { to.copy(this.pos).sub(P.pos).setY(0).normalize(); if (!this.zone(this.pos)) to.set(-620 - this.pos.x, 0, 100 - this.pos.z).normalize(); to.y = -.3; sp = 56; turn = .9; if (this.t < 0) this.go('cruise'); }
+    else if (S === 'dive') { to.copy(this.pos).sub(P.pos).setY(0).normalize(); if (!this.zone(this.pos)) to.set(LV.dx - 620 - this.pos.x, 0, LV.dz + 100 - this.pos.z).normalize(); to.y = -.3; sp = 56; turn = .9; if (this.t < 0) this.go('cruise'); }
     else if (S === 'breach' || S === 'carry') { // up and out of the sea in one long arc
-      const carry = S === 'carry'; if (this.pos.y < SURF - 4 && !this.flew) { to.set(this.dir.x, 0, this.dir.z); if (this.pos.x > -500) to.set(-1, 0, this.dir.z); to.normalize().multiplyScalar(.75).setY(1); sp = carry ? 66 : 54; turn = 1.15; } else { this.flew = (this.flew || 0) + dt; if (this.flew < .1) { Sound.splash(); FX.bubbles(this.pos, 120, 22, 1.4); G.shake = Math.max(G.shake, .7 * clamp(1.4 - d / 200, 0, 1)); } to.copy(this.dir); this.fly = (this.fly ?? this.vel.y) - 25 * dt; to.multiplyScalar(this.sp).setY(this.fly); turn = 3; sp = Math.max(to.length(), 26);
+      const carry = S === 'carry'; if (this.pos.y < SURF - 4 && !this.flew) { to.set(this.dir.x, 0, this.dir.z); if (this.pos.x > LV.dx - 500) to.set(-1, 0, this.dir.z); to.normalize().multiplyScalar(.75).setY(1); sp = carry ? 66 : 54; turn = 1.15; } else { this.flew = (this.flew || 0) + dt; if (this.flew < .1) { Sound.splash(); FX.bubbles(this.pos, 120, 22, 1.4); G.shake = Math.max(G.shake, .7 * clamp(1.4 - d / 200, 0, 1)); } to.copy(this.dir); this.fly = (this.fly ?? this.vel.y) - 25 * dt; to.multiplyScalar(this.sp).setY(this.fly); turn = 3; sp = Math.max(to.length(), 26);
         if (carry && this.fly < 5) { P.pos.copy(this.mouth); P.vel.copy(this.dir).setY(0).normalize().multiplyScalar(20).setY(27); P.air = .3; this.free(); ui.big('SPAT OUT', '#7df3ff', 'It did not like the shirt', 2.4); this.go('breach', 4); this.cd = 9; }
         if (this.flew > .5 && this.pos.y < SURF - 6) { this.flew = 0; this.fly = undefined; Sound.splash(); FX.bubbles(this.pos, 150, 24, 1.5); G.shake = Math.max(G.shake, .8 * clamp(1.4 - d / 200, 0, 1)); if (carry) this.free(); this.go('cruise'); this.cd = Math.max(this.cd, 4); } }
       if (carry && this.state === 'carry') { P.pos.copy(this.mouth); P.vel.copy(this.vel); this.jawTo = .2; this.nip -= dt; if (this.nip < 0) { this.nip = 1.1; hurt(5, 'Leviathan'); Sound.crunch(); } if (P.boosting) this.slip += dt; if (this.slip > .8 || this.held > 150 || G.mode !== 'play') { this.free(true); P.vel.addScaledVector(_b.set(this.dir.z, .3, -this.dir.x), 34); P.pos.addScaledVector(_b, 9); this.go(this.flew ? 'breach' : 'pass', 3); this.cd = 5; } }

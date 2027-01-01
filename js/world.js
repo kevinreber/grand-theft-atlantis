@@ -6,10 +6,10 @@
 const TR = [860, 300, 330, 860];               // the trench runs along this line
 const segDist = (x, z, a) => { const dx = a[2] - a[0], dz = a[3] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 const rectD = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
-// gaps in the hills round Atlantis: west towards the desert and San Francisquid, north towards the ice
-const pass = (x, z) => Math.max(x < -600 ? 1 - smooth(50, 125, Math.abs(z - 75 + (noise(x * .02, 3) - .5) * 40)) : 0, z < -600 ? 1 - smooth(45, 105, Math.abs(x - 96 + (noise(z * .02, 7) - .5) * 30)) : 0);
+// gaps in the hills round Atlantis: west towards the desert and San Fransquidsco, north towards the ice, east towards New Orca
+const pass = (x, z) => Math.max(x > 600 ? 1 - smooth(50, 115, Math.abs(z + 335 + (noise(x * .02, 11) - .5) * 30)) : 0, x < -600 ? 1 - smooth(50, 125, Math.abs(z - 75 + (noise(x * .02, 3) - .5) * 40)) : 0, z < -600 ? 1 - smooth(45, 105, Math.abs(x - 96 + (noise(z * .02, 7) - .5) * 30)) : 0);
 const rimLift = (x, z) => 95 + noise(x * .02, z * .02) * 50;
-const TEMPLE = { x: 0, z: -640 }, VOLC = { x: -610, z: -600 };
+const TEMPLE = { x: 0, z: -640 }, VOLC = { x: -610, z: -600 }, CINDER = { x: -2390, z: -2010 }; // CINDER is the lava field where Barnaclysm walks
 function rawHeight(x, z) {
   const flat = Math.min(rectD(x, z, -CITY - 14, -CITY - 14, CITY + 14, CITY + 14), rectD(x, z, CITY, -210, 670, 210));
   const m = smooth(4, 110, flat);
@@ -27,7 +27,7 @@ const GN = 300, GS = HALF * 2 / GN, HM = new Float32Array((GN + 1) * (GN + 1));
 for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) HM[j * (GN + 1) + i] = rawHeight(i * GS - HALF, j * GS - HALF);
 let outerGround = null; // the ground beyond this square, set by outer.js
 function groundAt(x, z) {
-  if (outerGround && (x < -HALF || z < -HALF)) return outerGround(x, z);
+  if (outerGround && (x < -HALF || z < -HALF || x > HALF)) return outerGround(x, z);
   const fx = clamp((x + HALF) / GS, 0, GN - .001), fz = clamp((z + HALF) / GS, 0, GN - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * (GN + 1) + i;
   return lerp(lerp(HM[o], HM[o + 1], u), lerp(HM[o + GN + 1], HM[o + GN + 2], u), v);
 }
@@ -370,7 +370,7 @@ function buildWorld(scene) {
   tm.onBeforeCompile = s => { // roads are drawn by the shader, so their edges stay crisp
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
       { vec2 p=vOW.xz; float dist=length(vOW-cameraPosition), far=smoothstep(320.,120.,dist), near=smoothstep(110.,25.,dist);
-        vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 sfp=abs(p-vec2(${SFC.x}.,${SFC.z}.)); float sf=step(max(sfp.x,sfp.y),${SFC.half + 14}.), city=max(sf,step(max(abs(p.x),abs(p.y)),${(CITY + 14).toFixed(1)})), steep=smoothstep(.9,.7,wn.y);
+        vec3 wn=inverseTransformDirection(normal,viewMatrix); float town=min(${BOX_GLSL(SFC, 'p')},min(${BOX_GLSL(NYC, 'p')},${BOX_GLSL(BKN, 'p')})), sf=step(town,14.), city=max(sf,step(max(abs(p.x),abs(p.y)),${(CITY + 14).toFixed(1)})), steep=smoothstep(.9,.7,wn.y);
         vec4 a=texture2D(oN,p*.013), b=texture2D(oN,p*.09), c=texture2D(oN,p*.6);
         vec4 st=texture2D(oN,vec2((p.x+p.y)*.01,vOW.y*.05+a.b*.3)); // rock strata on slopes
         float grain=mix(1.,.72+.56*c.b,near)*(.7+.6*a.b)*(.84+.32*b.b);
@@ -379,10 +379,10 @@ function buildWorld(scene) {
         diffuseColor.rgb*=1.+.09*sin(rp)*near*wild;
         vec2 bump=(b.rg-.5)*(.35+steep*1.2)+(c.rg-.5)*.55*near+vec2(.94,.34)*cos(rp)*.2*near*wild; bump*=1.-city*.75;
         normal=normalize(normal+(viewMatrix*vec4(bump.x,0.,bump.y,0.)).xyz);
-        float vd=length(p-vec2(${VOLC.x}.,${VOLC.z}.)); if(vd<240.){ // lava glows through cracks in the volcano
+        float vd=min(length(p-vec2(${VOLC.x}.,${VOLC.z}.)),length(p-vec2(${CINDER.x}.,${CINDER.z}.))); if(vd<240.){ // lava glows through cracks in the volcano
           float cr=abs(texture2D(oN,p*.0105+3.1).b-.5)+abs(b.b-.5)*.05, wd=mix(.004,.03,smoothstep(230.,20.,vd)); float l=smoothstep(wd,wd*.2,cr)*smoothstep(238.,150.,vd); float pu=.75+.25*sin(oT.x*.9+vd*.12);
           diffuseColor.rgb*=.8; totalEmissiveRadiance+=mix(vec3(1.,.13,.01),vec3(1.,.55,.12),l*l)*l*pu*1.6; oGlow+=vec3(1.,.38,.08)*l*l*pu*.8+vec3(.5,.1,.01)*smoothstep(wd*4.,0.,cr)*.12*smoothstep(238.,150.,vd); }
-        if(max(abs(p.x),abs(p.y))<${(CITY + 12).toFixed(1)}||max(sfp.x,sfp.y)<${SFC.half + 12}.){
+        if(max(abs(p.x),abs(p.y))<${(CITY + 12).toFixed(1)}||town<12.){
           vec2 g=abs(mod(p+42.,84.)-42.); float d=min(g.x,g.y), aa=max(fwidth(d),.02);
           float road=1.-smoothstep(9.-aa,9.+aa,d), curb=(1.-smoothstep(12.-aa,12.+aa,d))*(1.-road);
           vec2 tl=p/3.,tf=abs(fract(tl)-.5),ti=floor(tl); float ta=max(fwidth(tl.x)+fwidth(tl.y),.004), joint=smoothstep(.5-.018-ta,.5,max(tf.x,tf.y))*far; // paving stones
@@ -416,7 +416,7 @@ function buildWorld(scene) {
       float solid=1.-smoothstep(.05,.3,vEmi);
       diffuseColor.rgb*=mix(1.,(.84+.34*a.b)*(.86+.28*b.b)*(an.y>.6?1.:.86+.28*st.b),solid);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.36,.6,.42),solid*smoothstep(.5,.68,a.b+(b.b-.5)*.4)*smoothstep(38.,0.,vOW.y)*.4); // algae climbs from the seabed
-      float town=solid*max(step(max(abs(vOW.x),abs(vOW.z)),${(CITY + 14).toFixed(1)}),step(${HALF}.,max(-vOW.x,-vOW.z))), upright=1.-smoothstep(.1,.4,an.y); // years of weather on the city's buildings
+      float town=solid*max(step(max(abs(vOW.x),abs(vOW.z)),${(CITY + 14).toFixed(1)}),step(${HALF}.,max(abs(vOW.x),-vOW.z))), upright=1.-smoothstep(.1,.4,an.y); // years of weather on the city's buildings
       vec4 run=texture2D(oN,vec2(uw.x*.31+.13,vOW.y*.014)), fine=texture2D(oN,uw*.7);
       diffuseColor.rgb*=1.-town*upright*(.34*smoothstep(.5,.74,run.b)*smoothstep(.3,.65,a.b)+.2*(1.-smoothstep(0.,4.,vOW.y)));      // streaks run down the walls
       diffuseColor.rgb*=1.+town*(fine.b-.5)*.5*near;

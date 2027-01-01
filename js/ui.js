@@ -33,7 +33,7 @@ function nextPhone() { if (Talk.on) { phoneBusy = true; setTimeout(nextPhone, 50
 const BASE = { x: WORLD.x0, z: WORLD.z0, k: .5 }, mapCv = document.createElement('canvas'); let MV = BASE;
 const m2 = (x, z) => [(x - MV.x) * MV.k, (z - MV.z) * MV.k]; // north (up) is -z, east (right) is +x
 const mapR = (cx, cz, w, d, c) => { const [a, b] = m2(cx - w / 2, cz - d / 2), x = mapCv.getContext('2d'); x.fillStyle = c; x.fillRect(a, b, w / 2, d / 2); };
-const mapStreets = (cx, cz, n) => { const w = n * PITCH; mapR(cx, cz, w * 2 + 24, w * 2 + 24, '#2b5563'); for (let i = -n; i <= n; i++) { mapR(cx + i * PITCH, cz, 16, w * 2 + 16, '#d8f3ee'); mapR(cx, cz + i * PITCH, w * 2 + 16, 16, '#d8f3ee'); } };
+const mapStreets = (cx, cz, n, m = n) => { const w = n * PITCH * 2, h = m * PITCH * 2; mapR(cx, cz, w + 24, h + 24, '#2b5563'); for (let i = -n; i <= n; i++) mapR(cx + i * PITCH, cz, 16, h + 16, '#d8f3ee'); for (let i = -m; i <= m; i++) mapR(cx, cz + i * PITCH, w + 16, 16, '#d8f3ee'); };
 function mapPlace(L) { for (const [a, b, w, d, h, c] of L) mapR(a, b, w, d, c || (h > 60 ? '#17323f' : h > 25 ? '#1d3f4d' : '#24505d')); }
 function mapStreams() {
   const x = mapCv.getContext('2d'); x.setLineDash([9, 6]); for (const L of STREAMS) { x.strokeStyle = L.long ? L.way > 0 ? 'rgba(60,215,255,.9)' : 'rgba(255,170,80,.9)' : 'rgba(110,250,255,.75)'; x.lineWidth = L.long ? 4 : 3; x.beginPath(); L.pts.forEach((p, i) => { const [a, b] = m2(p.x, p.z); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.stroke(); } x.setLineDash([]);
@@ -41,8 +41,8 @@ function mapStreams() {
 // the sea bed beyond Atlantis is drawn a few rows at a time while you play. Returns true when it is done
 let mapRow = 0; function mapRows(n) {
   const S = 12, W = (WORLD.x1 - WORLD.x0) / S, H = (WORLD.z1 - WORLD.z0) / S; if (mapRow >= H) return true; const x = mapCv.getContext('2d'), c = col(0), m = Math.min(n, H - mapRow), px = S / 2; let last = 0;
-  for (let j = mapRow; j < mapRow + m; j++) for (let i = W - 1; i >= 0; i--) { const wx = WORLD.x0 + (i + .5) * S, wz = WORLD.z0 + (j + .5) * S; if (wx > -HALF && wz > -HALF) continue; const h = outerHeight(wx, wz), k = clamp((h + 90) / 230, 0, 1), sh = .62 + k * .55 + clamp((last - h) * .012, -.16, .16); last = h; Outer.paint(c, wx, h, wz, 1); x.fillStyle = `rgb(${(8 + c.r * 190 * sh) | 0},${(34 + c.g * 205 * sh) | 0},${(62 + c.b * 190 * sh) | 0})`; x.fillRect(i * px, j * px, px, px); }
-  mapRow += m; if (mapRow >= H) { for (const c of COVER) if (c.kind === 'kelp' && Math.max(-c.x, -c.z) > HALF) { const [a, b] = m2(c.x, c.z); x.fillStyle = 'rgba(120,190,70,.6)'; x.beginPath(); x.arc(a, b, c.r / 2, 0, TAU); x.fill(); } mapStreets(SFC.x, SFC.z, SFC.n); for (const p of Outer.places) if (p.ready) mapPlace(p.foot || []); mapStreams(); } return mapRow >= H;
+  for (let j = mapRow; j < mapRow + m; j++) for (let i = W - 1; i >= 0; i--) { const wx = WORLD.x0 + (i + .5) * S, wz = WORLD.z0 + (j + .5) * S; if (!outside(wx, wz)) continue; const h = outerHeight(wx, wz), k = clamp((h + 90) / 230, 0, 1), sh = .62 + k * .55 + clamp((last - h) * .012, -.16, .16); last = h; Outer.paint(c, wx, h, wz, 1); x.fillStyle = `rgb(${(8 + c.r * 190 * sh) | 0},${(34 + c.g * 205 * sh) | 0},${(62 + c.b * 190 * sh) | 0})`; x.fillRect(i * px, j * px, px, px); }
+  mapRow += m; if (mapRow >= H) { for (const c of COVER) if (c.kind === 'kelp' && outside(c.x, c.z)) { const [a, b] = m2(c.x, c.z); x.fillStyle = 'rgba(120,190,70,.6)'; x.beginPath(); x.arc(a, b, c.r / 2, 0, TAU); x.fill(); } mapStreets(SFC.x, SFC.z, SFC.n); for (const c of [NYC, BKN]) mapStreets(c.x, c.z, c.nx, c.nz); for (const p of Outer.places) if (p.ready) mapPlace(p.foot || []); mapStreams(); } return mapRow >= H;
 }
 function drawMapBase() {
   mapCv.width = (WORLD.x1 - WORLD.x0) / 2; mapCv.height = (WORLD.z1 - WORLD.z0) / 2; const x = mapCv.getContext('2d'), n = 225, im = x.createImageData(n, n); x.fillStyle = '#123a52'; x.fillRect(0, 0, mapCv.width, mapCv.height);
@@ -61,7 +61,7 @@ function drawRadar() {
   x.save(); x.translate(C, C); x.rotate(yaw + Math.PI); const k = Z / BASE.k, [mx, mz] = m2(P.pos.x, P.pos.z); x.scale(k, k); x.drawImage(mapCv, -mx, -mz); Gangs.tint(x, mx, mz); x.restore();
   if (W.stars) { const [a, b] = T(W.last.x, W.last.z), r = (W.seen ? 26 : Math.min(26 + W.evade * 6, 110)) * Z; x.fillStyle = W.seen ? 'rgba(255,60,80,.3)' : 'rgba(255,205,60,.22)'; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); }
   const edge = (px, pz, r, c, ch) => { let [a, b] = T(px, pz); const d = Math.hypot(a - C, b - C); if (d > C - 30) { a = C + (a - C) / d * (C - 30); b = C + (b - C) / d * (C - 30); } icon(x, a, b, r, c, ch); };
-  { let s = nearest(POI.sprays); edge(s.x, s.z, 12, '#ff4fd8', 'S'); for (const L of STREAMS) if (L.long) { s = nearest(L.stops.map(q => q.p)); edge(s.x, s.z, 11, L.c, 'E'); } } War.radar(edge); Gangs.radar(x, T, edge); Arms.radar(edge); Locker.radar(edge); SideJobs.radar(edge); Yard.radar(edge); Beasts.radar(edge);
+  { let s = nearest(POI.sprays); edge(s.x, s.z, 12, '#ff4fd8', 'S'); for (const L of STREAMS) if (L.long) { s = nearest(L.stops.map(q => q.p)); edge(s.x, s.z, 11, L.c, 'E'); } } War.radar(edge); Gangs.radar(x, T, edge); Arms.radar(edge); Locker.radar(edge); SideJobs.radar(edge); Yard.radar(edge); Beasts.radar(edge); Pin.radar(edge);
   for (const t of items) if (!t.gone && t.kind !== 'ink' && !t.open && near(t.p, P.pos, 130)) { const [a, b] = T(t.p.x, t.p.z); x.fillStyle = t.kind === 'conch' ? '#ffd23d' : '#e6b6ff'; x.beginPath(); x.arc(a, b, 6, 0, TAU); x.fill(); }
   for (const c of cops) { const [a, b] = T(c.pos.x, c.pos.z), f = W.stars ? ((G.t * 5 | 0) % 2 ? '#ff4a5e' : '#4f8dff') : '#7fb0ff'; if (W.stars) { const h = Math.atan2(-c.dir.x * cs + c.dir.z * sn, c.dir.x * sn + c.dir.z * cs) - Math.PI / 2, R = Math.min(W.sight, 60) * Z; x.fillStyle = c.sees ? 'rgba(255,74,94,.35)' : 'rgba(120,180,255,.28)'; x.beginPath(); x.moveTo(a, b); x.arc(a, b, R, h - .55, h + .55); x.fill(); } x.fillStyle = f; x.strokeStyle = '#071420'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 7, 0, TAU); x.fill(); x.stroke(); }
   arrow(x, C, C, -(P.yaw - yaw), 15); x.restore();
@@ -69,33 +69,34 @@ function drawRadar() {
   const arc = (a0, a1, v, c, bg) => { x.lineWidth = 11; x.lineCap = 'round'; x.strokeStyle = bg; x.beginPath(); x.arc(C, C, C - 8, a0, a1); x.stroke(); if (v > .01) { x.strokeStyle = c; x.beginPath(); x.arc(C, C, C - 8, a0, a0 + (a1 - a0) * v); x.stroke(); } };
   arc(Math.PI * .56, Math.PI * 1.44, clamp(P.hp / 100, 0, 1), P.hp < 30 ? '#ff4a5e' : '#5df29a', 'rgba(5,20,34,.75)'); x.save(); x.translate(S, 0); x.scale(-1, 1); arc(Math.PI * .56, Math.PI * 1.44, P.veh ? clamp(P.veh.hp / P.veh.d.hp, 0, 1) : P.st, P.veh ? '#ffb23d' : '#4fd8ff', 'rgba(5,20,34,.75)'); x.restore();
 }
-// the big map: drag to move, wheel or buttons to zoom. half is half the width of sea on show
-const view = { x: 0, z: 0, half: HALF }, WHOLE = 1890;
-function clampView() { view.half = clamp(view.half, 420, WHOLE); const h = view.half, fit = (v, a, b) => b - a <= h * 2 ? (a + b) / 2 : clamp(v, a + h, b - h); view.x = fit(view.x, WORLD.x0, WORLD.x1); view.z = fit(view.z, WORLD.z0, WORLD.z1); }
+// the big map: drag to move, wheel or buttons to zoom, click to drop a pin (pin.js).
+// half is half the height of sea on show. On a wide screen the map is wider than it is tall
+const view = { x: 0, z: 0, half: HALF }, WHOLE = 1810, MAPH = 900; let wideness = 1;
+function clampView() { const cv = $('fullmap'), w = innerWidth > innerHeight * 1.2 ? 1440 : 900, most = Math.max(WHOLE, (WORLD.x1 - WORLD.x0) / 2 / (w / MAPH)); if (cv.width !== w) cv.width = w; wideness = w / MAPH; view.half = clamp(view.half, 420, most); view.whole = view.half >= most; const fit = (v, a, b, h) => b - a <= h * 2 ? (a + b) / 2 : clamp(v, a + h, b - h); view.x = fit(view.x, WORLD.x0, WORLD.x1, view.half * wideness); view.z = fit(view.z, WORLD.z0, WORLD.z1, view.half); }
 function openMap() { while (!mapRows(16)); view.half = HALF; view.x = P.pos.x; view.z = P.pos.z; if (inWorld(P.pos.x, P.pos.z) && Math.max(Math.abs(P.pos.x), Math.abs(P.pos.z)) < HALF) view.x = view.z = 0; drawFull(); }
 function zoomMap(f) { view.half *= f; drawFull(); }
-function drawFull() { clampView(); const S = 900; MV = { x: view.x - view.half, z: view.z - view.half, k: S / 2 / view.half }; try { paintFull(S); } finally { MV = BASE; } }
+function drawFull() { clampView(); const S = MAPH; MV = { x: view.x - view.half * wideness, z: view.z - view.half, k: S / 2 / view.half }; try { paintFull(S); } finally { MV = BASE; } }
 {
-  let at = null; const cv = $('fullmap'), d = e => view.half * 2 / cv.getBoundingClientRect().width; cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
-  cv.addEventListener('pointerdown', e => { at = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointerup', () => at = null); cv.addEventListener('pointercancel', () => at = null);
-  cv.addEventListener('pointermove', e => { if (!at) return; view.x -= (e.clientX - at[0]) * d(); view.z -= (e.clientY - at[1]) * d(); at = [e.clientX, e.clientY]; drawFull(); });
+  let at = null, from = null; const cv = $('fullmap'), d = () => view.half * 2 / cv.clientHeight; cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+  cv.addEventListener('pointerdown', e => { at = from = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointerup', e => { at = null; if (!from) return; from = null; const r = cv.getBoundingClientRect(), k = d(); Pin.tap(view.x + (e.clientX - r.left - r.width / 2) * k, view.z + (e.clientY - r.top - r.height / 2) * k, 18 * k); drawFull(); }); cv.addEventListener('pointercancel', () => at = from = null);
+  cv.addEventListener('pointermove', e => { if (!at || from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 7) return; from = null; view.x -= (e.clientX - at[0]) * d(); view.z -= (e.clientY - at[1]) * d(); at = [e.clientX, e.clientY]; drawFull(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomMap(e.deltaY > 0 ? 1.18 : 1 / 1.18); }, { passive: false });
-  $('zoomin').onclick = () => zoomMap(1 / 1.5); $('zoomout').onclick = () => zoomMap(1.5); $('zoomall').onclick = () => { view.half = view.half >= WHOLE ? HALF : WHOLE; if (view.half < WHOLE) { view.x = P.pos.x; view.z = P.pos.z; } drawFull(); };
+  $('zoomin').onclick = () => zoomMap(1 / 1.5); $('zoomout').onclick = () => zoomMap(1.5); $('zoomall').onclick = () => { const all = view.whole; view.half = all ? HALF : 9999; if (all) { view.x = P.pos.x; view.z = P.pos.z; } drawFull(); };
 }
 function paintFull(S) {
-  SideJobs.journal(); const wide = view.half > 1300;
-  const cv = $('fullmap'), x = cv.getContext('2d'); x.fillStyle = '#0a2238'; x.fillRect(0, 0, S, S); { const [a, b] = m2(WORLD.x0, WORLD.z0), k = MV.k / BASE.k; x.drawImage(mapCv, a, b, mapCv.width * k, mapCv.height * k); } $('zoomall').textContent = wide ? 'Near you' : 'Whole ocean'; Gangs.tint(x); x.textAlign = 'center'; x.font = '26px Yellowtail, cursive'; x.lineWidth = 5; x.lineJoin = 'round';
+  SideJobs.journal(); const wide = view.half > 1200;
+  const cv = $('fullmap'), x = cv.getContext('2d'); x.fillStyle = '#0a2238'; x.fillRect(0, 0, cv.width, S); { const [a, b] = m2(WORLD.x0, WORLD.z0), k = MV.k / BASE.k; x.drawImage(mapCv, a, b, mapCv.width * k, mapCv.height * k); } $('zoomall').textContent = wide ? 'Near you' : 'Whole ocean'; Gangs.tint(x); x.textAlign = 'center'; x.font = '26px Yellowtail, cursive'; x.lineWidth = 5; x.lineJoin = 'round';
   const names = wide ? [['Atlantis', 0, 0, 1], ...OUTER_NAMES.filter(o => o[3])] : [...OUTER_NAMES, ['Downtown Atlantis', 0, 95], ['Pearl Heights', -300, 60], ['The Neon Strip', 0, 336], ['Little Lagoon', 0, -300], ['Eastfin', 300, -60], ['Rust Harbor', 560, 90], ['Smugglers Kelp', -40, 640], ['Midnight Trench', 630, 620], ['Shipwreck Shallows', 640, -340], ['The Ship Graveyard', 545, -640], ['Temple of Poseidon', 0, -690], ['Mount Barnacle', -610, -680], ['Coral Gables', -610, 500]];
-  for (const [n, a, b, big] of names) { const [p, q] = m2(a, b); x.font = `${big ? 34 : 26}px Yellowtail, cursive`; x.strokeStyle = '#06182a'; x.strokeText(n, p, q); x.fillStyle = big || save.found.includes(n) ? '#fff' : '#9fc4cf'; x.fillText(n, p, q); }
+  for (const [n, a, b, big] of names) { let [p, q] = m2(a, b); x.font = `${big ? 34 : 26}px Yellowtail, cursive`; const half = x.measureText(n).width / 2 + 8; if (p > 0 && p < cv.width) p = clamp(p, half, cv.width - half); x.strokeStyle = '#06182a'; x.strokeText(n, p, q); x.fillStyle = big || save.found.includes(n) ? '#fff' : '#9fc4cf'; x.fillText(n, p, q); }
   if (!wide) Deep.label(); for (const s of STREAMS[1].stops) icon(x, ...m2(s.p.x, s.p.z), wide ? 10 : 13, '#7dfcff', 'E');
   if (!wide) { for (const s of POI.sprays) icon(x, ...m2(s.x, s.z), 13, '#ff4fd8', 'S'); for (const s of POI.jails) icon(x, ...m2(s.x, s.z), 13, '#5aa0ff', 'P'); for (const s of POI.hospitals) icon(x, ...m2(s.x, s.z), 13, '#ff6a78', 'H'); for (const s of Arms.shops) icon(x, ...m2(s.p.x, s.p.z), 13, '#ff9a4a', 'A'); Beasts.radar((a, b, r, c, ch) => icon(x, ...m2(a, b), r, c, ch)); Yard.radar((a, b, r, c, ch) => icon(x, ...m2(a, b), r, c, ch)); SideJobs.radar((a,b,r,c,ch) => icon(x, ...m2(a,b), r,c,ch)); Locker.radar((a,b,r,c,ch) => icon(x, ...m2(a,b), r,c,ch)); War.map((a, b, c, ch) => icon(x, ...m2(a, b), 14, c, ch)); }
-  const turf = Gangs.map((a, b, c, ch) => wide || icon(x, ...m2(a, b), 13, c, ch)); arrow(x, ...m2(P.pos.x, P.pos.z), Math.PI - P.yaw, 17);
+  const turf = Gangs.map((a, b, c, ch) => wide || icon(x, ...m2(a, b), 13, c, ch)); Pin.map(x); arrow(x, ...m2(P.pos.x, P.pos.z), Math.PI - P.yaw, 17);
   $('mapstat').textContent = `${save.conch.length} of ${POI.conches.length} golden conches, ${save.found.length} of ${new Set(DISTRICTS.map(d => d[0])).size - 1} places found${turf}`;
 }
 // --- per-frame HUD --------------------------------------------------------------------------------------------
 let lastDist = '', hudT = 0; const _s = V();
 function updateHud(dt, camera) {
-  War.hud(camera); Gangs.hud(); Arms.hud(); SideJobs.hud(); Yard.hud(); Beasts.hud();
+  War.hud(camera); Gangs.hud(); Arms.hud(); SideJobs.hud(); Yard.hud(); Beasts.hud(); Pin.hud(camera);
   cashShown = Math.abs(P.cash - cashShown) < 1 ? P.cash : damp(cashShown, P.cash, 8, dt); $('cash').textContent = money(cashShown);
   $('stars').classList.toggle('lost', W.stars > 0 && !W.seen);
   hudT -= dt; if (hudT < 0) { hudT = .033; drawRadar(); }
