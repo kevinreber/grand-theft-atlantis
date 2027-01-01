@@ -209,6 +209,7 @@ const Kaiju = {
     ray.lookAt(end);
     ray.scale.set(24,24,Math.max(.001,length));
     ray.material.uniforms.clock.value=G.t;
+    if(Cinder.phase==='city') Cinder.sweep(this.mouth,dir,length,dt);
     this.scorch-=dt;
     const offset=_k1.subVectors(P.pos,this.mouth), along=offset.dot(dir);
     if(G.mode==='play' && along>0 && along<length && this.scorch<=0 &&
@@ -253,20 +254,20 @@ const Kaiju = {
       turn=.59; this.jawTo=S==='beam'?.62:.46;
       if(this.t<=0){
         if(S==='prime') this.go('beam',KJ.duration);
+        else if(Cinder.phase==='clash') Cinder.counterstrike();
         else this.go(this.fixedShot?'roam':'hunt',3.5);
       }
     } else if (S === 'charge') { this.charge = clamp(1 - this.t / 2.3, 0, 1) * 1.25; this.armTo = .5; if (this.t < 0) this.erupt(); }
     else if (S === 'inhale') { to = Math.atan2(dx, dz); turn = .5; this.jawTo = .6; this.armTo = .3; if (rnd() < dt * 40) { _a.copy(this.mouth).add(_b.set(rnd(-30, 30), rnd(-20, 20), rnd(-30, 30))); _b.copy(this.mouth).sub(_a); FX.add(_a.x, _a.y, _a.z, _b.x * 1.6, _b.y * 1.6, _b.z * 1.6, .6, 1.2, .3, 1, .6, .3, .7, 0, 0); } if (this.t < 0) { this.go('steam', 2.6); this.jet = _a.copy(P.pos).sub(this.mouth).normalize().clone(); this.burn = 0; Sound.noise(900, .5, 2.6, .8, 'bandpass', 350); Beasts.roar(this.mouth, 80, 2.4); } }
     else if (S === 'steam') this.steam(dt);
     else if (S === 'rear') { this.armTo = .7; const f = this.stomper; if (this.t < .25 && !f.slam) { f.slam = 1; } if (this.t < 0) { f.slam = 0; this.land(f, 1); this.go('hunt', rnd(2, 3.5)); } }
-    else if (S === 'stagger') { if (this.t < 0) this.go('hunt', 1.5); }
+    else if (S === 'stagger') { if (this.t < 0) this.go(Cinder.phase==='clash'?'roam':'hunt', 1.5); }
     this.crouchTo = S === 'stagger' ? 18 : S === 'charge' ? 9 : 0;
     this.heat = damp(this.heat, S === 'charge' ? 1.6 : S === 'roam' ? .5 : .9, 1.2, dt); if (S !== 'charge') { this.charge -= dt * 1.4; if (this.charge < 0) this.charge = -1; }
     const patrol=Cinder.phase==='roam';
-    this.limitX=patrol?CINDER.x:this.pos.x;
-    this.limitZ=patrol?CINDER.z:this.pos.z;
+    const center=patrol?CINDER:this.pos;
     if(!patrol) want=0;
-    const da = angDiff(this.yaw, to), rate = clamp(da, -turn, turn); this.yaw += rate * dt; this.sp = damp(this.sp, want * clamp(1.3 - Math.abs(da), .15, 1), 1, dt); const x = clamp(this.pos.x + Math.sin(this.yaw) * this.sp * dt, this.limitX - 145, this.limitX + 140), z = clamp(this.pos.z + Math.cos(this.yaw) * this.sp * dt, this.limitZ - 135, this.limitZ + 140); this.vel.set((x - this.pos.x) / dt, 0, (z - this.pos.z) / dt); this.pos.x = x; this.pos.z = z; this.walk(dt, rate); this.pose(dt); this.rayUpdate(dt); this.solid();
+    const da = angDiff(this.yaw, to), rate = clamp(da, -turn, turn); this.yaw += rate * dt; this.sp = damp(this.sp, want * clamp(1.3 - Math.abs(da), .15, 1), 1, dt); const x = clamp(this.pos.x + Math.sin(this.yaw) * this.sp * dt, center.x - 145, center.x + 140), z = clamp(this.pos.z + Math.cos(this.yaw) * this.sp * dt, center.z - 135, center.z + 140); this.vel.set((x - this.pos.x) / dt, 0, (z - this.pos.z) / dt); this.pos.x = x; this.pos.z = z; this.walk(dt, rate); this.pose(dt); this.rayUpdate(dt); this.solid();
   },
   walk(dt, rate) {
     const F = this.feet, busy = F.some(f => f.k < 1); if (!busy) { let worst = null, wd = 13; for (const f of F) { const e = this.spot(f.s, this.sp * .7).distanceTo(f.p) * (f === this.last ? .72 : 1); if (e > wd) { wd = e; worst = f; } } if (worst && this.state !== 'rear') { worst.k = 0; worst.from.copy(worst.p); this.last = worst; } }
@@ -290,7 +291,7 @@ const Kaiju = {
   },
   // a jet of boiling water that pushes the shark back. It turns slower than a boosting shark swims
   steam(dt) {
-    const j = this.jet, w = _a.copy(P.pos).sub(this.mouth), d = w.length(); w.normalize(); const ang = Math.acos(clamp(j.dot(w), -1, 1)); if (ang > .001) j.lerp(w, Math.min(1, .24 * dt / ang)).normalize();
+    const j = this.jet, w = _a.copy(P.pos).sub(this.mouth), d = w.length(); w.normalize(); const ang = Math.acos(clamp(j.dot(w), -1, 1)); if (ang > .001) j.lerp(w, Math.min(1, .14 * dt / ang)).normalize();
     for (let i = 0; i < 5; i++) if (rnd() < dt * 60) { const v = rnd(70, 105), s = .09; FX.add(this.mouth.x, this.mouth.y, this.mouth.z, (j.x + rnd(-s, s)) * v, (j.y + rnd(-s, s)) * v, (j.z + rnd(-s, s)) * v, rnd(1.4, 2.1), 4, rnd(18, 28), .86, .92, .92, .3, 1, .35, 3); FX.add(this.mouth.x, this.mouth.y, this.mouth.z, (j.x + rnd(-s, s)) * v, (j.y + rnd(-s, s)) * v, (j.z + rnd(-s, s)) * v, .35, 4, 9, .8, .75, .7, .16, 2, .3); }
     this.burn -= dt; if (G.mode === 'play' && d < 170 && ang < .13 + 6 / Math.max(d, 8)) { P.vel.addScaledVector(j, 60 * dt); if (this.burn < 0) { this.burn = .35; hurtRide(5, 'Boiling steam'); FX.bubbles(P.pos, 10, 5, .4); } } if (this.t < 0) this.go('hunt', rnd(2.5, 4));
   },
@@ -351,8 +352,8 @@ const Kaiju = {
       heading('chest',this.yaw+.8,1.19+.025*breath);
       heading('neck',this.yaw+1.44,1.31);
       heading('head',this.yaw+2.27,.07);
-      for(const [i,angle] of [.55,1.18,1.83,2.47,2.08].entries())
-        heading('tail'+(i+1),this.yaw-angle,i===4?-.18:.235,i===4?-1.66:0);
+      for(const [i,angle] of [.55,1.18,1.83,2.47,1.93].entries())
+        heading('tail'+(i+1),this.yaw-angle,i===4?-.18:.235,[-.08,-.18,-.35,-.76,-1.66][i]);
       for(const [s,k] of [['L',1],['R',-1]]){
         heading('arm'+s,this.yaw+(k>0?.13:1.23),-.72,k*.13);
         heading('fore'+s,this.yaw+(k>0?1.19:2.1),-1.04,-k*.28);

@@ -41,6 +41,12 @@ const Cinder = {
     k.armTo=k.crouchTo=0; k.jawTo=.03;
     for(const m of this.subs) m.visible=false;
   },
+  reset(){
+    this.day=this.tide=this.cooldown=this.bruise=0;
+    this.last=G.clock;
+    this.looted=[];
+    this.resetShelf();
+  },
   resetShelf(){
     const k=Kaiju;
     this.place(CINDER.x+25,CINDER.z+15,0);
@@ -90,7 +96,10 @@ const Cinder = {
     const goal=phase==='march'?[0,-470]:phase==='lure'?[470,425]:[CINDER.x+25,CINDER.z+15];
     const dx=goal[0]-k.pos.x, dz=goal[1]-k.pos.z, dist=Math.hypot(dx,dz);
     if(dist<22){
-      if(phase==='home'){ this.resetShelf(); return; }
+      if(phase==='home'){
+        if(k.on) ui.radio({name:'KELP FM • All clear',tag:'Barnaclysm is settling down.'});
+        this.resetShelf(); return;
+      }
       this.change(phase==='march'?'city':'clash',145);
       k.sp=0; k.beamCD=0;
       ui.radio(phase==='march'?{name:'APD • Evacuate',tag:'Shops shuttered. Patrols diverted.'}:
@@ -110,6 +119,26 @@ const Cinder = {
     if(this.looted.includes(i)){ui.note('SHUTTERED','You already cleared this till.'); return;}
     this.looted.push(i); P.cash+=350; crime(1,'Looting',true);
     ui.note('S$350','Emergency shutters jammed. You emptied the till.'); ui.stats(); store();
+  },
+  // Use the same terrain-clipped segment as the damage check for the shark.
+  sweep(origin,dir,length,dt){
+    for(const car of cars){
+      if(car.ai!=='traffic' && car.ai!=='parked') continue;
+      const delta=_k2.subVectors(car.pos,origin), t=delta.dot(dir);
+      if(t>0 && t<length && delta.addScaledVector(dir,-t).lengthSq()<100)
+        damageCar(car,260*dt,false);
+    }
+  },
+  counterstrike(){
+    const k=Kaiju;
+    k.go('stagger',2.6);
+    if(!k.on) return;
+    const impact=k.b.chest.getWorldPosition(V());
+    Beasts.roar(impact,38,2);
+    FX.puff(impact,28,14,4,22,[.04,.015,.09],.8,2);
+    FX.bubbles(impact,44,28,1);
+    if(near(P.pos,impact,125))
+      P.vel.addScaledVector(P.pos.clone().sub(impact).normalize(),22);
   },
   emergency(dt){
     const k=Kaiju, city=this.phase==='city';
@@ -140,7 +169,7 @@ const Cinder = {
     if(k.state==='roam'&&k.beamCD<=0){
       k.go('prime',KJ.prime);
       if(city) k.beamAim.set(Math.sin(G.t)*195,32,-135);
-      else k.beamAim.set(KRAKEN.x,Kraken.top(KRAKEN.x,KRAKEN.z)+8,KRAKEN.z);
+      else k.beamAim.set(KRAKEN.x,Math.max(KRAKEN.y,Kraken.top(KRAKEN.x,KRAKEN.z))+8,KRAKEN.z);
       k.fixedShot=true;
     }
   },

@@ -6,6 +6,8 @@
 // Leave out fixes and code changes that nobody would notice in the game.
 const NEWS = [
   { day: '2027-01-01', items: [
+    ['Let Sleeping Gods Lie', 'Find Dr. Isla Fault at the orange Q in Pearl Heights. Five jobs take you from a sleeping giant on the Cinder Shelf to a showdown in Midnight Trench.'],
+    ['Evacuation orders', 'When Barnaclysm reaches Atlantis, patrols lose sight of you more easily. Try the tills at shuttered Ammu-Nautilus stores before the all-clear.'],
     ['Solid as a rock', 'You can no longer swim through buildings, rocks, coral, cars or other creatures. Shipwrecks, the temple, kelp and your other hiding places are still open.'],
     ['Look in the windows', 'Flats, offices, bars and shops now have furnished rooms behind the glass, and some have residents at home. Swim past at night to see who left the lights on.'],
     ['A richer sea bed', 'Sand, rock, stone, steel and wood have far more detail up close, and natural corals replace the candy-coloured ones.'],

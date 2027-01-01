@@ -38,6 +38,7 @@
   c.lure(); check(!c.subs.some(m=>m.visible)&&!k.ray.visible,'evacuation ends');
   arrive('clash',65);
   run(3); check(Locker.alarm===1&&k.state==='beam','Kraken showdown');
+  run(2); check(k.state==='stagger'&&!k.ray.visible,'Kraken interrupts the beam');
   c.rest(); arrive('sleep',200);
   check(k.pos.equals(start)&&k.resting===1,'home again');
   return 'dormancy, tides, evacuation, loot, clash and return passed';
