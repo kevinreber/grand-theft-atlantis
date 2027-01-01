@@ -3,6 +3,7 @@ const SideJobs = {
   color: '#ff8ad7', club: V(-26.5, 8, 333), buyer: V(-252, 12, 252),
   route: [V(0,12,336),V(84,12,336),V(84,14,168),V(168,12,168),V(168,9,84)],
   init() {
+    CinderJobs.init();
     // Wanted levels are session-only. Resume at the evidence pickup so a
     // reload cannot skip the chase or automatically choose the club ending.
     if (save.tape === 2 && !save.mix) save.tape = 1;
@@ -21,8 +22,9 @@ const SideJobs = {
   },
   busy() { return !!save.side; },
   sync() {
+    CinderJobs.sync();
     this.cal.visible = save.mix !== 'sold'; // he loses the club if you sell his tape
-    this.ring.visible = !War.on && !Talk.on && save.side !== 'bell' && !save.mix;
+    this.ring.visible = !War.on && !Talk.on && save.side !== 'bell' && !CinderJobs.active && !save.mix;
     this.deal.visible = this.ring.visible && save.side === 'club' && save.tape === 2 && !W.stars;
     this.courier.visible = save.side === 'club' && !save.tape;
     if (this.courier.visible && !this.leg) this.startTail();
@@ -36,6 +38,7 @@ const SideJobs = {
   },
   offer() {
     if (this.busy() || Yard.busy() || Market.busy() || War.on || Gangs.war || P.veh || G.mode !== 'play') return '';
+    if (CinderJobs.offer()) return 'Dr. Isla Fault • '+CinderJobs.missions[CinderJobs.mission].name;
     if (!save.mix && near(P.pos,this.club,11)) return 'School of Bass • Off the Record';
     if (save.locker !== 6 && near(P.pos,Locker.jones.position,11)) return 'Davy Jones • The Locker Bell';
     return '';
@@ -43,6 +46,7 @@ const SideJobs = {
   accept() {
     if (!this.offer()) return false;
     if (W.stars) { ui.note('Lose the cops first'); return !findCar(); } // never block a getaway ride
+    if (CinderJobs.offer()) { CinderJobs.accept(); return true; }
     const side = near(P.pos,this.club,11) ? 'club' : 'bell', go = () => this.begin(side);
     if (side === 'club' && !save.tape) Talk.start({ id: 'club', who: 'DJ Cal Amari', host: this.cal, eye: 1.4, reach: 2.1, size: .62, done: go, lines: [
       ['DJ Cal Amari', 'You are Vinnie, right? Keep your voice down. My landlord owns these walls.'],
@@ -71,12 +75,14 @@ const SideJobs = {
     this.sync(); Locker.sync(); store();
   },
   drop(reason) {
+    if (CinderJobs.active) CinderJobs.drop();
     if (save.tape === 2 && !save.mix) save.tape = 1;
     delete save.side; this.leg = 0; this.risk = 0;
     this.sync(); Locker.sync(); store();
     if (reason) ui.note(reason,'Return to the job giver to retry');
   },
   reset() {
+    CinderJobs.reset();
     for (const k of ['side','locker','mix','tape']) delete save[k];
     this.leg = 0; this.sync(); Locker.sync();
   },
@@ -105,16 +111,18 @@ const SideJobs = {
       'We aired it live. The landlord’s skipping town. Drinks on the house, and free ink refills at the door.');
   },
   update(dt) {
-    if (this.busy() && G.mode === 'down') this.drop();
+    if (this.busy() && !CinderJobs.active && G.mode === 'down') this.drop();
     this.sync();
     this.ring.lookAt(camera.position); this.deal.lookAt(camera.position);
     if (G.mode !== 'play' || War.on) return;
+    if (CinderJobs.active) { CinderJobs.update(dt); return; }
     if (!this.busy() && !Yard.busy() && !Market.busy() && !Gangs.war) {
       const host = !save.mix && near(P.pos,this.club,38) ? this.club :
-        save.locker !== 6 && near(P.pos,Locker.jones.position,38) ? Locker.jones.position : null;
+        save.locker !== 6 && near(P.pos,Locker.jones.position,38) ? Locker.jones.position :
+        !CinderJobs.done && near(P.pos,CinderJobs.hostAt,38) ? CinderJobs.hostAt : null;
       if (host && !this.offer()) {
         const dy = Math.round(host.y - P.pos.y);
-        ui.noteOnce('sideOffer',host === this.club ? 'School of Bass' : 'The Locker Bell',
+        ui.noteOnce('sideOffer',host === this.club ? 'School of Bass' : host === CinderJobs.hostAt ? CinderJobs.name : 'The Locker Bell',
           P.veh ? 'Leave your ride to talk' : Math.abs(dy)>6 ? (dy>0?'Ascend ':'Dive ')+Math.abs(dy)+' m' : 'Swim toward the ring');
       }
     }
@@ -136,6 +144,7 @@ const SideJobs = {
     }
   },
   radar(edge) {
+    CinderJobs.radar(edge);
     if (this.ring.visible || (!War.on && !this.busy() && save.mix === 'aired')) edge(this.target.x,this.target.z,12,this.color,'F');
     if (this.deal.visible) edge(this.buyer.x,this.buyer.z,12,'#ffc759','B');
   },
@@ -143,10 +152,17 @@ const SideJobs = {
     const e = $('sidegoal'), active = this.busy() && !War.on && G.mode === 'play';
     e.hidden = !active;
     if (!active) return;
-    const bell = save.side === 'bell', job = bell ? Locker : this;
+    const bell = save.side === 'bell', job = bell ? Locker : CinderJobs.active ? CinderJobs : this;
     const target = job.target;
     if (!target) return;
     const dy = Math.round(target.y-P.pos.y), dist = Math.round(target.distanceTo(P.pos));
+    if (CinderJobs.active) {
+      e.firstElementChild.textContent = job.goal || job.missions[job.mission].name;
+      e.querySelector('small').textContent = 'Q '+(job.mission+1)+'/5 · '+dist+' m'+(Math.abs(dy)>5 ? ' · '+(dy>0?'↑ ':'↓ ')+Math.abs(dy)+' m' : '');
+      e.style.color = job.hot ? '#ff6469' : job.color;
+      e.querySelector('i').style.width = (100 * clamp(job.fill,0,1))+'%';
+      return;
+    }
     e.firstElementChild.textContent = job.goal || (bell ? 'The Locker Bell' : 'Off the Record');
     e.querySelector('small').textContent = this.deal.visible ? 'Choose where to deliver the tape' :
       this.ring.visible || bell ? (bell ? 'J' : 'F')+' · '+dist+' m'+(Math.abs(dy)>5 ? ' · '+(dy>0?'↑ ':'↓ ')+Math.abs(dy)+' m' : '') : 'Hide in kelp or use ink';
@@ -157,7 +173,7 @@ const SideJobs = {
     const mix = save.mix === 'aired' ? 'On air • free ink' : save.mix === 'sold' ? 'Tape sold' : ['Tail the wagon','Collect the tape','Deliver the tape'][save.tape || 0];
     const bell = ['Meet Jones','Find Moby Dick','First echo','Second echo','Recover the bell','Return to Jones','Complete'][save.locker || 0];
     const story = War.next ? War.next.name : save.anchorDeal === 'family' ? 'Double bounties' : 'Reduced patrols';
-    $('jobs').textContent = '⚓ '+save.war+'/'+MISSIONS.length+'  '+story+'   ·   J   The Locker Bell — '+bell+'   ·   F   School of Bass — '+mix+'   ·   M   Lost Souls — '+(Yard.on ? Yard.held+' of 6' : save.souls ? 'At rest, for now' : 'Meet Mort')+(Market.journal() && '   ·   D   Dim Market — '+Market.journal());
+    $('jobs').textContent = '⚓ '+save.war+'/'+MISSIONS.length+'  '+story+CinderJobs.journal()+'   ·   J   The Locker Bell — '+bell+'   ·   F   School of Bass — '+mix+'   ·   M   Lost Souls — '+(Yard.on ? Yard.held+' of 6' : save.souls ? 'At rest, for now' : 'Meet Mort')+(Market.journal() && '   ·   D   Dim Market — '+Market.journal());
     $('dropjob').hidden = !this.busy() && !Yard.on && !Market.on;
   }
 };

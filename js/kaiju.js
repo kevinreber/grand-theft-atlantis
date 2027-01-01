@@ -34,13 +34,13 @@ function kaijuGeo() {
   const gum = col('#4e1c14'), g = [[sculpt(body, { cell: 1.85, ao: 6, colour: skin, ...S, keep: (x, y, z) => z < 45 || y < 126 })], [sculpt(head, { cell: 1.05, ao: 4, bones: 1, soft: 3, extra, keep: (x, y, z) => z > 35, colour: (x, y, z, nx, ny, nz) => z > 60 && y < 153 && ny < -.4 && Math.abs(x) < 12 ? gum : skin(x, y, z, nx, ny, nz * .4) })], [sculpt(jaw, { cell: 1.05, ao: 3, bones: 1, soft: 3, colour: (x, y, z, nx, ny, nz) => ny > .5 && Math.abs(x) < 10 && z < 83 ? gum : skin(x, y, z, nx, ny, nz * .4) })],
     [ball(1, col('#572732'), mat(0, 149, 58, 0, 0, 0, 8.5, 5, 7), 16), 4, [1, 1, 0, 1]]];
   // eyes: set deep under the brow
-  for (const s of [-1, 1]) { for (const [x, y, z, r] of [[14.9, 158.2, 66, 1.17]]) g.push([ball(r, col('#eeab53'), mat(s * x, y, z), 16), 4, [1, 1, 0, 1]], [ball(r * .5, BLACK, mat(s * (x + r * .78), y, z + r * .25, 0, 0, 0, .6, .9, 1.7), 10), 4, [0, 0, 0, 1]]);
+  for (const s of [-1, 1]) { for (const [x, y, z, r] of [[14.9, 158.2, 66, 1.17]]) g.push([ball(r, col('#eeab53'), mat(s * x, y, z), 16), 4, [0, -1, 0, 1]], [ball(r * .5, BLACK, mat(s * (x + r * .78), y, z + r * .25, 0, 0, 0, .6, .9, 1.7), 10), 4, [0, -1, 0, 1]]);
     // interleaved upper and lower teeth
     for (let i = 0; i < 11; i++) { const u = i / 10, a = u * 1.45, x = s * Math.cos(a) * 11.4 * (u < .3 ? 1.04 : 1), z = 66 + Math.sin(a) * 21; g.push([spike([[x, 150, z], [x, 147.6, z + .3], [x * .97, 146.1 - (i % 3)*.65, z]], 1.04, '#6f624d', '#ac9e83'), 4, [0, 0, 0, 1]], [spike([[x * .93, 145, z - 1], [x * .93, 147, z - .8], [x * .92, 149 + (i % 2), z - 1]], 1.01, '#6f624d', '#ac9e83'), 5, [0, 0, 0, 1]]); }
     g.push([ball(1,coal,mat(s*6,161.05,85,0,0,s*-.5,1.34,.76,2.3),12),4]);
     // claws
     for (const q of [-10, 0, 10]) g.push([spike([[s * (28 + q * 1.25), 5, 26 - Math.abs(q) * .5], [s * (28 + q * 1.4), 5.4, 32 - Math.abs(q) * .5], [s * (28 + q * 1.5), 1, 38 - Math.abs(q) * .5]], 3.3, '#2a2422', '#8c806c'), s > 0 ? 19 : 22, [0, 0, 0, 1]]);
-    for (const q of [-8, 0, 8]) g.push([spike([[s * (50 + q * 1.3), 31, 44], [s * (50 + q * 1.3), 25, 43.5], [s * (49 + q * 1.2), 18, 38]], 2.7, '#2a2422', '#8c806c'), s > 0 ? 13 : 16, [0, 0, 0, 1]]);
+    for (const q of [-8, 0, 8]) g.push([spike([[s * (50 + q * 1.3), 31, 44], [s * (50 + q * 1.3), 24, 41], [s * (49 + q * 1.2), 21 + Math.abs(q)*.23, 34]], 2.7, '#2a2422', '#8c806c'), s > 0 ? 13 : 16, [0, 0, 0, 1]]);
   }
   // Irregular double-sided scutes. The ridge stands proud of both faces,
   // with small chipped lobes below the swept tip. aX.xy store glow and timing.
@@ -149,8 +149,14 @@ const Kaiju = {
     const m = beastMat({ key: 'kaiju', size: 1.84, deep: .51, gloss: .2, hot: '#ff5216', climb: 'y', climbK: .005, lift: .07 }), R = this.rest = KJ_BONES.map(b => V(b[2], b[3], b[4])); this.B = KJ_BONES.map(([n, p], i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(R[i]); if (p >= 0) b.position.sub(R[p]); return b; }); KJ_BONES.forEach(([, p], i) => { if (p >= 0) this.B[p].add(this.B[i]); });
     // uH.w advances along the spine. The tips and ridges are brighter than the roots.
     const compile=m.onBeforeCompile;
+    this.lids={value:0};
     m.onBeforeCompile=shader=>{
       compile(shader);
+      shader.uniforms.lids=this.lids;
+      shader.fragmentShader='uniform float lids;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        if(vX.y<-.5) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.021,.024),lids);
+      `);
       shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>
         float lit=smoothstep(vX.y,vX.y+.13,uH.w)*vX.x;
@@ -175,13 +181,13 @@ const Kaiju = {
   alive() { return this.hp > 0; }, targets() { return this.parts; },
   go(s,t=0){
     this.state=s; this.t=t;
-    if(s!=='beam') this.ray.visible=false;
+    if(s!=='beam'){ this.ray.visible=false; this.fixedShot=false; }
     if(s!=='prime' && s!=='beam') this.u.w=0;
     if(s==='prime'){
       this.beamAim.copy(P.pos);
       this.beamCD=13;
       Sound.tone(58,420,KJ.prime,'sine',.24);
-      ui.note('ATOMIC BREATH','Boost sideways when the neck turns blue');
+      if(this.on) ui.note('ATOMIC BREATH','Boost sideways when the neck turns blue');
     }
     if(s==='beam'){
       this.scorch=0;
@@ -221,15 +227,18 @@ const Kaiju = {
   },
   // where a foot should land, `ahead` metres in front of the hips
   spot(s, ahead) { const f = Math.sin(this.yaw), c = Math.cos(this.yaw), x = this.pos.x + c * s * 28 + f * (ahead - 10), z = this.pos.z - f * s * 28 + c * (ahead - 10); return V(x, groundAt(x, z), z); },
-  fall() { this.go('dead', 300); this.charge = -1; Beasts.roar(this.pos, 40, 6); this.jawTo = .5; },
-  stung(n) { this.wound = (this.wound || 0) + n; if (this.state === 'roam') { this.go('hunt', 3); Beasts.roar(this.mouth, 48, 3.5); this.jawTo = .5; } if (this.wound > 700 && this.state !== 'stagger') { this.wound = 0; this.go('stagger', 2.6); this.charge = -1; Beasts.roar(this.mouth, 66, 2.4); } },
-  sees() { return G.mode === 'play' && this.zone(P.pos) && !inkHide() && !(coverAt(P.pos) && P.vel.length() < 12); },
+  fall() { Cinder.defeated(); this.go('dead', 300); this.charge = -1; Beasts.roar(this.pos, 40, 6); this.jawTo = .5; },
+  stung(n) { if(Cinder.hit(n)||Cinder.travelling) return; this.wound = (this.wound || 0) + n; if (this.state === 'roam') { this.go('hunt', 3); Beasts.roar(this.mouth, 48, 3.5); this.jawTo = .5; } if (this.wound > 700 && this.state !== 'stagger') { this.wound = 0; this.go('stagger', 2.6); this.charge = -1; Beasts.roar(this.mouth, 66, 2.4); } },
+  sees() { return G.mode === 'play' && (this.zone(P.pos)||Cinder.phase==='city') && !inkHide() && !(coverAt(P.pos) && P.vel.length() < 12); },
   update(dt) {
     const c = G.cam.pos, dc = Math.hypot(c.x - this.pos.x, c.z - this.pos.z); this.on = dc < 420; this.mesh.visible = this.rocks.visible = dc < (c.y > SURF ? 1500 : 620); this.t -= dt; this.cd -= dt; this.beamCD-=dt; this.fly(dt);
+    if(Cinder.tick(dt)) return;
     if (!this.alive()) { this.sleep(dt); return; }
-    const S = this.state, dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, d = Math.hypot(dx, dz), sees = this.sees(); let want = 0, to = this.yaw, turn = .22; this.angry = S !== 'roam' && d < 380; this.jawTo = S === 'steam' ? .55 : damp(this.jawTo, .03, .8, dt); this.armTo = 0;
-    if (S !== 'roam') { this.blind = sees && d < 380 ? 0 : (this.blind || 0) + dt; if (this.blind > 5) { this.go('roam'); this.cd = 5; this.charge = -1; this.pose(dt); return; } }
-    if (S === 'roam') {
+    const S = this.state, dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, d = Math.hypot(dx, dz), sees = this.sees(); let want = 0, to = this.yaw, turn = .22; this.angry = this.fixedShot || (S !== 'roam' && d < 380); this.jawTo = S === 'steam' ? .55 : damp(this.jawTo, .03, .8, dt); this.armTo = 0;
+    if (S !== 'roam' && !this.fixedShot) { this.blind = sees && d < 380 ? 0 : (this.blind || 0) + dt; if (this.blind > 5) { this.go('roam'); this.cd = 5; this.charge = -1; this.pose(dt); return; } }
+    if(S==='roam' && (Cinder.phase==='city'||Cinder.phase==='clash')){
+      if(sees && d<300 && this.cd<=0) this.go('hunt',1);
+    } else if (S === 'roam') {
       const w = this.route[this.way], x = w[0] - this.pos.x, z = w[1] - this.pos.z; if (x * x + z * z < 900) this.way = (this.way + 1) % this.route.length; to = Math.atan2(x, z); want = 13;
       if (this.on && d < 300) ui.phoneOnce('kaiju', 'Cousin Hammer', 'See that smoking island out past the bridge? It has legs. They call it Barnaclysm. Orange means falling rocks. Blue means boost sideways.');
       if (this.cd < 0 && sees && d < (this.sore > 0 ? 380 : 105)) { this.go('hunt', 3); this.jawTo = .6; Beasts.roar(this.mouth, 46, 4); }
@@ -239,12 +248,12 @@ const Kaiju = {
         else if (front && d < 150 && rnd() < .55) this.go('inhale', 1.4); else { this.go('charge', 2.3); Sound.tone(40, 150, 2.3, 'sawtooth', .22); } }
     } else if (S==='prime' || S==='beam'){
       // Lock the target before release. A lateral boost can evade the entire shot.
-      if(S==='prime' && this.t>.56 && sees) this.beamAim.copy(P.pos);
+      if(S==='prime' && !this.fixedShot && this.t>.56 && sees) this.beamAim.copy(P.pos);
       to=Math.atan2(this.beamAim.x-this.pos.x,this.beamAim.z-this.pos.z);
       turn=.59; this.jawTo=S==='beam'?.62:.46;
       if(this.t<=0){
         if(S==='prime') this.go('beam',KJ.duration);
-        else this.go('hunt',3.5);
+        else this.go(this.fixedShot?'roam':'hunt',3.5);
       }
     } else if (S === 'charge') { this.charge = clamp(1 - this.t / 2.3, 0, 1) * 1.25; this.armTo = .5; if (this.t < 0) this.erupt(); }
     else if (S === 'inhale') { to = Math.atan2(dx, dz); turn = .5; this.jawTo = .6; this.armTo = .3; if (rnd() < dt * 40) { _a.copy(this.mouth).add(_b.set(rnd(-30, 30), rnd(-20, 20), rnd(-30, 30))); _b.copy(this.mouth).sub(_a); FX.add(_a.x, _a.y, _a.z, _b.x * 1.6, _b.y * 1.6, _b.z * 1.6, .6, 1.2, .3, 1, .6, .3, .7, 0, 0); } if (this.t < 0) { this.go('steam', 2.6); this.jet = _a.copy(P.pos).sub(this.mouth).normalize().clone(); this.burn = 0; Sound.noise(900, .5, 2.6, .8, 'bandpass', 350); Beasts.roar(this.mouth, 80, 2.4); } }
@@ -253,8 +262,11 @@ const Kaiju = {
     else if (S === 'stagger') { if (this.t < 0) this.go('hunt', 1.5); }
     this.crouchTo = S === 'stagger' ? 18 : S === 'charge' ? 9 : 0;
     this.heat = damp(this.heat, S === 'charge' ? 1.6 : S === 'roam' ? .5 : .9, 1.2, dt); if (S !== 'charge') { this.charge -= dt * 1.4; if (this.charge < 0) this.charge = -1; }
-    // walk: turn and lean into the next step, keep clear of the city and the rim
-    const da = angDiff(this.yaw, to), rate = clamp(da, -turn, turn); this.yaw += rate * dt; this.sp = damp(this.sp, want * clamp(1.3 - Math.abs(da), .15, 1), 1, dt); const x = clamp(this.pos.x + Math.sin(this.yaw) * this.sp * dt, CINDER.x - 145, CINDER.x + 140), z = clamp(this.pos.z + Math.cos(this.yaw) * this.sp * dt, CINDER.z - 135, CINDER.z + 140); this.vel.set((x - this.pos.x) / dt, 0, (z - this.pos.z) / dt); this.pos.x = x; this.pos.z = z; this.walk(dt, rate); this.pose(dt); this.rayUpdate(dt); this.solid();
+    const patrol=Cinder.phase==='roam';
+    this.limitX=patrol?CINDER.x:this.pos.x;
+    this.limitZ=patrol?CINDER.z:this.pos.z;
+    if(!patrol) want=0;
+    const da = angDiff(this.yaw, to), rate = clamp(da, -turn, turn); this.yaw += rate * dt; this.sp = damp(this.sp, want * clamp(1.3 - Math.abs(da), .15, 1), 1, dt); const x = clamp(this.pos.x + Math.sin(this.yaw) * this.sp * dt, this.limitX - 145, this.limitX + 140), z = clamp(this.pos.z + Math.cos(this.yaw) * this.sp * dt, this.limitZ - 135, this.limitZ + 140); this.vel.set((x - this.pos.x) / dt, 0, (z - this.pos.z) / dt); this.pos.x = x; this.pos.z = z; this.walk(dt, rate); this.pose(dt); this.rayUpdate(dt); this.solid();
   },
   walk(dt, rate) {
     const F = this.feet, busy = F.some(f => f.k < 1); if (!busy) { let worst = null, wd = 13; for (const f of F) { const e = this.spot(f.s, this.sp * .7).distanceTo(f.p) * (f === this.last ? .72 : 1); if (e > wd) { wd = e; worst = f; } } if (worst && this.state !== 'rear') { worst.k = 0; worst.from.copy(worst.p); this.last = worst; } }
@@ -289,13 +301,15 @@ const Kaiju = {
   },
   pose(dt) {
     const b = this.b, F = this.feet, t = G.t, set = (k, x, y = 0, z = 0) => b[k].quaternion.setFromEuler(_eu.set(x, y, z, 'YXZ')); this.jaw = damp(this.jaw, this.jawTo, 4, dt); this.arm = damp(this.arm, this.armTo, 2, dt); this.crouch = damp(this.crouch, this.crouchTo || 0, this.alive() ? 2 : .7, dt);
-    const g0 = F[0].p.y, g1 = F[1].p.y, lift = F.find(f => f.k < 1), side = lift ? lift.s * Math.sin(lift.k * Math.PI) : 0; this.lean = damp(this.lean || 0, side, 2.5, dt); const fall = this.dead || 0;
+    const g0 = F[0].p.y, g1 = F[1].p.y, lift = F.find(f => f.k < 1), side = lift ? lift.s * Math.sin(lift.k * Math.PI) : 0; this.lean = damp(this.lean || 0, side, 2.5, dt); const rest=this.resting||0, fall = this.dead || rest;
+    this.lids.value=rest;
+    const breath=Math.sin(t*.93)*rest;
     const gy = Math.min(groundAt(F[0].p.x, F[0].p.z), groundAt(F[1].p.x, F[1].p.z)) + 5; this.base = this.base === undefined ? gy : damp(this.base, gy, 1.4, dt);
-    b.hips.position.set(this.pos.x - Math.cos(this.yaw) * this.lean * 5, this.base + 81 - this.crouch - fall * 42 + Math.abs(this.lean) * 2.5, this.pos.z + Math.sin(this.yaw) * this.lean * 5); b.hips.quaternion.setFromEuler(_eu.set(.05 + fall * .3, this.yaw + this.lean * .05, this.lean * .035, 'YXZ'));
+    b.hips.position.set(this.pos.x - Math.cos(this.yaw) * this.lean * 5, this.base + 81 - this.crouch - fall * 42 + rest*(-7+breath*1.6) + Math.abs(this.lean) * 2.5, this.pos.z + Math.sin(this.yaw) * this.lean * 5); b.hips.quaternion.setFromEuler(_eu.set(.05 + fall * .3, this.yaw + this.lean * .05, this.lean * .035, 'YXZ'));
     // Hold the head on the locked aim point during the discharge.
     const aim=this.state==='beam'||this.state==='prime'?this.beamAim:P.pos;
     const look = this.alive() && this.angry && G.mode === 'play', dx = aim.x - b.hips.position.x, dz = aim.z - b.hips.position.z, y = look ? clamp(angDiff(this.yaw, Math.atan2(dx, dz)), -.9, .9) : Math.sin(t * .23) * .25, x = look ? clamp(-Math.atan2(aim.y - this.mouth.y, Math.max(Math.hypot(dx, dz) - 60, 20)), -.78, 1.1) : .06 + Math.sin(t * .31) * .05; this.look.x = damp(this.look.x, x, 1.5, dt); this.look.y = damp(this.look.y, y, 1.5, dt);
-    const br = Math.sin(t * .9) * .012, L = this.look; set('spine', -.055 + br + this.crouch * .012 + fall * .35, L.y * .2 - this.lean * .05, -this.lean * .03); set('chest', .05 - br + this.crouch * .01 + fall * .3 - this.arm * .12, L.y * .25 - this.lean * .06, -this.lean * .03); set('neck', L.x * .45 + fall * .2, L.y * .3); set('head', L.x * .55 - this.jaw * .18, L.y * .3, Math.sin(t * .4) * .02); set('jaw', this.jaw);
+    const br = Math.sin(t * .9) * .012 + breath*.022, L = this.look; set('spine', -.055 + br + this.crouch * .012 + fall * .35, L.y * .2 - this.lean * .05, -this.lean * .03); set('chest', .05 - br + this.crouch * .01 + fall * .3 - this.arm * .12, L.y * .25 - this.lean * .06 + .075*(this.swing||0), -this.lean * .03); set('neck', L.x * .45 + fall * .2 + rest*.19, L.y * .3); set('head', L.x * .55 - this.jaw * .18, L.y * .3, Math.sin(t * .4) * .02); set('jaw', this.jaw);
     const slope = clamp((groundAt(this.pos.x - Math.sin(this.yaw) * 120, this.pos.z - Math.cos(this.yaw) * 120) - this.base) / 120, -.1, .6); for (let i = 1; i < 6; i++) set('tail' + i, slope * (i < 3 ? .42 : .06) + (i === 1 ? .05 + fall * .1 : 0), Math.sin(t * .55 - i * .7) * .075 - this.lean * .04);
     // A planted foot drifts back relative to the hips. Its arm swings forward,
     // with a slight delay in the forearm and a loose wrist on the return stroke.
@@ -304,9 +318,14 @@ const Kaiju = {
     this.swing=damp(this.swing||0,clamp(step/37,-1,1)*smooth(0,8,Math.abs(this.sp)),5,dt);
     this.follow=damp(this.follow||0,this.swing,3.2,dt);
     for(const [s,k] of [['L',1],['R',-1]]){
-      set('arm'+s,.167+k*.31*this.swing-this.arm*.54-fall*.4, k*.09,k*(.106+this.arm*.23));
-      set('fore'+s,-.82+k*.14*this.follow-this.arm*.36,0,-k*.09);
-      set('hand'+s,.34-k*.16*this.follow+this.arm*.18,k*.07);
+      // Let the scapula roll with the stride. Relax the fingers below the elbow,
+      // then open both shoulders for a roar or a sustained discharge.
+      const stride=k*this.swing, trail=k*this.follow, roll=Math.sin(t*1.1+k*.4);
+      const spread=Math.max(this.arm,this.jaw*.88);
+      set('arm'+s,.12+.24*stride-.21*spread-.34*fall+.025*roll,
+        k*(.15+.11*stride),k*(-.065+.41*spread+.025*roll));
+      set('fore'+s,-.51+.13*trail-.20*spread-.28*rest,k*.13,-k*.14);
+      set('hand'+s,.26-.14*trail+.15*spread+.05*roll,k*.12,k*.07);
     }
     this.mesh.updateMatrixWorld(true);
     // legs: bend the knee so that the ankle meets the planted foot
@@ -315,6 +334,35 @@ const Kaiju = {
       const a = Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)), pole = _h4.copy(fw).addScaledVector(v, -fw.dot(v)).normalize(), knee = _h5.copy(hip).addScaledVector(v, Math.cos(a) * l1).addScaledVector(pole, Math.sin(a) * l1); this.aim(b['leg' + s], i, i + 1, hip, knee, fw); b['leg' + s].updateMatrixWorld(true); this.aim(b['shin' + s], i + 1, i + 2, knee, ank, fw); b['shin' + s].updateMatrixWorld(true);
       b['shin' + s].getWorldQuaternion(_q0).invert(); b['foot' + s].quaternion.copy(_q0.multiply(_q1.setFromEuler(_eu.set(heel, f.yaw, 0, 'YXZ')))); b['foot' + s].updateMatrixWorld(true);
     }
+    // Curl along a horizontal arc. Specify each segment's heading in body space
+    // so turning one shoulder does not also roll the neck or twist the tail.
+    if(rest>.0001){
+      const heading=(name,yaw,pitch,roll=0)=>{
+        const bone=b[name];
+        const target=new THREE.Quaternion().setFromEuler(_eu.set(pitch,yaw,roll,'YXZ'));
+        const parent=frames.get(bone.parent);
+        frames.set(bone,target.clone());
+        if(parent) target.premultiply(parent.clone().invert());
+        bone.quaternion.slerp(target,rest);
+      };
+      const frames=new Map();
+      heading('hips',this.yaw,1.04);
+      heading('spine',this.yaw+.32,1.04+.027*breath);
+      heading('chest',this.yaw+.8,1.19+.025*breath);
+      heading('neck',this.yaw+1.44,1.31);
+      heading('head',this.yaw+2.27,.07);
+      for(const [i,angle] of [.55,1.18,1.83,2.47,2.08].entries())
+        heading('tail'+(i+1),this.yaw-angle,i===4?-.18:.235,i===4?-1.66:0);
+      for(const [s,k] of [['L',1],['R',-1]]){
+        heading('arm'+s,this.yaw+(k>0?.13:1.23),-.72,k*.13);
+        heading('fore'+s,this.yaw+(k>0?1.19:2.1),-1.04,-k*.28);
+        heading('hand'+s,this.yaw+1.7,-1);
+        heading('leg'+s,this.yaw+.68,-.64,k*.23);
+        heading('shin'+s,this.yaw+.25,-1.94,k*.12);
+        heading('foot'+s,this.yaw+.6,.06);
+      }
+      this.mesh.updateMatrixWorld(true);
+    }
     for (const p of this.parts) p.pos.copy(p.o).applyMatrix4(p.bone.matrixWorld); for (const v of this.vents) v.pos.copy(v.o).applyMatrix4(v.bone.matrixWorld); this.mouth.set(0, -9-10*this.jaw, 23).applyMatrix4(b.head.matrixWorld);
     this.u.x = this.heat; this.u.y = this.charge; this.u.z = this.flash || 0;
     // Steam escapes between the plates except during atomic breath.
@@ -322,7 +370,7 @@ const Kaiju = {
   },
   sleep(dt) { // it slumps where it stands, cools, and wakes when nobody is watching
     this.angry = false; this.dead = damp(this.dead || 0, 1, .7, dt); this.heat = damp(this.heat, 0, .5, dt); this.charge = -1; this.jawTo = .12; for (const f of this.feet) { f.k = 1; f.p.y = groundAt(f.p.x, f.p.z); } this.pose(dt); this.solid();
-    if (this.t < 0 && !this.on) { this.hp = this.max; this.dead = 0; this.beamCD=0; this.wound = 0; this.sore = 0; this.go('roam'); this.cd = 5; }
+    if (this.t < 0 && !this.on) { Cinder.resetShelf(); this.cd=5; }
   },
 };
 const _k1 = V(), _k2 = V(), _k3 = V(), _k4 = V(), _h0 = V(), _h1 = V(), _h2 = V(), _h3 = V(), _h4 = V(), _h5 = V(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _m0 = new THREE.Matrix4();

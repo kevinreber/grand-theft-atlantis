@@ -125,7 +125,7 @@ const Locker = {
     if (save.locker === 6) this.bell.position.copy(this.jones.position).add(V(1.46,.2,.88));
     else this.bell.position.copy(this.nodes[4]);
     this.target = save.locker === 6 ? null : this.nodes[save.side === 'bell' ? save.locker : 0];
-    this.marker.visible = !!this.target && !War.on && !Talk.on && save.side !== 'club';
+    this.marker.visible = !!this.target && !War.on && !Talk.on && save.side !== 'club' && save.side !== 'cinder';
     if (this.target) this.marker.position.copy(this.target);
     this.marker.scale.setScalar(save.side === 'bell' && save.locker >= 2 && save.locker <= 4 ? 2.6 : 1); // echoes match the beast
   },

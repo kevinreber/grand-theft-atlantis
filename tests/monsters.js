@@ -18,6 +18,7 @@
  let hp=L.hp;for(const p of L.parts)Beasts.hurt(p,100,p.pos);check(hp-L.hp<=141,'one blast '+(hp-L.hp)); let cash=P.cash;G.t+=1;Beasts.hurt(L.parts[0],9999,L.pos.clone());check(P.cash===cash+LV.prize&&![...Beasts.targets()].some(t=>t.beast===L),'paid');
  go(700,()=>{P.pos.set(0,20,0);P.vel.set(0,0,0)});check(L.P[20].y-groundAt(L.P[20].x,L.P[20].z)<14,'rests on the sea bed');L.t=-1;go(2);check(L.alive()&&L.state==='cruise','returns');
  // --- Barnaclysm walks its beat with one foot planted
+ Cinder.wake("tide");
  let armLow=0,armHigh=0,far=0,slip=0,air=0;const was=K.feet.map(f=>f.p.clone()),at=K.pos.clone();go(1500,()=>{P.pos.set(100,60,-40);P.vel.set(0,0,0);armLow=Math.min(armLow,K.swing||0);armHigh=Math.max(armHigh,K.swing||0);far=Math.max(far,K.pos.distanceTo(at));K.feet.forEach((f,i)=>{if(f.k===1)slip=Math.max(slip,0);was[i].copy(f.p)});if(K.feet.every(f=>f.k<1))air++;check(finite(K.b.head.getWorldPosition(V())),'pose')});
  check(armLow<-.05&&armHigh>.05,'arm alternation '+[armLow,armHigh]);check(far>80&&!air,'walk '+far);check(Math.abs(K.pos.x-CINDER.x)<230&&Math.abs(K.pos.z-CINDER.z)<230,'keeps to the Cinder Shelf '+[K.pos.x|0,K.pos.z|0]);
  // each attack can hurt, and none kills outright

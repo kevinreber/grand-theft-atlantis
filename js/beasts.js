@@ -102,7 +102,7 @@ const Beasts = {
   // One bang can touch many parts of the same monster. It only counts once.
   hurt(p, n, at) {
     const b = p.beast; if (!b.alive()) return; if (b.hitT === G.t) { const more = n - b.hitN; if (more <= 0) return; b.hitN = n; n = more; } else { b.hitT = G.t; b.hitN = n; }
-    n *= p.soft || 1; b.hp -= n; b.sore = 14; b.flash = 1; FX.bubbles(at, 14, 6, .5); FX.puff(at, 4, 4, 1, 5, b.blood, .55, 1.1);
+    n *= p.soft || 1; b.hp -= n; if(b===Kaiju && Cinder.story) b.hp=Math.max(1,b.hp); b.sore = 14; b.flash = 1; FX.bubbles(at, 14, 6, .5); FX.puff(at, 4, 4, 1, 5, b.blood, .55, 1.1);
     if (b.hp <= 0) { b.hp = 0; P.cash += b.prize; ui.big(b.beaten[0], '#ffd23d', `${b.beaten[1]}, S$${b.prize.toLocaleString('en-US')}`, 5); ui.stats(); Sound.boom(P.pos); Sound.star(); G.shake = 1; b.fall(); store(); } else b.stung?.(n);
   },
   update(dt) { for (const b of this.L) { b.sore = Math.max(0, (b.sore || 0) - dt); b.flash = damp(b.flash || 0, 0, 5, dt); b.update(dt); } },

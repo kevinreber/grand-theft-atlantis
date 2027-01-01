@@ -80,7 +80,7 @@ function damageCar(v, n, byPlayer) {
   if (v.hp <= 0) explode(v, byPlayer);
 }
 function explode(v, byPlayer) {
-  const p = v.pos.clone(); v.sink = .01; v.ai = 'wreck'; setDriver(v, false); FX.flash(p, 16, [1, .75, .4], .4); FX.puff(p, 14, 7, 1.5, 7, [.1, .09, .1], .6, 2.2); FX.puff(p, 8, 9, 1, 4, [1, .5, .15], .7, .6); FX.bubbles(p, 70, 13, .7); Sound.boom(p);
+  const p = v.pos.clone(); Cinder.blast(p); v.sink = .01; v.ai = 'wreck'; setDriver(v, false); FX.flash(p, 16, [1, .75, .4], .4); FX.puff(p, 14, 7, 1.5, 7, [.1, .09, .1], .6, 2.2); FX.puff(p, 8, 9, 1, 4, [1, .5, .15], .7, .6); FX.bubbles(p, 70, 13, .7); Sound.boom(p);
   G.shake = Math.max(G.shake, clamp(1.4 - p.distanceTo(P.pos) / 60, 0, 1.2));
   if (P.veh === v) { leaveCar(true); hurt(35, 'blast'); } else if (near(p, P.pos, 11)) hurt(18, 'blast');
   for (const c of [...cits]) if (near(c.pos, p, 11)) chompCit(c, false); for (const c of [...cops]) if (near(c.pos, p, 12)) hurtCop(c, 70);
@@ -223,6 +223,7 @@ function updateCops(dt) {
   const spd = P.vel.length(); W.cover = Gladys.riding ? 'coral' : inkHide() ? 'ink' : coverAt(P.pos); const night = 1 - OC.oT.value.y;
   W.sight = (125 - night * 40) * (P.veh ? 1.15 : spd < 5 ? .75 : 1); if (W.cover === 'ink') W.sight = 5; else if (W.cover === 'kelp') W.sight = P.veh ? 45 : spd < 12 ? 9 : 24; else if (W.cover) W.sight = spd < 12 ? 16 : 30;
   if (P.pos.y > SURF + 2) W.sight = 60;
+  if(Cinder.evacuation) W.sight *= .35;
   let seen = false;
   for (const c of [...cops]) {
     const d = c.d, dist = c.pos.distanceTo(P.pos); c.stun = Math.max(0, c.stun - dt); c.think -= dt; c.cd -= dt;
