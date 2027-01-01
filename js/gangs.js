@@ -83,7 +83,7 @@ const Gangs = {
   },
   remove(m) { const i = this.mem.indexOf(m); if (i >= 0) { this.mem.splice(i, 1); G.scene.remove(m.mesh); m.hp = 0; } },
   // a clear spot around the player for people who come looking for trouble
-  ring(r0, r1, a = rnd() * TAU) { const r = rnd(r0, r1), p = V(clamp(P.pos.x + Math.sin(a) * r, -840, 840), 0, clamp(P.pos.z + Math.cos(a) * r, -840, 840)); if (this.war) this.keepIn(p); p.y = clamp(P.pos.y + rnd(-2, 8), Math.max(groundAt(p.x, p.z), Kraken.top(p.x, p.z)) + 3, SURF - 8); collide(p, 2); return p; },
+  ring(r0, r1, a = rnd() * TAU) { const r = rnd(r0, r1), p = V(clamp(P.pos.x + Math.sin(a) * r, WORLD.x0 + 60, WORLD.x1 - 60), 0, clamp(P.pos.z + Math.cos(a) * r, WORLD.z0 + 60, WORLD.z1 - 60)); if (this.war) this.keepIn(p); p.y = clamp(P.pos.y + rnd(-2, 8), Math.max(groundAt(p.x, p.z), Kraken.top(p.x, p.z)) + 3, SURF - 8); collide(p, 2); return p; },
   keepIn(p) { const a = this.war.t.at; p.x = clamp(p.x, a[0] - 8, a[2] + 8); p.z = clamp(p.z, a[1] - 8, a[3] + 8); return p; },
   *targets() { for (const m of this.mem) if (m.hp > 0) yield m; },
 

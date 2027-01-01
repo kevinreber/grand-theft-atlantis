@@ -10,10 +10,10 @@ const DAY = [[0, '#0a2550', '#1a4f86', '#040b22', '#4f7fd0', 0], [4.8, '#0d2c58'
 const _sky = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
 function updateSky(dt) {
   if (G.mode !== 'pause') G.clock = (G.clock + dt / 34) % 24; let i = 0; while (DAY[i + 1][0] <= G.clock) i++; const a = DAY[i], b = DAY[i + 1], t = (G.clock - a[0]) / (b[0] - a[0]);
-  for (let k = 0; k < 4; k++) for (let c = 0; c < 3; c++) _sky[k][c] = lerp(a[k + 1][c], b[k + 1][c], t); const cam = G.cam.pos, noon = lerp(a[5], b[5], t), day = noon * Deep.sky(_sky, cam.y), lit = Rift.sky(_sky, cam, noon), above = cam.y > SURF + .3;
+  for (let k = 0; k < 4; k++) for (let c = 0; c < 3; c++) _sky[k][c] = lerp(a[k + 1][c], b[k + 1][c], t); const cam = G.cam.pos, noon = lerp(a[5], b[5], t), day = noon * Deep.sky(_sky, cam.y), local = Outer.sky(_sky, cam), lit = Rift.sky(_sky, cam, noon), above = cam.y > SURF + .3;
   const deep = above ? 1 : lerp(.3, 1, smooth(-125, 5, cam.y)); const set = (u, c, m) => { u.value.x = c[0] * m; u.value.y = c[1] * m; u.value.z = c[2] * m; };
   if (above) { const s = [lerp(.05, .62, day), lerp(.09, .84, day), lerp(.22, .93, day)], w = [_sky[1][0] * .6 + s[0] * .4, _sky[1][1] * .6 + s[1] * .4, _sky[1][2] * .6 + s[2] * .4]; set(OC.oMid, w, 1); set(OC.oUp, [s[0] * .5, s[1] * .72, s[2]], 1); set(OC.oDown, _sky[0], .8); } else { set(OC.oMid, _sky[0], deep); set(OC.oUp, _sky[1], deep); set(OC.oDown, _sky[2], deep); }
-  Object.assign(OC.oT.value, { x: G.t, y: day, z: above ? 1 / 1500 : 1 / lerp(170, 285, deep), w: above ? 1 : 0 });
+  Object.assign(OC.oT.value, { x: G.t, y: day, z: above ? 1 / 1500 : local / lerp(170, 285, deep), w: above ? 1 : 0 });
   const sa = (G.clock - 6) / 12 * Math.PI, sy = Math.max(Math.sin(sa), .12); world.sun.set(Math.cos(sa) * .7, sy, .35).normalize(); sunL.position.copy(world.sun).multiplyScalar(100); sunL.color.setRGB(..._sky[3]); sunL.intensity = (.45 + 3.4 * day) * lit; hemi.color.setRGB(..._sky[1]); hemi.groundColor.setRGB(_sky[2][0] * .9 + .1, _sky[2][1] * .9 + .1, _sky[2][2] * .9 + .12); hemi.intensity = lerp(1.35, 1.75, day) * lerp(.12, 1, lit);
   glowL.intensity = (1 - day * deep) * lerp(190, 260, lit); glowL.color.setRGB(lerp(.66, .28, lit), lerp(.72, .86, lit), lerp(.7, 1, lit)); glowL.position.copy(P.pos).addScaledVector(P.fwd, 3); glowL.position.y += 5;
   // red and blue wash from the two nearest units
@@ -31,12 +31,13 @@ function updateCamera(dt) {
 let lock = false;
 function look(dx, dy, k = .0023) { G.cam.yaw -= dx * k; G.cam.pitch = clamp(G.cam.pitch - dy * k, -1.25, 1.2); G.cam.idle = 0; }
 function grab() { if (TOUCH) return; try { const r = renderer.domElement.requestPointerLock?.(); r?.catch?.(() => { }); } catch { } }
-function setMode(m) { if (m === 'play' && Talk.on) m = 'talk'; /* back from a pause */ if (m === 'pause') Talk.hush(); G.mode = m; document.body.classList.toggle('talking', m === 'talk'); $('pause').classList.toggle('show', m === 'pause'); $('mapview').classList.toggle('show', m === 'map'); $('shop').classList.toggle('show', m === 'shop'); if (m !== 'play') { Arms.trigger(false); Arms.closeWheel(); } document.body.classList.toggle('playing', m !== 'title'); if (m === 'map') { drawFull(); Deep.label(); } if (m === 'play' || m === 'talk') grab(); else if (document.pointerLockElement) document.exitPointerLock(); if (Sound.ctx) Sound.master.gain.setTargetAtTime(m === 'pause' ? 0 : m === 'map' ? .3 : Sound.vol, Sound.ctx.currentTime, .05); }
+function setMode(m) { if (m === 'play' && Talk.on) m = 'talk'; /* back from a pause */ if (m === 'pause') Talk.hush(); G.mode = m; document.body.classList.toggle('talking', m === 'talk'); $('pause').classList.toggle('show', m === 'pause'); $('mapview').classList.toggle('show', m === 'map'); $('shop').classList.toggle('show', m === 'shop'); if (m !== 'play') { Arms.trigger(false); Arms.closeWheel(); } document.body.classList.toggle('playing', m !== 'title'); if (m === 'map') openMap(); if (m === 'play' || m === 'talk') grab(); else if (document.pointerLockElement) document.exitPointerLock(); if (Sound.ctx) Sound.master.gain.setTargetAtTime(m === 'pause' ? 0 : m === 'map' ? .3 : Sound.vol, Sound.ctx.currentTime, .05); }
 function begin() {
   if (G.mode !== 'title') return; Sound.start(); $('title').classList.add('gone'); setTimeout(() => $('title').remove(), 900); P.cash = save.cash; G.cam.yaw = P.yaw; G.cam.pitch = -.04; ui.stats(); ui.stars(); setMode('play'); lastDist = '';
   ui.phone('Cousin Hammer', TOUCH ? 'Vinnie! Fresh out of Alcatrawl and already in a loud shirt. Stick to swim, drag to look. Go and stretch your fins.' : 'Vinnie! Fresh out of Alcatrawl and already in a loud shirt. WASD to swim, mouse to steer, hold Shift to boost. Go and stretch your fins.');
   ui.phone('Cousin Hammer', TOUCH ? 'Need wheels? Get close to any ride and tap Ride. Bite chomps whatever is in front of you.' : 'Need wheels? Get close to any ride and press E. Click to chomp whatever is in front of you.');
   ui.phone('Cousin Hammer', TOUCH ? 'Near the surface, hold Boost and Up together. You will like what happens.' : 'Near the surface, hold Shift and Space together. You will like what happens.');
+  ui.phone('Cousin Hammer', "Atlantis too small for you? Look for the E on your radar. That's the Conveyor, a fast current out to San Fransquidsco, New Orca and three little towns.");
   War.call();
 }
 function press(k) {

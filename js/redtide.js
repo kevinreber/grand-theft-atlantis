@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // redtide.js: the Red Tide, a crimson ray 120 m across with a bad temper.
-// It glides over the south of the map. Anger it and it circles, drags the water
+// It glides over the sea south of Brookfin. Anger it and it circles, drags the water
 // round into a whirlpool, then dives through three times. Each dive leaves a
 // cloud of venom. Afterwards it is worn out and its pale belly is open to bites.
 // ---------------------------------------------------------------------------
-const RT = { hp: 1800, prize: 3000, span: 60, x: -120, z: 640, y: 96, R: 125 };
+const RT = { hp: 1800, prize: 3000, span: 60, x: 2300, z: 520, y: 96, R: 125 };
 const RT_BONES = [[0, 0, 0], ...[1, -1].flatMap(s => [[s * 12, 0, 0], [s * 30, 0, 0], [s * 46, 0, 0]]), ...[...Array(9)].map((_, i) => [0, 0, -24 - i * 9])];
 function redTideGeo() {
   const dark = col('#2a0509'), red = col('#8e1218'), hot = col('#c8372a'), pale = col('#d9b3a4'), black = col('#0b0506'), { rod, egg, pair } = Sculpt, g = [];
@@ -41,7 +41,7 @@ const RedTide = {
   fly(to, spd, turn, dt) { const w = _a.copy(to).sub(this.pos).normalize(), y0 = Math.atan2(this.dir.x, this.dir.z); if (w.dot(this.dir) < -.95) w.x += .4; this.dir.lerp(w, 1 - Math.exp(-turn * dt)).normalize(); const dy = angDiff(y0, Math.atan2(this.dir.x, this.dir.z)) / Math.max(dt, .001); this.roll = damp(this.roll, clamp(-dy * .9, -1.1, 1.1), 2.5, dt); this.spd = damp(this.spd, spd, 2.5, dt); this.vel.copy(this.dir).multiplyScalar(this.spd); this.pos.addScaledVector(this.vel, dt); this.pos.y = clamp(this.pos.y, groundAt(this.pos.x, this.pos.z) + 13, SURF - 12); },
   update(dt) {
     const c = G.cam.pos, dc = c.distanceTo(this.pos); this.on = dc < 420; this.mesh.visible = dc < 620 && !(this.state === 'dead' && this.t < 250); this.t -= dt; this.cd -= dt;
-    const S = this.state, d = P.pos.distanceTo(this.pos), play = G.mode === 'play', out = Math.hypot(P.pos.x - RT.x, P.pos.z - RT.z) > 300 || P.pos.z < 400, sees = play && !out && !inkHide() && !(coverAt(P.pos) && P.vel.length() < 12); this.angry = this.alive() && S !== 'glide'; let glow = -1;
+    const S = this.state, d = P.pos.distanceTo(this.pos), play = G.mode === 'play', out = Math.hypot(P.pos.x - RT.x, P.pos.z - RT.z) > 300, sees = play && !out && !inkHide() && !(coverAt(P.pos) && P.vel.length() < 12); this.angry = this.alive() && S !== 'glide'; let glow = -1;
     if (S === 'glide') { const a = Math.atan2(this.pos.x - RT.x, this.pos.z - RT.z) + .45; this.fly(_b.set(RT.x + Math.sin(a) * RT.R, RT.y + Math.sin(G.t * .13) * 22, RT.z + Math.cos(a) * RT.R), 18, .9, dt); if (sees && d < 105 && this.cd < 0) this.anger(); }
     else if (S === 'circle') {
       const a = Math.atan2(this.pos.x - P.pos.x, this.pos.z - P.pos.z) + .8 * this.spin; this.fly(_b.set(P.pos.x + Math.sin(a) * 62, P.pos.y + 8, P.pos.z + Math.cos(a) * 62), 58, 2.6, dt);

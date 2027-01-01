@@ -23,7 +23,7 @@ function nautilusGeo() {
 }
 
 const _w1 = V(), _w2 = V(), _w3 = V(), _w4 = V(), _w5 = V(), _wq = new THREE.Quaternion(), _wm = new THREE.Matrix4(), _wz = V(0, 0, 1);
-const SHOPS = [[-84, 27, 84], [252, 27, -84], [0, 27, 336], [-336, 27, -252]];
+const SHOPS = [[-84, 27, 84], [252, 27, -84], [0, 27, 336], [-336, 27, -252], ...OUTER_SHOPS];
 
 const Arms = {
   cur: 'teeth', ammo: {}, cd: 0, held: false, swing: 0, kick: 0, aimT: 0, lock: null, pick: [], shots: [], arcs: [], geo: {}, icon: {}, wheel: null, hinted: 0,
