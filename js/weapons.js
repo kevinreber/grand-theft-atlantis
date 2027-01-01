@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-// weapons.js: Vinnie's weapons. Models, shooting, pickups, the shop and the wheel.
-// To add a weapon, add an entry to WEAPONS, a model to ARM_GEO, and a price.
+// weapons.js: Vinnie's weapons. Shooting, pickups, the shop and the wheel.
+// To add a weapon, add an entry to WEAPONS with a price, and a model to ARM_GEO in arsenal.js.
 // ---------------------------------------------------------------------------
 // dmg is per hit (a bite does 40). rate = seconds between shots. auto = keeps firing while held.
 // len = where the muzzle is, along +z from the grip. pack = shots in one pickup or one purchase.
@@ -16,33 +16,6 @@ const WEAPONS = {
 };
 const SLOTS = Object.keys(WEAPONS);
 
-const ARM_GEO = {
-  blade: () => merge([loft([[-1.5, .04, .06], [-1.1, .1, .16], [-.5, .19, .27], [.1, .2, .24], [.45, .1, .11, .02], [.6, .06, .035, .03], [2.7, .012, .01, .04]], 40, 16, (z, a) => z > .5 ? col('#dfe9f2') : a > 1.8 ? col('#cfe0ee') : col('#2459b8')), fin([-.25, 0, .3, 0, .02, .5, -.12, .6, -.15, .2], .04, 'yz', '#2459b8', mat(0, .2, -.3)), fin([.12, 0, -.35, .55, -.2, 0, -.35, -.55], .04, 'yz', '#2459b8', mat(0, 0, -1.45)), ...[-1, 1].flatMap(s => [ball(.055, WHITE, mat(s * .16, .08, .2), 8), box(.02, .025, .11, BLACK, mat(s * .2, .08, .2))])]),
-  pistol: () => {
-    const o = col('#ff7a3d'), p = col('#ff4f8f'), c = col('#ffd2a0'), g = [loft([[-.7, .05, .07, -.06], [-.4, .13, .15], [.05, .16, .18], [.3, .09, .1, .02]], 18, 12, z => Math.floor(z * 9) % 2 ? o : p)];
-    g.push(loft([[.15, .07, .08, .05], [.4, .2, .22, .06], [.7, .18, .19, .06], [.95, .05, .06, .1]], 14, 12, z => z > .75 ? c : p), loft([[.45, .06, .05, -.14], [.7, .09, .07, -.16], [.98, .03, .02, -.05]], 8, 8, () => c), box(.11, .42, .17, '#7a3b1e', mat(0, -.3, -.18, .3)));
-    for (const s of [-1, 1]) g.push(ball(.05, BLACK, mat(s * .11, .17, .2), 6), cyl(.008, .012, .8, 4, p, mat(s * .1, .3, -.05, -1.1, 0, s * .3)), box(.03, .16, .03, o, mat(s * .1, -.18, .05, .3))); return merge(g);
-  },
-  shotgun: () => {
-    const g = [box(.16, .22, .75, '#7a4a28', mat(0, -.1, -.55, .16)), box(.2, .16, .5, '#8f5a32', mat(0, -.12, .55))]; for (const s of [-1, 1]) g.push(cyl(.09, .09, 1.7, 10, '#59636d', mat(s * .1, .03, .65, Math.PI / 2)), cyl(.065, .065, .02, 10, BLACK, mat(s * .1, .03, 1.505, Math.PI / 2)));
-    g.push(ball(.26, '#3d1f5c', mat(0, .08, -.05), 10)); for (let i = 0; i < 34; i++) { const y = 1 - (i + .5) / 17, r = Math.sqrt(1 - y * y), a = i * 2.4, d = V(Math.cos(a) * r, y, Math.sin(a) * r), m = new THREE.Matrix4().compose(d.clone().multiplyScalar(.36).add(V(0, .08, -.05)), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), V(1, 1, 1)); g.push(cyl(.002, .028, .34, 4, i % 3 ? '#8a4fd0' : '#c79bff', m)); } return merge(g);
-  },
-  smg: () => {
-    const y = col('#ffe14d').multiplyScalar(1.7), e = col('#2f8f5b'), d = col('#1d5c43'); const g = [loft([[-.95, .03, .08, -.1], [-.5, .09, .13, -.02], [.1, .13, .16], [.9, .11, .12, .03], [1.35, .14, .14, .05], [1.65, .09, .08, .05]], 44, 14, (z, a) => a > .95 && a < 1.35 && Math.floor(z * 6 + 20) % 2 ? y : a > 2 ? d : e)];
-    g.push(fin([-.8, 0, 1.1, 0, .9, .16, -.4, .14], .02, 'yz', d, mat(0, .13, 0)), box(.13, .22, .62, '#8a4a22', mat(0, -.12, -.85, .14)), box(.13, .14, .45, '#8a4a22', mat(0, -.16, .85)), box(.1, .36, .15, '#5a2f18', mat(0, -.3, -.2, .3))); for (let i = 0; i < 5; i++) g.push(box(.09, .15, .2, '#2b3138', mat(0, -.24 - i * .1, .28 + i * i * .022, -.12 - i * .1))); for (const s of [-1, 1]) g.push(ball(.045, y, mat(s * .12, .12, 1.42), 6)); return merge(g);
-  },
-  harpoon: () => merge([cyl(.075, .09, 1.7, 9, '#59636d', mat(0, 0, .5, Math.PI / 2)), box(.14, .22, .8, '#1b2c55', mat(0, -.1, -.45, .12)), box(.1, .34, .15, '#0b1020', mat(0, -.28, -.05, .3)), cyl(.17, .17, .18, 12, '#ffb52e', mat(0, -.2, .45, 0, 0, Math.PI / 2)), box(.8, .05, .08, '#2b3138', mat(0, .04, 1.1)), cyl(.03, .03, 1, 6, '#aab7bf', mat(0, .05, 1.5, Math.PI / 2)), cyl(0, .11, .34, 4, '#f2f7f8', mat(0, .05, 2.05, Math.PI / 2)), box(.05, .07, .25, col('#4f8dff').multiplyScalar(2), mat(0, .14, 0))]),
-  grenade: () => {
-    const g = [paint(new THREE.SphereGeometry(.42, 18, 12), (x, y, z) => y < -.08 ? col('#fff3cf') : Math.sin(x * 19) * Math.sin(z * 19 + 1) > .45 ? col('#8a5a1e') : col('#ffc12e'))]; for (let i = 0; i < 40; i++) { const y = 1 - (i + .5) / 20, r = Math.sqrt(1 - y * y), a = i * 2.4, d = V(Math.cos(a) * r, y, Math.sin(a) * r); if (d.z > .8) continue; g.push(cyl(.002, .025, .14, 4, '#fff3cf', new THREE.Matrix4().compose(d.clone().multiplyScalar(.47), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), V(1, 1, 1)))); }
-    for (const s of [-1, 1]) g.push(ball(.11, WHITE, mat(s * .2, .14, .34), 8), ball(.06, BLACK, mat(s * .22, .15, .43), 6), fin([0, .12, s * .28, .1, s * .3, -.12, 0, -.1], .03, 'xz', '#ff9a2e', mat(s * .38, 0, 0, 0, 0, s * .3))); g.push(paint(new THREE.TorusGeometry(.08, .03, 6, 12), '#d9705f', mat(0, -.04, .43)), fin([0, 0, -.25, .18, -.25, -.18], .03, 'yz', '#ff9a2e', mat(0, 0, -.38))); return merge(g);
-  },
-  rocket: () => { const g = [cyl(.27, .27, 2.1, 14, '#3f5f52', mat(0, 0, .3, Math.PI / 2)), cyl(.34, .27, .3, 14, '#2b3f38', mat(0, 0, 1.4, Math.PI / 2)), cyl(.27, .38, .35, 14, '#2b3f38', mat(0, 0, -.85, Math.PI / 2)), cyl(.275, .275, .14, 14, '#ffd23d', mat(0, 0, .75, Math.PI / 2)), box(.1, .36, .15, '#22302b', mat(0, -.4, .1, .3)), box(.06, .2, .3, '#22302b', mat(0, .34, .3))]; g.push(lobsterGeo().applyMatrix4(mat(0, 0, 1.1, 0, 0, 0, .8))); return merge(g); },
-};
-function lobsterGeo() {
-  const r = col('#e8402a'), d = col('#a82416'), g = [loft([[-1, .16, .05, -.05], [-.75, .12, .1], [-.2, .19, .18], [.35, .21, .2], [.65, .06, .07]], 24, 12, z => Math.floor(z * 8 + 20) % 2 && z < .1 ? d : r)];
-  for (const s of [-1, 1]) { g.push(cyl(.045, .05, .45, 6, r, mat(s * .2, 0, .72, Math.PI / 2, 0, -s * .25)), loft([[0, .05, .05], [.16, .13, .08], [.34, .1, .06], [.5, .02, .02]], 10, 8, () => r).applyMatrix4(mat(s * .26, 0, .88, 0, -s * .1)), ball(.045, BLACK, mat(s * .09, .16, .55), 6), fin([0, .1, s * .3, -.02, s * .24, -.24, 0, -.16], .04, 'xz', d, mat(s * .04, -.03, -.98))); for (let i = 0; i < 3; i++) g.push(box(.26, .025, .03, d, mat(s * .28, -.1, .3 - i * .2, 0, s * .3, -s * .5))); }
-  return merge(g);
-}
 // the shop: a nautilus shell the size of a house
 function nautilusGeo() {
   const g = [], a = col('#fff1dc'), b = col('#d9653b'), N = 60; for (let i = 0; i < N; i++) { const u = i / N, t = u * TAU * 2.1, R = 1.1 * Math.exp(u * 2.05), r = R * .56; g.push(paint(new THREE.SphereGeometry(r, 18, 12), () => i % 6 < 3 && u < .82 ? b : a, mat(Math.sin(t) * R * .9, 1 - Math.cos(t) * R * .9, 0, 0, 0, 0, 1, 1, .8))); }
@@ -57,16 +30,16 @@ const Arms = {
   get w() { return WEAPONS[this.cur]; }, get gun() { return this.cur !== 'teeth'; }, has(id) { return id in this.ammo; },
 
   init() {
-    for (const id in ARM_GEO) this.geo[id] = ARM_GEO[id](); this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    for (const id in ARM_GEO) this.geo[id] = ARM_GEO[id](); this.mat = gunMat(); const plain = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.hold = new THREE.Mesh(this.geo.pistol, this.mat); this.hold.position.set(-1.12, -.42, .95); this.hold.visible = false; this.hold.frustumCulled = false; hero.group.add(this.hold);
     // one instanced mesh per kind of shot
     const glowMat = c => { const m = new THREE.MeshBasicMaterial({ color: col(c).multiplyScalar(2.2) }); return m; };
     const inst = (g, m, n) => { const M = new THREE.InstancedMesh(g, m, n); M.frustumCulled = false; for (let i = 0; i < n; i++) M.setMatrixAt(i, _hide); G.scene.add(M); return M; };
     const long = (r, l) => new THREE.CylinderGeometry(r, r * .3, l, 6).rotateX(Math.PI / 2);
-    this.mesh = { pistol: inst(long(.13, 2.2), glowMat('#ffb36b'), 40), shotgun: inst(long(.09, 1), glowMat('#b77bff'), 80), harpoon: inst(harpoonGeo(), this.mat, 12), grenade: inst(this.geo.grenade, this.mat, 12), rocket: inst(lobsterGeo().scale(1.5, 1.5, 1.5), this.mat, 12) };
+    this.mesh = { pistol: inst(long(.13, 2.2), glowMat('#bfe4ee'), 40), shotgun: inst(spineGeo(), this.mat, 80), harpoon: inst(spearGeo(), this.mat, 12), grenade: inst(this.geo.grenade, this.mat, 12), rocket: inst(Real.weld(lobsterParts()).scale(1.5, 1.5, 1.5), this.mat, 12) };
     const seg = this.segs = 90, lg = this.lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seg * 18), 3)); const lm = new THREE.MeshBasicMaterial({ color: col('#fff27a').multiplyScalar(2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); lm.defines = { GLOW: 1 }; const L = new THREE.Mesh(lg, lm); L.frustumCulled = false; G.scene.add(L);
     const ng = nautilusGeo(), sg = new THREE.TorusGeometry(10.5, .22, 6, 48).rotateX(Math.PI / 2), sm = glowMat('#ff8a3d');
-    this.shops = SHOPS.map(([x, y, z]) => { const p = V(x, y, z), m = new THREE.Group(); m.add(new THREE.Mesh(ng, this.mat), new THREE.Mesh(sg, sm)); m.position.copy(p); m.add(...this.signs()); G.scene.add(m); return { p, m }; });
+    this.shops = SHOPS.map(([x, y, z]) => { const p = V(x, y, z), m = new THREE.Group(); m.add(new THREE.Mesh(ng, plain), new THREE.Mesh(sg, sm)); m.position.copy(p); m.add(...this.signs()); G.scene.add(m); return { p, m }; });
     // a few weapons lie about in the wild and come back after a while
     for (const [id, x, y, z] of [['pistol', -84, 9, 72], ['blade', 0, 0, -600], ['shotgun', 610, 0, -430], ['smg', 470, 0, 440], ['harpoon', -210, 0, 172], ['grenade', -40, 0, 560], ['rocket', -42, 162, -34], ['pistol', 300, 0, 210], ['grenade', 540, 0, 130], ['shotgun', -610, 0, 470], ['smg', -560, 0, -560]]) { const p = V(x, Math.max(y, groundAt(x, z) + 4), z); collide(p, 2); this.place(id, p, WEAPONS[id].pack || 0, 0); }
     this.photos(); this.load(); this.buildUI();
@@ -94,9 +67,9 @@ const Arms = {
   },
   // take a picture of each model for the menus
   photos() {
-    const W2 = 256, H2 = 128, rt = new THREE.WebGLRenderTarget(W2, H2, { samples: 4 }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 20), px = new Uint8Array(W2 * H2 * 4); const sun = new THREE.DirectionalLight('#fff', 3); sun.position.set(-5, 6, 3); sc.add(sun, new THREE.HemisphereLight('#fff', '#8ab', 2.4)); const jaw = merge([sharkJaw(), sharkJaw().applyMatrix4(mat(0, .5, 0, 0, 0, Math.PI))]); const old = renderer.getClearAlpha(), oc = renderer.getClearColor(new THREE.Color());
+    const W2 = 384, H2 = 192, rt = new THREE.WebGLRenderTarget(W2, H2, { samples: 4 }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 20), px = new Uint8Array(W2 * H2 * 4); const sun = new THREE.DirectionalLight('#fff', 3); sun.position.set(-5, 6, 3); sc.add(sun, new THREE.HemisphereLight('#fff', '#9bc', 3.6)); const old = renderer.getClearAlpha(), oc = renderer.getClearColor(new THREE.Color());
     for (const id of SLOTS) {
-      const m = new THREE.Mesh(this.geo[id] || jaw, this.mat); sc.add(m); const b = new THREE.Box3().setFromObject(m), c = b.getCenter(V()), s = b.getSize(V()), k = Math.max(s.z / 4, s.y / 2) * 1.12; cam.left = -2 * k; cam.right = 2 * k; cam.top = k; cam.bottom = -k; cam.updateProjectionMatrix(); cam.position.set(c.x - 9, c.y + 1.6, c.z + 1.5); cam.lookAt(c);
+      const m = new THREE.Mesh(this.geo[id], this.mat); sc.add(m); const b = new THREE.Box3().setFromObject(m), c = b.getCenter(V()), s = b.getSize(V()), k = Math.max(s.z / 4, s.y / 2) * 1.12; cam.left = -2 * k; cam.right = 2 * k; cam.top = k; cam.bottom = -k; cam.updateProjectionMatrix(); cam.position.set(c.x - 9, c.y + 1.6, c.z + 1.5); cam.lookAt(c);
       renderer.setRenderTarget(rt); renderer.setClearColor('#000', 0); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, W2, H2, px); sc.remove(m);
       const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const x = cv.getContext('2d'), im = x.createImageData(W2, H2); for (let j = 0; j < H2; j++) for (let i = 0; i < W2; i++) { const a = ((H2 - 1 - j) * W2 + i) * 4, o = (j * W2 + i) * 4; for (let q = 0; q < 3; q++) im.data[o + q] = 255 * Math.pow(px[a + q] / 255, 1 / 2.2); im.data[o + 3] = px[a + 3]; } x.putImageData(im, 0, 0); this.icon[id] = cv.toDataURL();
     }

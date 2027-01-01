@@ -26,7 +26,8 @@ Open `index.html` in a browser.
 - `js/crustaceans.js` giant crabs and lobsters buried in the Shipwreck Shallows
 - `js/redtide.js` the Red Tide, a crimson ray 120 m across, over the south
 - `js/gladys.js` Gladys, the giant reef turtle you can ride
-- `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`
+- `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`, and its model in `ARM_GEO` in `js/arsenal.js`
+- `js/arsenal.js` weapon models: real sea animals fitted with steel, wood and leather, and the surface they are drawn with (`gunMat()`)
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
