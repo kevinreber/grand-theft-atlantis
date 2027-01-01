@@ -178,8 +178,10 @@ function merFan(g, count, root, tip, palette) {
   surface.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   surface.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   surface.setIndex(indices);
+  surface.computeVertexNormals();
   g.push(surface.toNonIndexed());
   surface.setIndex(indices.reverse());
+  surface.computeVertexNormals();
   g.push(surface.toNonIndexed().translate(0,0,-.001));
 }
 
@@ -536,17 +538,25 @@ function merGeo({id, tail, cop, hat, silver, species}) {
 // The copper sailback is a grazing marine reptile. Four hydrofoils
 // drive the stroke in pairs while its neck stays clear of the wake.
 function sailbackGeo() {
-  const jade=col('#145355'), sand=col('#d9c49c'), copper=col('#bb642e');
+  const jade=col('#225d7a'), sand=col('#f5deb8'), copper=col('#bb642e');
   const hide=(z,a,x,y)=>{
     const ripple=Math.sin(3*z+1.8*Math.sin(3*y)+x*.7);
-    return jade.clone().lerp(copper,.54*smooth(.65,.99,ripple))
+    return jade.clone().lerp(copper,.22*smooth(.65,.99,ripple))
       .lerp(sand,.79*smooth(1.51,2.42,a)).multiplyScalar(.72+.52*noise(x*2,z*4));
   };
   const g=[solidLoft([[-12,.035,.062,.8],[-9,.46,.55,.21],[-6,1.33,.97],
     [-3,2.62,1.68],[.7,2.81,1.96],[3,1.68,1.53,.41],[4.3,1,1.26,1.46],
     [5.4,.78,1.3,3.38],[6.3,.64,1.14,5.24],[7.5,.59,.73,6.37],
-    [8.6,.84,.82,6.72],[9.5,.77,.61,6.63],[10.84,.48,.34,6.51],[11.1,.05,.06,6.52]],125,48,hide)];
-  const sail=[[-8,.5],[-6,1.48],[-4,2.64],[-1,4.31],[1,4.65],[2,3.87],[3.5,1.5]];
+    [8.6,1.12,1.09,6.86],[9.5,1.07,.88,6.73],[10.68,.76,.49,6.51],[11.1,.12,.11,6.51]],125,48,hide)];
+  // Low central sail emerges through overlapping copper carapace panels.
+  const sail=[[-8,.5],[-6,1.48],[-4,2.64],[-1,3.17],[1,3.26],[2,2.86],[3.5,1.5]];
+  for(let i=0;i<6;i++){
+    const z=2.1-1.4*i, k=1-.044*(i-2)**2;
+    g.push(ball(1,(x,y,z)=>col('#244146').lerp(copper,.18+.4*noise(x*2,z*3)),
+      mat(0,1.35*k,z,-.21,0,0,3.16*k,1.36*k,1.33),26));
+    for(const s of [-1,1]) g.push(taper([[s*.13,2.6*k,z+.53],[s*1.95*k,2.28*k,z+.41],
+      [s*2.95*k,1.59*k,z+.46],[s*3.09*k,1.2*k,z+.37]],.075,.035,copper,16,6));
+  }
   g.push(solidLoft(sail.map(([z,h])=>[z,.116,h*.5,h*.5]),52,14,
     (z,a,x,y)=>copper.clone().lerp(sand,.49*smooth(.81,1,Math.cos(15*z-3*y))).lerp(jade,smooth(3.5,.8,y))));
   for(const s of [-1,1]){
@@ -556,11 +566,14 @@ function sailbackGeo() {
       blade.scale(rear?.81:1,1,1).translate(s*1.82,-.38,rear?-3.24:1.66);
       g.push(blade);
     }
-    g.push(ball(.19,copper,mat(s*.779,6.86,9.03),20),
-      ball(.121,BLACK,mat(s*.897,6.87,9.08),14),
-      ball(.029,sand,mat(s*1.001,6.913,9.109)),
-      ball(.082,BLACK,mat(s*.294,6.771,10.61)),
-      taper([[s*.71,6.36,9.32],[s*.62,6.32,10.04],[s*.462,6.41,10.84],[0,6.436,11.08]],.044,.018,BLACK));
+    merFan(g,6,u=>[s*.91,7.31-.65*u,8.69-.28*u],
+      u=>[s*(1.17+.88*Math.sin(3*u)),8.48-1.9*u,7.08-.6*u],
+      {base:jade,web:col('#508d8b'),edge:copper});
+    g.push(ball(.31,copper,mat(s*1.017,7,9.11),24),
+      ball(.257,BLACK,mat(s*1.1,7,9.16),22),
+      ball(.056,sand,mat(s*1.312,7.11,9.238)),
+      ball(.078,BLACK,mat(s*.406,6.91,10.62)),
+      taper([[s*.99,6.36,9.32],[s*.91,6.31,10.02],[s*.657,6.41,10.78],[0,6.436,11.1]],.037,.017,BLACK));
   }
   return merge(g);
 }

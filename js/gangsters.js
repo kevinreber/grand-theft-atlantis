@@ -10,7 +10,90 @@ const clawGeo = (s, x, y, z, k, c, tip) => [cyl(.12 * k, .16 * k, 1.1 * k, 7, c,
 const spikes = (n, r, len, c, m, skip) => { const g = []; for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 2, q = Math.sqrt(1 - y * y), a = i * 2.39996, d = V(Math.sin(a) * q, y, Math.cos(a) * q); if (skip && skip(d)) continue; const M = new THREE.Matrix4().compose(d.clone().multiplyScalar(r + len * .45), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), _one3); g.push(cyl(0, .07, len, 4, c, m ? m.clone().multiply(M) : M)); } return g; };
 const _one3 = V(1, 1, 1);
 
+// The Sun Pirates wear the same scarlet tide knot, with a gold torque
+// reserved for the captain. Reuse the reef skeleton and its arm weights.
+const corsairKind = rank => REEF_FOLK[[1,2,0][rank]];
+function corsairGeo(rank) {
+  const kind=corsairKind(rank), captain=rank===2;
+  const reef={...kind,base:col(captain?'#132936':'#42262c'),skin:col(['#b36a51','#8b9f98','#457b79'][rank]),
+    edge:col('#efb156'),web:col('#892f21')};
+  const parts=[], gold='#dda34a', red='#991e21';
+  reefTail(parts,reef);
+  reefHead(parts,reef);
+  // Wrap the brow below the crest. The tails of the knot float aft.
+  parts.push(cyl(.157,.168,.076,36,red,mat(0,1.037,1.218,-.09,0,0,1,1,1.23)),
+    cyl(.167,.169,.009,36,gold,mat(0,1.006,1.221,-.09,0,0,1,1,1.23)));
+  for(const s of [-1,1]){
+    const ribbon=taper([[-.115,1.045,1.158],[-.207,1.031,1],[-.32,.951+s*.089,.64],
+      [-.49,1.02+s*.105,.24],[-.63,.85+s*.14,-.19]],.033,.006,red,20,6);
+    ribbon.userData.hair=true;
+    parts.push(ribbon);
+    // Two leather belts across the waist, with a brass clasp.
+    parts.push(paint(new THREE.TorusGeometry(.295,.028,7,36),s>0?'#352121':red,
+      mat(0,0,-.126+s*.055,0,.21,0,1,.81,1)));
+    if(captain) parts.push(taper([[s*.11,.72,1.118],[s*.196,.64,1.165],
+      [s*.167,.455,1.107],[0,.32,.965]],.019,.019,gold,17));
+  }
+  parts.push(box(.121,.072,.041,gold,mat(0,-.251,-.126,1.57)));
+  if(captain){
+    parts.push(ball(.064,gold,mat(0,.32,.96,.8,0,0,1,1,.42),16));
+    for(let i=-3;i<=3;i++) parts.push(ball(.013,gold,mat(.032*i,1.043,1.424-.007*i*i),9));
+  }
+  return merBody(kind.id,parts,reef);
+}
+
+// Original ensign: an eclipse behind a fanged fish skull and crossed oars.
+function corsairFlag(){
+  const canvas=document.createElement('canvas');
+  canvas.width=768; canvas.height=512;
+  const ctx=canvas.getContext('2d'), bone='#ffebbc', gold='#ffbd47', ink='#141927';
+  ctx.fillStyle=ink; ctx.fillRect(0,0,768,512); ctx.translate(384,256);
+  function oval(x,y,a,b,c){
+    ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(x,y,a,b,0,0,TAU); ctx.fill();
+  }
+  function path(c,...p){
+    ctx.fillStyle=c;ctx.beginPath();
+    for(let i=0;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]);
+    ctx.closePath();ctx.fill();
+  }
+  for(const s of [-1,1]){
+    ctx.save(); ctx.scale(s,1);
+    path(bone,-290,161,273,-164,281,-151,-282,176);
+    path(bone,-316,144,-222,113,-203,143,-289,194);
+    ctx.restore();
+  }
+  for(let i=0;i<18;i++){
+    ctx.rotate(TAU/18);
+    path(gold,-20,-156,-10,-182,29,i%2?-226:-208,18,-168,22,-156);
+  }
+  oval(0,0,167,167,ink); oval(0,0,153,153,'#ef502c'); oval(0,0,130,130,ink);
+  for(const s of [-1,1]){
+    ctx.save();ctx.scale(s,1);
+    path(bone,62,9,136,-62,113,-6,142,-17,87,47);
+    ctx.restore();
+  }
+  oval(0,-21,92,82,bone);
+  for(const s of [-1,1]){
+    ctx.save();ctx.scale(s,1);
+    path(ink,12,-11,78,-44,66,-4,45,13,24,9);
+    path(bone,45,30,83,25,64,95);
+    path(bone,13,37,34,42,22,81);
+    ctx.restore();
+  }
+  path(ink,-12,29,0,5,12,29);
+  path(gold,-92,-57,0,-83,92,-57,71,-44,0,-59,-71,-44);
+  const tex=new THREE.CanvasTexture(canvas); tex.colorSpace=THREE.SRGBColorSpace;
+  const cloth=new THREE.PlaneGeometry(5.4,3.6,32,4), pos=cloth.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i);
+    pos.setZ(i,.19*Math.sin((x+2.7)*1.89));
+  }
+  cloth.computeVertexNormals();
+  return new THREE.Mesh(cloth,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}));
+}
+
 const GANGSTER = {
+  corsair: corsairGeo,
   dogfish(c) {
     const t = col('#8b8272'), b = col('#efe8d8'), v = col(c), g = [loft([[-2.6, .06, .1, .1], [-1.8, .2, .26, .05], [-.6, .5, .56], [.5, .62, .64], [1.4, .5, .46, .05], [2.1, .26, .2, .1], [2.4, .06, .05, .12]], 40, 22, (z, a) => z > -.7 && z < .75 ? (a > .55 && a < 1.0 ? b : v) : a > 1.8 ? b : (Math.floor(z * 5) + Math.floor(a * 4)) % 5 ? t : b)];
     g.push(fin([-.4, 0, .5, 0, 0, .55, -.4, .95], .08, 'yz', t, mat(0, .55, 0)), fin([.3, 0, -.7, 1.1, -.42, .05, -.6, -.7, -.05, -.25], .07, 'yz', t, mat(0, .1, -2.4)), ...wrapGeo(.1, 1.2, .54, c, .95), ...eyesOf(.32, .26, 1.95, .14), box(.42, .05, .1, '#4a2530', mat(0, -.12, 2.1, .3)), ball(.05, BLACK, mat(.09, .16, 2.36), 5), ball(.05, BLACK, mat(-.09, .16, 2.36), 5));
@@ -112,6 +195,10 @@ const GANGS = {
   cuttlebones: { name: 'The Cuttlebone Family', c: '#ff6fc4', tier: 3, model: 'cuttle', r: 1.4, spd: 25, gun: .8, boss: 'Madam Cuttlebone', rivals: ['thermidors', 'dungeness'], biz: 'Card tables. The house changes colour.', idle: ['The house always wins, darling.', 'Pick a card. Pick a tentacle.', 'Madam does not see walk-ins.', 'That was not cheating. That was camouflage.'], fight: ['Show him out, darling.', 'He is counting cards!'], down: ['I fold...'] },
   coldfront: { name: 'The Cold Front', c: '#d9f2ff', tier: 3, model: 'narwhal', r: 1.8, spd: 24, gun: .8, boss: 'The Icicle', rivals: ['lanterns', 'eels'], biz: 'Weapons, straight off the wreck.', idle: ['Buy something or leave.', 'We have a point to make.', 'Everything is fresh from the wreck.', 'Cold hands, cold cash.'], fight: ['Charge!', 'No refunds!'], down: ['I am... melting...'] },
   bones: { name: 'The Skeleton Crew', c: '#b8ff4a', tier: 2, model: 'bones', r: 1.4, spd: 24, gun: .55, temper: 7, boss: 'Captain Marrow', rivals: ['coldfront', 'hermits'], biz: 'Pirates. Dead ones. Still on the clock.', idle: ['No body told me you were coming.', 'I have a bone to pick with you.', 'Arrr. Humerus, aren\'t ye.', 'Died in 1720. Still no pension.', 'Seen me other leg?'], fight: ['All hands on neck!', 'Rattle him!', 'Ye will join the crew!'], down: ['Not... again...'] },
+  sun: { name:'The Sun Pirates', c:'#f49a28', tier:2, model:'corsair', r:1.65, spd:23, gun:.36, temper:10,
+    boss:'Captain Sol Vane', rivals:['bones','eels'], biz:'They raid the debt ships and burn the ledgers.',
+    idle:['No chains. No interest. No refunds.', 'We took the bank. Left the vault.', 'The sun still shines down here.'],
+    fight:['Cut the towlines!', 'For the free shoals!', 'Send him the bill!'], down:['Keep the sun flying…'] },
 };
 const GTIER = [null, { hp: 40, dmg: 5, shot: 4, grudge: 40, cash: 25, rent: 40 }, { hp: 75, dmg: 6, shot: 4, grudge: 70, cash: 50, rent: 70 }, { hp: 110, dmg: 7, shot: 5, grudge: 150, cash: 90, rent: 120 }];
 
@@ -132,5 +219,6 @@ const TURF = [
   { id: 'house', name: 'The House of Cards', gang: 'cuttlebones', at: [-84, 252, 168, 420], home: 1 },
   { id: 'shell', name: 'Shell Corporate', gang: 'dungeness', at: [168, 252, 420, 420], home: 1 },
   { id: 'wreck', name: 'Icebreaker Row', gang: 'coldfront', at: [440, -480, 800, -225], home: 1 },
+  { id: 'sunwake', name: 'Sunwake Cut', gang: 'sun', at: [-423, 480, -292, 713], home: 1 },
   { id: 'yard', name: 'The Ship Graveyard', gang: 'bones', at: [290, -800, 790, -490], home: 1 },
 ];

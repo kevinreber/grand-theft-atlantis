@@ -7,7 +7,7 @@ const LV = { len: 340, step: 8, nodes: 46, hp: 2600, prize: 4000 };
 // how thick the body is, by distance behind the head
 const lvR = s => { const K = [[-6, 8], [0, 8], [18, 7.9], [45, 9.4], [85, 11.4], [140, 11.8], [200, 9.8], [255, 6.4], [300, 3.4], [340, .9]]; for (let i = 1; i < K.length; i++) if (s <= K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth(K[i - 1][0], K[i][0], s)); return .9; };
 function leviathanGeo() {
-  const { rod, egg, pair } = Sculpt, back = col('#1d3a44'), side = col('#4a6a68'), belly = col('#b9b79c'), dark = col('#0c1b24'), bone = col('#d8ceb0'), gum = col('#5a2028');
+  const { rod, egg, pair } = Sculpt, back = col('#142939'), side = col('#36516a'), belly = col('#839a9e'), dark = col('#0c1b24'), bone = col('#d8ceb0'), gum = col('#5a2028');
   const skin = (x, y, z, nx, ny) => { const k = noise(z * .06 + 30, Math.atan2(x, y) * 1.6 + 9), c = back.clone().lerp(side, smooth(.55, -.35, ny + (k - .5) * .7)).lerp(belly, smooth(-.35, -.8, ny)); return c.lerp(dark, smooth(.52, .75, noise(z * .11 + 7, x * .12 + 3)) * .65 * smooth(-.6, .1, ny)); };
   const body = []; for (let s = 0; s < LV.len; s += 10) { const a = lvR(s), b = lvR(s + 10); body.push(rod([0, 0, -s], [0, 0, -s - 10], a, b, 3)); if (s > 10) body.push(rod([0, a * .86, -s], [0, b * .86, -s - 10], a * .26, b * .26, a * .5)); }
   const skull = [rod([0, 0, -14], [0, 0, 0], 7.9, 8, 3), egg([0, 1.8, 7], [9, 7.4, 13], 5), ...pair(egg([6, -1.2, 5], [4.6, 6, 8], 4)), rod([0, 1.7, 15], [0, .9, 45], 5.6, 2.5, 5), ...pair(rod([3.6, .4, 16], [1.7, .2, 46], 3.7, 2.1, 3)),
@@ -23,17 +23,45 @@ function leviathanGeo() {
     [ball(1, gum, mat(0, -5.1, 20, .05, 0, 0, 2.6, .9, 14), 18), 0, [1, 0, 0, .6]],
   ];
   for (const s of [-1, 1]) {
-    g.push([ball(1, col('#c8a24a').multiplyScalar(1.25), mat(s * 7.05, 3.1, 14, 0, 0, 0, 1.5, 1.75, 1.95), 22), 0, [0, 0, 0, 1]], [ball(1, BLACK, mat(s * 7.75, 3.15, 14.3, 0, s * .12, 0, .9, 1.5, .5), 16), 0, [0, 0, 0, 1]]);
-    // interlocking teeth, the longest near the front
-    for (let i = 0; i < 15; i++) {
-      const u = i / 14, z = lerp(15, 45.6, u), x = lerp(5.6, 1.9, u) + .2, l = (i % 3 === 1 ? 4.6 : 2.7) * (.65 + .55 * Math.sin(u * 3)), k = hash2(i, s + 3) * .5;
-      g.push([spike([[s * x, .1, z], [s * (x + .5), -l * .55, z + .2], [s * (x + .1), -l, z - .9 - k]], .52 + l * .06, bone.clone().multiplyScalar(.7), bone), 0, [0, 0, 0, 1]]);
-      const j = lerp(13, 43.6, u), w = lerp(5.4, 1.9, u) - .3, h = (i % 3 === 2 ? 3.9 : 2.2) * (.65 + .5 * Math.sin(u * 3)); g.push([spike([[s * w, -3.9, j], [s * (w + .5), -3.6 + h * .6, j + .3], [s * (w + .1), -3.4 + h, j - .5]], .48 + h * .06, bone.clone().multiplyScalar(.7), bone), 0, [1, 0, 0, 1]]);
+    g.push([ball(1, col('#70deec').multiplyScalar(1.25), mat(s * 7.05, 3.1, 14, 0, 0, 0, 1.4, 1.26, 1.9), 22), 0, [0, 0, 0, 1]], [ball(1, BLACK, mat(s * 7.75, 3.15, 14.3, 0, s * .12, 0, .9, 1.5, .5), 16), 0, [0, 0, 0, 1]]);
+    // Offset the lower arcade inward. The two long outer canines sweep
+    // outside the mandible when it closes. aX.x binds the lower teeth to it.
+    const enamel=col('#f4edcf'), root=col('#80725b');
+    for(let i=0;i<18;i++){
+      const u=i/17, z=lerp(13.8,45.7,u), x=lerp(5.9,2.1,u);
+      const fang=i===5 || i===14;
+      const length=fang ? 10.7 : (i%2?4.1:5.9)*(.88+.21*hash2(i,2));
+      const reach=x+(fang?2.4:.76);
+      g.push([spike([[s*x,.46,z],[s*reach,-2,z+.47],
+        [s*(reach+.21),-length*.76,z-.1],[s*reach,-length,z-length*.32]],
+        fang?1.22:.79,root,enamel,13),0,[0,0,0,1]]);
+      const w=x-.81, h=i%3===1?5.6:3.94;
+      g.push([spike([[s*w,-4.1,z-1],[s*(w+.37),-2.35,z-.72],
+        [s*w,h-3.66,z-2]],.72,root,bone,11),0,[1,0,0,1]]);
     }
-    // broken horn stubs along the cheek and brow
-    for (let i = 0; i < 6; i++) { const l = 10 - i * 1.3, y = 6.8 - i * 2.3, x = 6.3 + Math.sin(i * .7) * 2.2; g.push([spike([[s * x, y, 1 - i * .4], [s * (x + 2.2), y + 1.4 - i * .5, -l * .5], [s * (x + 2.6), y + 1.7 - i * .9, -l - 2]], 1.25 - i * .12, '#2a3a3c', '#8d8a72'), 0, [0, 0, 0, 1]]); }
+    // Swept brow blades and a flared fan of torn gill membranes.
+    g.push([spike([[s*5,5.1,24],[s*7.55,5.52,14],[s*9.4,9.2,2],
+      [s*12,13,-11],[s*16,14,-24]],2.3,back,'#839ba4',22)],
+      [spike([[s*5,-5,34],[s*6,-8,36],[s*7,-13,35],[s*7,-17,31]],1.4,side,bone,15),0,[1,0,0,1]]);
+    const fan=[];
+    merFan(fan,9,u=>[s*7.8,6-11*u,9-5*u],
+      u=>[s*(14+7*Math.sin(u*3.14)),15-27*u,-30+17*u+4*Math.cos(19*u)],
+      {base:dark,web:side,edge:col('#6c919c')});
+    for(const sheet of fan.slice(-2)) g.push([sheet,0,[0,.33,0,.66]]);
+    for(let j=0;j<=8;j++){
+      const u=j/8, y=6-11*u;
+      g.push([spike([[s*7.6,y,10],[s*11,y*1.38,0],
+        [s*(14+7*Math.sin(u*3.14)),15-27*u,-30+17*u+4*Math.cos(19*u)]],
+        1.35,back,'#acc9cb',16),0,[0,.33,0,.66]]);
+    }
+    for(let j=0;j<3;j++) g.push([spike([[s*8,-1-j*2,3],[s*14,-5-j*2,-9],
+      [s*(19+j*3),-3-j*3,-29],[s*22,-8-j*4,-46-j*6]],.64,side,'#9abbc7',24),0,[0,.74,0,.65]]);
     // paddles: two pairs, like a mosasaur
     for (const [z, L, y] of [[-34, 27, -4.5], [-196, 17, -4]]) g.push([lvFin([[0, 5], [.25, 6.5], [.6, 1], [1, -13]], [[0, -5.5], [.3, -7], [.65, -11.5], [1, -14.5]], L, lvR(-z) * .8, s, z, y, back, dark), 0, (x) => [0, clamp((Math.abs(x) - 8) / 24, 0, 1), 0, .35]]);
+  }
+  for(let i=0;i<11;i++){
+    const z=32-i*4, y=4+4*smooth(32,8,z), h=3+10*Math.sin(i*.262);
+    g.push([spike([[0,y-2,z],[0,y+h*.45,z-h*.31],[0,y+h,z-1.3*h]],1.1+h*.072,back,'#8cabb5',14)]);
   }
   // a low ragged fin down the spine, and an upright tail blade
   const pos = [], c = []; const H = s => (3.2 + 4.6 * smooth(0, 90, s) - 4 * smooth(170, 280, s) + 15 * Math.pow(clamp((s - 268) / 48, 0, 1), 1.6) * (1 - smooth(322, 340, s))) * (.72 + .28 * Math.abs(Math.sin(s * .42))) * (.8 + .35 * hash2(Math.floor(s / 7.5), 4));
