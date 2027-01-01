@@ -17,6 +17,8 @@
     check(pirates.some(m => m.boss) === (wave === 3), 'captain timing');
     for (const m of pirates) g.hurt(m, 1000, m.pos);
   }
+  const models = [0, 1, 2, 3].map(i => g.geo["sun" + i]);
+  check(new Set(models).size === 4 && models.every(m => m?.boundingSphere.radius > 0), "four pirate builds");
   const cash = P.cash;
   g.updateWar(4);
   check(!g.war && P.cash === cash + 800, 'capture reward');

@@ -13,13 +13,13 @@ const KJ_BONES = [['hips', -1, 0, 84, -10], ['spine', 0, 0, 106, 0], ['chest', 1
 // cones on the back: x, y, z, height, width, bone
 const KJ_VENTS = [[0, 158, -12, 46, 17, 2], [22, 154, 0, 27, 11, 2], [-24, 152, -4, 31, 12, 2], [12, 134, -26, 25, 11, 1], [-13, 128, -28, 22, 10, 1], [2, 108, -34, 20, 10, 0], [0, 84, -46, 13, 7.5, 6], [1, 66, -72, 9, 5.5, 7]];
 function kaijuGeo() {
-  const { rod, egg, pair } = Sculpt, ash = col('#35434a'), rust = col('#4d5651'), pale = col('#8e8874'), coal = col('#1c1819'), shell = col('#b9b09a');
-  const skin = (x, y, z, nx, ny, nz) => { const k = noise(x * .045 + 20, y * .045 + z * .03), under = smooth(.35, .9, nz) * smooth(26, 8, Math.abs(x)) * smooth(70, 95, y); return ash.clone().lerp(rust, smooth(.4, .75, k) * .8).lerp(pale, under * .7).lerp(coal, smooth(.1, -.8, nz) * .55 + smooth(40, 0, y) * .4); };
+  const { rod, egg, pair } = Sculpt, ash = col('#36393b'), rust = col('#515153'), pale = col('#756b5e'), coal = col('#1c1819'), shell = col('#b9b09a');
+  const skin = (x, y, z, nx, ny, nz) => { const k = noise(x * .045 + 20, y * .045 + z * .03), under = smooth(.35, .9, nz) * smooth(26, 8, Math.abs(x)) * smooth(70, 95, y); return ash.clone().lerp(rust, smooth(.4, .75, k) * .8).lerp(pale, under * .7).lerp(coal, smooth(.1, -.8, nz) * .55 + smooth(40, 0, y) * .4).multiplyScalar(.47+.76*noise(x*.42+y*.31,z*.37+y*.62)); };
   const LL = 17, LS = 18, LF = 19, AL = 11, AF = 12, AH = 13;
   const body = [egg([0, 86, -8], [35, 27, 30], 10, 0), egg([0, 110, 4], [34, 29, 29], 12, 1), egg([0, 136, 10], [39, 26, 27], 12, 2), egg([0, 102, 20], [29, 28, 20], 10, 1), ...pair(egg([16, 137, 27], [16, 12, 11], 5, 2)), egg([0, 150, -8], [27, 17, 20], 12, 2),
     rod([0, 146, 20], [0, 152, 46], 23, 18, 10, 3), ...pair(rod([26, 154, 6], [8, 156, 36], 11, 8, 8, 2)),
-    // tail, with a barnacled club at the end
-    rod([0, 84, -20], [0, 78, -34], 24, 21, 12, 0), rod([0, 78, -34], [0, 62, -62], 21, 16, 8, 6), rod([0, 62, -62], [0, 46, -90], 16, 12, 6, 7), rod([0, 46, -90], [0, 33, -118], 12, 9, 5, 8), rod([0, 33, -118], [0, 24, -144], 9, 8, 5, 9), egg([0, 21, -160], [14, 11, 19], 7, 10),
+    // tapering tail with a lifted, recurved tip
+    rod([0, 84, -20], [0, 78, -34], 24, 21, 12, 0), rod([0, 78, -34], [0, 62, -62], 21, 16, 8, 6), rod([0, 62, -62], [0, 46, -90], 16, 12, 6, 7), rod([0, 46, -90], [0, 33, -118], 12, 9, 5, 8), rod([0, 33, -118], [0, 24, -144], 9, 8, 5, 9), rod([0,24,-144],[0,24,-163],8,7,5,10),
     ...pair(egg([21, 74, -5], [21, 25, 22], 8, LL), 20), ...pair(rod([22, 76, -4], [29, 48, 14], 17, 12, 6, LL), 20), ...pair(egg([29, 50, 15], [11.5, 11, 11], 4, LS), 21), ...pair(rod([29, 48, 13], [27, 15, -10], 12, 8.5, 6, LS), 21), ...pair(egg([28.5, 38, -1], [11, 13, 11], 6, LS), 21),
     ...pair(rod([27, 14, -11], [28, 7, 12], 9.5, 8, 6, LF), 22), ...[-10, 0, 10].flatMap(q => pair(rod([28 + q * .5, 8, 8], [28 + q * 1.25, 4.4, 27 - Math.abs(q) * .5], 6.5, 4.2, 4, LF), 22)), ...pair(rod([27, 10, -12], [26, 4.5, -24], 6, 3.8, 4, LF), 22),
     // arms: heavy shoulders, forearms thicker than the upper arm
@@ -32,11 +32,11 @@ function kaijuGeo() {
   const cone = (x, z) => Math.hypot(x, z), hotAt = (x, y, z) => { let h = 0; for (const [vx, vy, vz, H, w] of KJ_VENTS) h = Math.max(h, smooth(w * 3, w * .8, Math.hypot(x - vx, (y - vy) * .8, z - vz))); return Math.max(h, .75 * smooth(24, 6, Math.hypot(x, (y - 122) * .5)) * smooth(8, 24, z)); }, extra = (x, y, z) => [0, 0, hotAt(x, y, z), 0], S = { bones: 1, soft: 4.5, extra };
   const gum = col('#4e1c14'), g = [[sculpt(body, { cell: 1.85, ao: 6, colour: skin, ...S, keep: (x, y, z) => z < 45 || y < 126 })], [sculpt(head, { cell: 1.05, ao: 4, bones: 1, soft: 3, extra, keep: (x, y, z) => z > 35, colour: (x, y, z, nx, ny, nz) => z > 60 && y < 153 && ny < -.4 && Math.abs(x) < 12 ? gum : skin(x, y, z, nx, ny, nz * .4) })], [sculpt(jaw, { cell: 1.05, ao: 3, bones: 1, soft: 3, colour: (x, y, z, nx, ny, nz) => ny > .5 && Math.abs(x) < 10 && z < 83 ? gum : skin(x, y, z, nx, ny, nz * .4) })],
     [ball(1, col('#ff7a2a').multiplyScalar(1.5), mat(0, 149, 58, 0, 0, 0, 8.5, 5, 7), 16), 4, [0, 0, 1, 1]]];
-  // eyes: two pairs, small for its size
-  for (const s of [-1, 1]) { for (const [x, y, z, r] of [[14.9, 158.2, 66, 1.9], [12.9, 159.4, 76.5, 1.25]]) g.push([ball(r, col('#ff8a1e').multiplyScalar(1.3), mat(s * x, y, z), 16), 4, [0, 0, 0, 1]], [ball(r * .5, BLACK, mat(s * (x + r * .78), y, z + r * .25, 0, 0, 0, .6, .9, 1.7), 10), 4, [0, 0, 0, 1]]);
-    // blunt grinding teeth above, two tusks from the lower jaw
-    for (let i = 0; i < 9; i++) { const u = i / 8, a = u * 1.45, x = s * Math.cos(a) * 11.4 * (u < .3 ? 1.04 : 1), z = 66 + Math.sin(a) * 21; g.push([spike([[x, 150, z], [x, 147.6, z + .3], [x * .97, 145.4 - (i % 2), z]], 1.5, '#7d735c', '#c9bd9c'), 4, [0, 0, 0, 1]], [spike([[x * .93, 145, z - 1], [x * .93, 147, z - .8], [x * .92, 149 + (i % 2), z - 1]], 1.4, '#7d735c', '#c9bd9c'), 5, [0, 0, 0, 1]]); }
-    g.push([spike([[s * 11.5, 144, 77], [s * 15, 150, 82], [s * 14.6, 157, 85], [s * 12.6, 162, 85]], 1.9, '#4f4636', '#b3a582', 14), 5, [0, 0, 0, 1]]);
+  // eyes: set deep under the brow
+  for (const s of [-1, 1]) { for (const [x, y, z, r] of [[14.9, 158.2, 66, 1.9]]) g.push([ball(r, col('#ff8a1e').multiplyScalar(1.3), mat(s * x, y, z), 16), 4, [0, 0, 0, 1]], [ball(r * .5, BLACK, mat(s * (x + r * .78), y, z + r * .25, 0, 0, 0, .6, .9, 1.7), 10), 4, [0, 0, 0, 1]]);
+    // interleaved upper and lower teeth
+    for (let i = 0; i < 13; i++) { const u = i / 12, a = u * 1.45, x = s * Math.cos(a) * 11.4 * (u < .3 ? 1.04 : 1), z = 66 + Math.sin(a) * 21; g.push([spike([[x, 150, z], [x, 147.6, z + .3], [x * .97, 145.4 - (i % 2), z]], 1.5, '#7d735c', '#c9bd9c'), 4, [0, 0, 0, 1]], [spike([[x * .93, 145, z - 1], [x * .93, 147, z - .8], [x * .92, 149 + (i % 2), z - 1]], 1.4, '#7d735c', '#c9bd9c'), 5, [0, 0, 0, 1]]); }
+    g.push([ball(1,coal,mat(s*6,162.65,83,0,0,s*-.5,1.34,.76,2.3),12),4]);
     // claws
     for (const q of [-10, 0, 10]) g.push([spike([[s * (28 + q * 1.25), 5, 26 - Math.abs(q) * .5], [s * (28 + q * 1.4), 5.4, 32 - Math.abs(q) * .5], [s * (28 + q * 1.5), 1, 38 - Math.abs(q) * .5]], 3.3, '#2a2422', '#8c806c'), s > 0 ? 19 : 22, [0, 0, 0, 1]]);
     for (const q of [-8, 0, 8]) g.push([spike([[s * (50 + q * 1.3), 31, 44], [s * (50 + q * 1.3), 25, 43.5], [s * (49 + q * 1.2), 18, 38]], 2.7, '#2a2422', '#8c806c'), s > 0 ? 13 : 16, [0, 0, 0, 1]]);
@@ -65,7 +65,33 @@ function kaijuGeo() {
     // The throat expands into articulated shields under the paired eyes.
     for(let i=0;i<4;i++) g.push([ball(1,ash,mat(s*16,149-i*3,52-i*3,-.5,s*.25,0,5,4,9),14),3,[0,0,.28,.31]]);
   }
-  // the cones: ringed rock with molten throats
+  // Serrated dorsal plates fork around the existing heat vents.
+  function plate(bone,x,y,z,h,tilt,fan){
+    const dir=V(fan,1,-tilt).normalize(), across=V(0,tilt,1).normalize();
+    for(let j=-2;j<=2;j++){
+      const k=1-.22*Math.abs(j), root=V(x,y,z).addScaledVector(across,h*j*.07);
+      const path=[-.14,.23,.46,k].map((u,i)=>{
+        const v=root.clone().addScaledVector(dir,h*u).addScaledVector(across,h*j*(i===3?.21:.045));
+        v.x+=h*.041*Math.sin(j*2+i+z);
+        return v.toArray();
+      });
+      g.push([spike(path,h*(j===0?.223:.152),basalt,'#717b81',13),bone,[0,0,.29,.48]]);
+    }
+  }
+  for(const [y,z,h,t,b] of [[162,32,16,.36,3],[161,17,31,.48,2],[158,-7,67,.62,2],
+    [138,-22,74,1.17,2],[111,-30,63,1.6,1],[90,-40,48,1.45,0],[78,-57,31,1,6],
+    [65,-77,24,.84,7],[54,-94,20,.74,8],[44,-112,15,.63,9],[34,-129,12,.5,9],[30,-148,10,.2,10]]){
+    plate(b,0,y,z,h,t,0);
+    if(h>22) for(const sign of [-1,1])
+      plate(b,sign*Math.min(21,h*.3),y-4,z+4,h*.71,t,sign*.85);
+  }
+  const tip=[[0,24,-158],[0,25,-178],[0,34,-197],[0,54,-209],[0,76,-208],[0,97,-195],[0,110,-180]];
+  g.push([taper(tip,7.8,.25,ash,48,14),10]);
+  for(let j=1;j<6;j++){
+    const [,y,z]=tip[j];
+    g.push([spike([[0,y,z],[0,y+5,z-6],[0,y+7,z-12+j]],5-j*.61,basalt,shale),10]);
+  }
+  // The cones keep their original attachment points for the steam attacks.
   for (const [x, y, z, H, w, b] of KJ_VENTS) {
     const lean = -.32 - clamp((140 - y) * .006, 0, .6), n = 26, P0 = [], C = [], m = mat(x, y - 4, z, lean, 0, -x * .012), at = (i, j) => { const u = i / 12, a = j / n * TAU, r = w * (1.25 - .78 * Math.pow(u, .7)) * (1 + .13 * Math.sin(a * 5 + x) + .16 * (noise(a * 2.2 + x, u * 6 + y) - .5) + .05 * Math.sin(u * 40)); return u <= 1 ? [Math.sin(a) * r, u * (H + 4) * (1 + .05 * Math.sin(a * 3 + z)), Math.cos(a) * r] : [Math.sin(a) * r * .5, (H + 4) * .86, Math.cos(a) * r * .5]; };
     for (let i = 0; i < 13; i++) for (let j = 0; j < n; j++) { const jj = (j + 1) % n, T = [at(i, j), at(i, jj), at(i + 1, j), at(i + 1, j), at(i, jj), at(i + 1, jj)]; T.forEach((p, k) => { P0.push(...p); const q = i + (k === 2 || k === 3 || k === 5 ? 1 : 0), c = q > 12 ? col('#ff5a18').multiplyScalar(2) : coal.clone().lerp(ash, .5 * noise(p[0] * .5, p[1] * .5)).lerp(rust, smooth(.8, 1, q / 12) * .7); C.push(c.r, c.g, c.b); }); }
@@ -73,7 +99,7 @@ function kaijuGeo() {
   }
   // barnacles crusting the shoulders, brow, forearms and tail club
   const clump = (c, R, n, bone, dir) => { for (let i = 0; i < n; i++) { const a = hash2(i, c[1]) * TAU, q = Math.sqrt(hash2(i, c[0] + 5)) * R, u = V(...dir).normalize(), t = V(0, 0, 1).cross(u).normalize(), w = u.clone().cross(t), r = 1 + hash2(i, 9) * 2.1, p = V(...c).addScaledVector(t, Math.sin(a) * q).addScaledVector(w, Math.cos(a) * q).addScaledVector(u, -q * q / R * .35), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), u), V(1, 1, 1)); g.push([cyl(r * .5, r, r * 1.5, 7, shell.clone().multiplyScalar(.45 + .4 * hash2(i, 3)), m), bone, [0, 0, 0, .7]], [cyl(r * .3, r * .3, .2, 6, coal, m.clone().multiply(mat(0, r * .76, 0))), bone, [0, 0, 0, 1]]); } };
-  for (const s of [-1, 1]) { clump([s * 50, 157, 18], 14, 26, s > 0 ? 11 : 14, [s * .7, .75, .1]); clump([s * 68, 90, 22], 10, 15, s > 0 ? 12 : 15, [s, .1, .2]); clump([s * 13, 167, 60], 5, 9, 4, [s * .4, 1, 0]); clump([s * 40, 47, 20], 7, 10, s > 0 ? 18 : 21, [s * .8, .2, .6]); } clump([0, 32, -162], 13, 24, 10, [0, 1, -.1]); clump([0, 164.5, 80], 5, 8, 4, [0, 1, .3]);
+  for (const s of [-1, 1]) { clump([s * 50, 157, 18], 14, 26, s > 0 ? 11 : 14, [s * .7, .75, .1]); clump([s * 68, 90, 22], 10, 15, s > 0 ? 12 : 15, [s, .1, .2]); clump([s * 13, 167, 60], 5, 9, 4, [s * .4, 1, 0]); clump([s * 40, 47, 20], 7, 10, s > 0 ? 18 : 21, [s * .8, .2, .6]); } clump([0, 164.5, 80], 5, 8, 4, [0, 1, .3]);
   return assemble(g, true);
 }
 const Kaiju = {
@@ -84,6 +110,8 @@ const Kaiju = {
   init(scene) {
     const m = beastMat({ key: 'kaiju', size: 3.4, deep: .6, gloss: .2, hot: '#ff5216', climb: 'y', climbK: .005, lift: .07 }), R = this.rest = KJ_BONES.map(b => V(b[2], b[3], b[4])); this.B = KJ_BONES.map(([n, p], i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(R[i]); if (p >= 0) b.position.sub(R[p]); return b; }); KJ_BONES.forEach(([, p], i) => { if (p >= 0) this.B[p].add(this.B[i]); });
     const M = this.mesh = new THREE.SkinnedMesh(kaijuGeo(), m); M.frustumCulled = false; M.add(this.B[0]); M.updateMatrixWorld(true); M.bind(new THREE.Skeleton(this.B), new THREE.Matrix4()); scene.add(M); this.u = m.uH.value; this.b = Object.fromEntries(this.B.map(b => [b.name, b]));
+    // Compress the upper arms after binding. Hands and hit volumes follow.
+    for(const side of ['L','R']) this.b['arm'+side].scale.y=.72;
     this.pos.y = groundAt(this.pos.x, this.pos.z); this.feet = [1, -1].map(s => { const p = this.spot(s, 0); return { s, p, from: p.clone(), to: p.clone(), k: 1, down: true, yaw: this.yaw }; });
     // solid parts: joint, offset from the joint, radius, how much a hit there counts
     const K = [['hips', 0, 2, 0, 27, .5], ['spine', 0, 4, 6, 31, .5], ['chest', 0, 4, 0, 31, .6], ['chest', 0, 24, -26, 15, 1.5], ['neck', 0, 0, 0, 16, .8], ['head', 0, 3, 8, 16, 1.3], ['head', 0, 1, 24, 13, 1.3], ['tail1', 0, 0, 0, 21, .5], ['tail2', 0, 0, 0, 17, .5], ['tail3', 0, 0, 0, 13, .5], ['tail4', 0, 0, 0, 10, .5], ['tail5', 0, -2, -14, 14, .5]];
@@ -163,7 +191,7 @@ const Kaiju = {
     const look = this.alive() && this.angry && G.mode === 'play', dx = P.pos.x - b.hips.position.x, dz = P.pos.z - b.hips.position.z, y = look ? clamp(angDiff(this.yaw, Math.atan2(dx, dz)), -.9, .9) : Math.sin(t * .23) * .25, x = look ? clamp(-Math.atan2(P.pos.y - this.mouth.y, Math.max(Math.hypot(dx, dz) - 60, 20)), -.5, .75) : .06 + Math.sin(t * .31) * .05; this.look.x = damp(this.look.x, x, 1.5, dt); this.look.y = damp(this.look.y, y, 1.5, dt);
     const br = Math.sin(t * .9) * .012, L = this.look; set('spine', -.055 + br + this.crouch * .012 + fall * .35, L.y * .2 - this.lean * .05, -this.lean * .03); set('chest', .05 - br + this.crouch * .01 + fall * .3 - this.arm * .12, L.y * .25 - this.lean * .06, -this.lean * .03); set('neck', L.x * .45 + fall * .2, L.y * .3); set('head', L.x * .55 - this.jaw * .18, L.y * .3, Math.sin(t * .4) * .02); set('jaw', this.jaw);
     const slope = clamp((groundAt(this.pos.x - Math.sin(this.yaw) * 120, this.pos.z - Math.cos(this.yaw) * 120) - this.base) / 120, -.1, .6); for (let i = 1; i < 6; i++) set('tail' + i, slope * (i < 3 ? .42 : .06) + (i === 1 ? .05 + fall * .1 : 0), Math.sin(t * .55 - i * .7) * .075 - this.lean * .04);
-    for (const [s, k] of [['L', 1], ['R', -1]]) { set('arm' + s, -.12 + this.lean * k * .2 - this.arm * .7 - fall * .4, 0, k * (.04 + this.arm * .45)); set('fore' + s, -.94 - Math.max(0, this.lean * k) * .16 - this.arm * .6, 0, 0); set('hand' + s, .54 + this.arm * .3); }
+    for (const [s, k] of [['L', 1], ['R', -1]]) { set('arm' + s, -.34 + this.lean * k * .2 - this.arm * .7 - fall * .4, 0, k * (.04 + this.arm * .45)); set('fore' + s, -1.03 - Math.max(0, this.lean * k) * .16 - this.arm * .6, 0, 0); set('hand' + s, .54 + this.arm * .3); }
     this.mesh.updateMatrixWorld(true);
     // legs: bend the knee so that the ankle meets the planted foot
     for (const f of F) {
