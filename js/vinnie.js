@@ -143,9 +143,8 @@ function sharkGeo() {
     Real.pair({ a: [.6, -.36, 1.02], b: [.6, -.42, .3], c: [2.16, -1.1, -.34], d: [2.13, -1.09, -.38], bow: [.24, .06, .24], cut: [-.08, .04, .24], th: .085, colour: top, edge: dark, nu: 26, nv: 14 }),
     Real.pair({ a: [.24, -.26, -1.38], b: [.16, -.2, -1.76], c: [.6, -.5, -1.86], d: [.5, -.48, -1.98], bow: [.05, 0, .05], cut: [0, 0, .08], th: .035, colour: top, edge: dark }),
   ];
-  const sleeves = Real.pair({ a: [.58, -.3, 1.14], b: [.58, -.42, .2], c: [1.2, -.6, .92], d: [1.12, -.72, .08], th: .15, colour: '#e2d6c0', fade: 0 });
   const eyes = [-1, 1].map(s => eye(s * .505, .285, 2.1, .072, '#15181c', '#2a3a49', [s, .12, .25]));
-  const mesh = Real.weld([shirt, body, as([.75, 0, 0, 0], fins), as([0, .3, 0, 0], sleeves), eyes, makoTeeth(true), aviators(), goldChain()]);
+  const mesh = Real.weld([shirt, body, as([.75, 0, 0, 0], fins), eyes, makoTeeth(true), aviators(), goldChain()]);
   const uv = new Float32Array(mesh.attributes.position.count * 2); uv.set(shirt.userData.uv); mesh.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); // everything else samples the white margin of the print
   return mesh;
 }
