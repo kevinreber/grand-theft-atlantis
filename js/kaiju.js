@@ -13,20 +13,20 @@ const KJ_BONES = [['hips', -1, 0, 84, -10], ['spine', 0, 0, 106, 0], ['chest', 1
 // cones on the back: x, y, z, height, width, bone
 const KJ_VENTS = [[0, 158, -12, 46, 17, 2], [22, 154, 0, 27, 11, 2], [-24, 152, -4, 31, 12, 2], [12, 134, -26, 25, 11, 1], [-13, 128, -28, 22, 10, 1], [2, 108, -34, 20, 10, 0], [0, 84, -46, 13, 7.5, 6], [1, 66, -72, 9, 5.5, 7]];
 function kaijuGeo() {
-  const { rod, egg, pair } = Sculpt, ash = col('#4b423c'), rust = col('#6e4433'), pale = col('#93836c'), coal = col('#1c1819'), shell = col('#b9b09a');
+  const { rod, egg, pair } = Sculpt, ash = col('#35434a'), rust = col('#4d5651'), pale = col('#8e8874'), coal = col('#1c1819'), shell = col('#b9b09a');
   const skin = (x, y, z, nx, ny, nz) => { const k = noise(x * .045 + 20, y * .045 + z * .03), under = smooth(.35, .9, nz) * smooth(26, 8, Math.abs(x)) * smooth(70, 95, y); return ash.clone().lerp(rust, smooth(.4, .75, k) * .8).lerp(pale, under * .7).lerp(coal, smooth(.1, -.8, nz) * .55 + smooth(40, 0, y) * .4); };
   const LL = 17, LS = 18, LF = 19, AL = 11, AF = 12, AH = 13;
-  const body = [egg([0, 86, -8], [31, 25, 26], 10, 0), egg([0, 110, 4], [34, 29, 29], 12, 1), egg([0, 136, 10], [39, 26, 27], 12, 2), egg([0, 102, 20], [25, 24, 18], 10, 1), ...pair(egg([16, 137, 27], [16, 12, 11], 5, 2)), egg([0, 150, -8], [27, 17, 20], 12, 2),
-    rod([0, 146, 20], [0, 152, 46], 21, 15, 10, 3), ...pair(rod([26, 154, 6], [8, 156, 36], 11, 8, 8, 2)),
+  const body = [egg([0, 86, -8], [35, 27, 30], 10, 0), egg([0, 110, 4], [34, 29, 29], 12, 1), egg([0, 136, 10], [39, 26, 27], 12, 2), egg([0, 102, 20], [29, 28, 20], 10, 1), ...pair(egg([16, 137, 27], [16, 12, 11], 5, 2)), egg([0, 150, -8], [27, 17, 20], 12, 2),
+    rod([0, 146, 20], [0, 152, 46], 23, 18, 10, 3), ...pair(rod([26, 154, 6], [8, 156, 36], 11, 8, 8, 2)),
     // tail, with a barnacled club at the end
     rod([0, 84, -20], [0, 78, -34], 24, 21, 12, 0), rod([0, 78, -34], [0, 62, -62], 21, 16, 8, 6), rod([0, 62, -62], [0, 46, -90], 16, 12, 6, 7), rod([0, 46, -90], [0, 33, -118], 12, 9, 5, 8), rod([0, 33, -118], [0, 24, -144], 9, 8, 5, 9), egg([0, 21, -160], [14, 11, 19], 7, 10),
-    ...pair(egg([21, 74, -5], [17, 23, 20], 8, LL), 20), ...pair(rod([22, 76, -4], [29, 48, 14], 17, 12, 6, LL), 20), ...pair(egg([29, 50, 15], [11.5, 11, 11], 4, LS), 21), ...pair(rod([29, 48, 13], [27, 15, -10], 12, 8.5, 6, LS), 21), ...pair(egg([28.5, 38, -1], [11, 13, 11], 6, LS), 21),
+    ...pair(egg([21, 74, -5], [21, 25, 22], 8, LL), 20), ...pair(rod([22, 76, -4], [29, 48, 14], 17, 12, 6, LL), 20), ...pair(egg([29, 50, 15], [11.5, 11, 11], 4, LS), 21), ...pair(rod([29, 48, 13], [27, 15, -10], 12, 8.5, 6, LS), 21), ...pair(egg([28.5, 38, -1], [11, 13, 11], 6, LS), 21),
     ...pair(rod([27, 14, -11], [28, 7, 12], 9.5, 8, 6, LF), 22), ...[-10, 0, 10].flatMap(q => pair(rod([28 + q * .5, 8, 8], [28 + q * 1.25, 4.4, 27 - Math.abs(q) * .5], 6.5, 4.2, 4, LF), 22)), ...pair(rod([27, 10, -12], [26, 4.5, -24], 6, 3.8, 4, LF), 22),
     // arms: heavy shoulders, forearms thicker than the upper arm
     ...pair(egg([40, 145, 16], [18, 18, 18], 9, AL), 14), ...pair(rod([42, 140, 17], [55, 104, 14], 14, 10.5, 6, AL), 14), ...pair(egg([51, 122, 20], [10, 15, 10], 6, AL), 14), ...pair(rod([55, 104, 14], [51, 64, 35], 13.5, 10, 6, AF), 15), ...pair(egg([56, 92, 20], [13, 17, 13], 6, AF), 15),
     ...pair(egg([51, 57, 38], [11, 12, 8], 5, AH), 16), ...[-8, 0, 8].flatMap(q => [...pair(rod([51 + q, 54, 39], [51 + q * 1.35, 41, 46], 4.8, 4, 3, AH), 16), ...pair(rod([51 + q * 1.35, 41, 46], [50 + q * 1.3, 30, 44], 4, 3, 2.5, AH), 16)]), ...pair(rod([42, 58, 42], [36, 47, 50], 4.6, 3.4, 3, AH), 16)];
   // broad flat head like a marine iguana's, with a heavy brow and a barnacled snout
-  const head = [rod([0, 146, 20], [0, 152, 46], 21, 15, 10, 3), egg([0, 157, 58], [18, 12.5, 17], 8, 4), egg([0, 155, 74], [14.5, 8.6, 15], 7, 4), egg([0, 158.5, 83], [9.5, 6.4, 7], 5, 4), ...pair(rod([17, 163.2, 54], [11.5, 163.4, 80], 4.6, 3.4, 3, 4)), ...pair(egg([15.5, 151, 56], [7, 8, 11], 5, 4)), ...pair(egg([4.6, 162.5, 88], [2.3, 2, 2.2], 2, 4)),
+  const head = [rod([0, 146, 20], [0, 152, 46], 23, 18, 10, 3), egg([0, 157, 58], [18, 12.5, 17], 8, 4), egg([0, 155, 74], [14.5, 8.6, 15], 7, 4), egg([0, 158.5, 83], [9.5, 6.4, 7], 5, 4), ...pair(rod([17, 163.2, 54], [11.5, 163.4, 80], 4.6, 3.4, 3, 4)), ...pair(egg([15.5, 151, 56], [7, 8, 11], 5, 4)), ...pair(egg([4.6, 162.5, 88], [2.3, 2, 2.2], 2, 4)),
     ...pair(egg([16.4, 158.6, 66], [3.6, 3, 4], 2, 4, { cut: 1 })), ...pair(egg([14.8, 160, 76.5], [2.3, 1.9, 2.5], 1.5, 4, { cut: 1 })), ...pair(egg([5, 162.6, 90], [.9, .9, 1.2], 1, 4, { cut: 1 })), egg([0, 142, 77], [13.5, 9.5, 21], 2, 4, { cut: 1 })];
   const jaw = [...pair(rod([14, 146, 54], [11.5, 143.5, 76], 5, 4.4, 5, 5)), rod([-9, 142.8, 85], [9, 142.8, 85], 4.4, 4.4, 5, 5), egg([0, 141.5, 70], [12, 4, 18], 5, 5)];
   const cone = (x, z) => Math.hypot(x, z), hotAt = (x, y, z) => { let h = 0; for (const [vx, vy, vz, H, w] of KJ_VENTS) h = Math.max(h, smooth(w * 3, w * .8, Math.hypot(x - vx, (y - vy) * .8, z - vz))); return Math.max(h, .75 * smooth(24, 6, Math.hypot(x, (y - 122) * .5)) * smooth(8, 24, z)); }, extra = (x, y, z) => [0, 0, hotAt(x, y, z), 0], S = { bones: 1, soft: 4.5, extra };
@@ -40,6 +40,30 @@ function kaijuGeo() {
     // claws
     for (const q of [-10, 0, 10]) g.push([spike([[s * (28 + q * 1.25), 5, 26 - Math.abs(q) * .5], [s * (28 + q * 1.4), 5.4, 32 - Math.abs(q) * .5], [s * (28 + q * 1.5), 1, 38 - Math.abs(q) * .5]], 3.3, '#2a2422', '#8c806c'), s > 0 ? 19 : 22, [0, 0, 0, 1]]);
     for (const q of [-8, 0, 8]) g.push([spike([[s * (50 + q * 1.3), 31, 44], [s * (50 + q * 1.3), 25, 43.5], [s * (49 + q * 1.2), 18, 38]], 2.7, '#2a2422', '#8c806c'), s > 0 ? 13 : 16, [0, 0, 0, 1]]);
+  }
+  // Basalt outcrops frame the smoking vents. Each clump travels with its
+  // nearest vertebra so the tail can flex without pulling the mantle apart.
+  const basalt=col('#18212a'), shale=col('#635f54');
+  function crag(bone,x,y,z,width,height,lean){
+    const rock=new THREE.IcosahedronGeometry(1,1), p=rock.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const a=p.getX(i), b=p.getY(i), c=p.getZ(i), t=(b+1)*.5;
+      const k=1+.17*Math.sin(8*a+7*c+z);
+      p.setXYZ(i,x+width*a*k*(1-.55*t)+lean*t,y+height*(t-.19),z+width*c*k- height*.38*t);
+    }
+    rock.computeVertexNormals();
+    g.push([paint(rock,(a,b,c)=>basalt.clone().lerp(shale,.08+.6*noise(a*.25+b*.12,c*.26))),bone,[0,0,.86,.42]]);
+  }
+  for(const s of [-1,1]){
+    for(const [x,y,z,w,h,b] of [[16,156,20,12,24,2],[30,149,6,13,24,2],[26,137,-7,12,21,2],
+      [21,120,-20,11,20,1],[17,102,-28,10,17,0],[13,85,-38,9,15,6],[10,70,-60,8,14,7],
+      [8,54,-85,6,12,8],[6,39,-112,5,10,9],[6,30,-142,5,9,10]]){
+      crag(b,s*x,y,z,w,h,s*w*1.24);
+    }
+    for(let i=0;i<4;i++) crag(4,s*(13-.86*i),162,52+5*i,5.7,13-i*1.7,s*5);
+    for(let i=0;i<3;i++) crag(s>0?12:15,s*59,79+i*10,26-i*5,7,14,s*11);
+    // The throat expands into articulated shields under the paired eyes.
+    for(let i=0;i<4;i++) g.push([ball(1,ash,mat(s*16,149-i*3,52-i*3,-.5,s*.25,0,5,4,9),14),3,[0,0,.28,.31]]);
   }
   // the cones: ringed rock with molten throats
   for (const [x, y, z, H, w, b] of KJ_VENTS) {
@@ -137,9 +161,9 @@ const Kaiju = {
     b.hips.position.set(this.pos.x - Math.cos(this.yaw) * this.lean * 5, this.base + 81 - this.crouch - fall * 42 + Math.abs(this.lean) * 2.5, this.pos.z + Math.sin(this.yaw) * this.lean * 5); b.hips.quaternion.setFromEuler(_eu.set(.05 + fall * .3, this.yaw + this.lean * .05, this.lean * .035, 'YXZ'));
     // look at the shark
     const look = this.alive() && this.angry && G.mode === 'play', dx = P.pos.x - b.hips.position.x, dz = P.pos.z - b.hips.position.z, y = look ? clamp(angDiff(this.yaw, Math.atan2(dx, dz)), -.9, .9) : Math.sin(t * .23) * .25, x = look ? clamp(-Math.atan2(P.pos.y - this.mouth.y, Math.max(Math.hypot(dx, dz) - 60, 20)), -.5, .75) : .06 + Math.sin(t * .31) * .05; this.look.x = damp(this.look.x, x, 1.5, dt); this.look.y = damp(this.look.y, y, 1.5, dt);
-    const br = Math.sin(t * .9) * .012, L = this.look; set('spine', .06 + br + this.crouch * .012 + fall * .35, L.y * .2 - this.lean * .05, -this.lean * .03); set('chest', .05 - br + this.crouch * .01 + fall * .3 - this.arm * .12, L.y * .25 - this.lean * .06, -this.lean * .03); set('neck', L.x * .45 + fall * .2, L.y * .3); set('head', L.x * .55 - this.jaw * .18, L.y * .3, Math.sin(t * .4) * .02); set('jaw', this.jaw);
+    const br = Math.sin(t * .9) * .012, L = this.look; set('spine', -.055 + br + this.crouch * .012 + fall * .35, L.y * .2 - this.lean * .05, -this.lean * .03); set('chest', .05 - br + this.crouch * .01 + fall * .3 - this.arm * .12, L.y * .25 - this.lean * .06, -this.lean * .03); set('neck', L.x * .45 + fall * .2, L.y * .3); set('head', L.x * .55 - this.jaw * .18, L.y * .3, Math.sin(t * .4) * .02); set('jaw', this.jaw);
     const slope = clamp((groundAt(this.pos.x - Math.sin(this.yaw) * 120, this.pos.z - Math.cos(this.yaw) * 120) - this.base) / 120, -.1, .6); for (let i = 1; i < 6; i++) set('tail' + i, slope * (i < 3 ? .42 : .06) + (i === 1 ? .05 + fall * .1 : 0), Math.sin(t * .55 - i * .7) * .075 - this.lean * .04);
-    for (const [s, k] of [['L', 1], ['R', -1]]) { set('arm' + s, -.12 + this.lean * k * .2 - this.arm * .7 - fall * .4, 0, k * (.04 + this.arm * .45)); set('fore' + s, -.18 - Math.max(0, this.lean * k) * .16 - this.arm * .6, 0, 0); set('hand' + s, .1 + this.arm * .3); }
+    for (const [s, k] of [['L', 1], ['R', -1]]) { set('arm' + s, -.12 + this.lean * k * .2 - this.arm * .7 - fall * .4, 0, k * (.04 + this.arm * .45)); set('fore' + s, -.94 - Math.max(0, this.lean * k) * .16 - this.arm * .6, 0, 0); set('hand' + s, .54 + this.arm * .3); }
     this.mesh.updateMatrixWorld(true);
     // legs: bend the knee so that the ankle meets the planted foot
     for (const f of F) {

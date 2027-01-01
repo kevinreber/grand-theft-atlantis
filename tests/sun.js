@@ -1,0 +1,27 @@
+() => {
+  step(.03);
+  const check = (ok, label) => { if (!ok) throw Error(label); };
+  const g = Gangs, t = TURF.find(t => t.gang === 'sun');
+  P.pos.set(-355, 55, 592);
+  P.vel.set(0, 0, 0);
+  check(g.turfAt(-355, 592) === t && t.spots.length && g.sunFlags.visible, 'Sunwake Cut');
+  for (let i = 0; i < 3; i++) {
+    const m = g.spawn('sun', -355, 55, 592, { turf: t });
+    g.hurt(m, 1000, m.pos);
+  }
+  check(g.war?.t === t, 'pirate turf war');
+  for (let wave = 1; wave <= 3; wave++) {
+    g.updateWar(4);
+    const pirates = g.mem.filter(m => m.role === 'war');
+    check(g.war.wave === wave && pirates.length, 'wave ' + wave);
+    check(pirates.some(m => m.boss) === (wave === 3), 'captain timing');
+    for (const m of pirates) g.hurt(m, 1000, m.pos);
+  }
+  const cash = P.cash;
+  g.updateWar(4);
+  check(!g.war && P.cash === cash + 800, 'capture reward');
+  check(save.gangs.turf.sunwake === HOME_GANG && !g.sunFlags.visible, 'capture');
+  g.lose(t);
+  check(g.owner(t) === 'sun' && g.sunFlags.visible, 'recapture');
+  return 'Sunwake Cut, captain, payout and flags';
+}

@@ -13,12 +13,25 @@ const Gangs = {
 
   init() {
     save.gangs = Object.assign({ turf: {}, stash: 0, met: [] }, save.gangs);
-    for (const k in GANGS) { const m = this.mat[k] = bodyMat(0); m.uB.value.y = { eel: .34, dogfish: .16, narwhal: .14, cuttle: .08, flounder: .06, lobster: .05 }[GANGS[k].model] ?? .02; }
+    this.corsairs=[0,1,2].map(rank=>bodyMat(1,{mer:true,swim:corsairKind(rank).swim}));
+    for (const k in GANGS) { if(k==='sun') continue; const m = this.mat[k] = bodyMat(0); m.uB.value.y = { eel: .34, dogfish: .16, narwhal: .14, cuttle: .08, flounder: .06, lobster: .05 }[GANGS[k].model] ?? .02; }
     for (const t of TURF) t.spots = this.spotsOf(t);
     // a flag at every hangout, in the colour of whoever holds the turf
     const n = TURF.reduce((k, t) => k + t.spots.length, 0), pole = '#c9ccd0';
     this.flags = new THREE.InstancedMesh(merge([cyl(.09, .13, 9, 7, pole, mat(0, 4.5, 0)), ball(.24, WHITE, mat(0, 9.1, 0), 8), fin([0, 1.1, 3.4, .75, 2.7, 0, 3.4, -.75, 0, -1.1], .05, 'yz', '#ffffff', mat(0, 7.7, 0))]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n); this.flags.frustumCulled = false;
-    let i = 0; for (const t of TURF) for (const s of t.spots) { s.i = i; this.flags.setMatrixAt(i++, mat(s.x, groundAt(s.x, s.z), s.z, 0, hash2(s.x, s.z) * TAU)); } G.scene.add(this.flags); this.paintFlags();
+    const ensign=corsairFlag();
+    ensign.add(new THREE.Mesh(merge([
+      cyl(.09,.13,9.75,7,pole,mat(-2.7,-2.845,0)),
+      ball(.24,'#f7bd47',mat(-2.7,2.1,0),8)
+    ]),this.flags.material));
+    this.sunFlags=new THREE.Group();
+    for(const spot of TURF.find(t=>t.gang==='sun').spots){
+      const flag=ensign.clone();
+      flag.position.set(spot.x+2.7,groundAt(spot.x,spot.z)+7.72,spot.z);
+      this.sunFlags.add(flag);
+    }
+    G.scene.add(this.sunFlags);
+    let i = 0; for (const t of TURF) for (const s of t.spots) s.i = i++; G.scene.add(this.flags); this.paintFlags();
     const bg = cyl(.09, .09, 1.6, 5, '#ffffff', mat(0, 0, 0, Math.PI / 2)), bm = new THREE.MeshBasicMaterial({ color: '#fff', toneMapped: false }); this.bul = new THREE.InstancedMesh(bg, bm, 60); this.bul.frustumCulled = false; for (let k = 0; k < 60; k++) { this.bul.setMatrixAt(k, _hide); this.bul.setColorAt(k, WHITE); } G.scene.add(this.bul);
     // the stash at Kelp Court, where the rent ends up
     const p = this.safe = V(-323, 3, 181); collide(p, 2); this.box = new THREE.Mesh(merge([box(3.4, 1.6, 2, '#7a4f2c'), cyl(1, 1, 3.4, 14, '#8d5c34', mat(0, .8, 0, 0, 0, Math.PI / 2)), ...[-1.2, 0, 1.2].map(x => box(.24, 2.1, 2.1, '#ffd23d', mat(x, .15, 0))), box(.6, .6, .2, col('#4fd05a').multiplyScalar(2), mat(0, .4, 1.05))]), CAR_MAT); this.box.position.copy(p); this.box.position.y = groundAt(p.x, p.z) + .9; G.scene.add(this.box);
@@ -29,7 +42,18 @@ const Gangs = {
     else for (let i = 0; L.length < 8 && i < 60; i++) { const x = t.step ? 479 + 34 * Math.floor(hash2(i, x0) * 6) : lerp(x0 + 25, x1 - 25, hash2(i, x0)), z = t.step ? -161 + 46 * Math.floor(hash2(i, z1) * 8) : lerp(z0 + 25, z1 - 25, hash2(i, z1)); if (Kraken.top(x, z, 10) < -900 && L.every(q => Math.hypot(q.x - x, q.z - z) > 45)) L.push(V(x, 0, z)); }
     for (const s of L) { s.y = groundAt(s.x, s.z) + 3; collide(s, 2); } return L;
   },
-  paintFlags() { for (const t of TURF) for (const s of t.spots) this.flags.setColorAt(s.i, col(GANGS[this.owner(t)].c)); this.flags.instanceColor.needsUpdate = true; },
+  paintFlags() {
+    for(const t of TURF){
+      const owner=this.owner(t);
+      if(t.gang==='sun') this.sunFlags.visible=owner==='sun';
+      for(const s of t.spots) {
+        this.flags.setMatrixAt(s.i,owner==='sun'?_hide:mat(s.x,groundAt(s.x,s.z),s.z,0,hash2(s.x,s.z)*TAU));
+        this.flags.setColorAt(s.i,col(GANGS[owner].c));
+      }
+    }
+    this.flags.instanceMatrix.needsUpdate=true;
+    this.flags.instanceColor.needsUpdate=true;
+  },
   owner(t) { return save.gangs.turf[t.id] || t.gang; },
   turfAt(x, z) { return TURF.find(t => inTurf(t, x, z)); },
   taken() { return TURF.filter(t => t.gang !== HOME_GANG && this.owner(t) === HOME_GANG); },
@@ -37,10 +61,20 @@ const Gangs = {
 
   // --- members ---------------------------------------------------------------------
   spawn(g, x, y, z, o = {}) {
-    const d = GANGS[g], T = GTIER[d.tier], k = o.boss ? 1.75 : 1; this.geo[g] ??= GANGSTER[d.model](d.c);
-    const mesh = new THREE.Mesh(this.geo[g], this.mat[g]); mesh.scale.setScalar(k); mesh.frustumCulled = false; G.scene.add(mesh); mesh.position.set(x, y, z);
+    const d = GANGS[g], T = GTIER[d.tier], k = o.boss ? 1.75 : 1;
+    const rank=g==='sun' ? (o.boss?2:this.mem.length%2) : null;
+    const key=rank===null?g:g+rank;
+    this.geo[key] ??= GANGSTER[d.model](rank??d.c);
+    const mesh = new THREE.Mesh(this.geo[key], rank===null?this.mat[g]:this.corsairs[rank]); mesh.scale.setScalar(k); mesh.frustumCulled = false; G.scene.add(mesh); mesh.position.set(x, y, z);
     const m = { gang: 1, g, d, T, mesh, pos: mesh.position, vel: V(), yaw: rnd() * TAU, pitch: 0, r: d.r * k, k, hp: T.hp * (o.boss ? 3.2 : 1), max: 0, armed: o.boss || rnd() < d.gun * (o.arm ?? 1), cd: rnd(.6, 2), think: rnd(0, .25), sp: 0, want: V(), foe: null, stun: 0, puff: 0, off: rnd() * TAU, side: rnd() < .5 ? 1 : -1, stroll: rnd(15, 40), ally: g === HOME_GANG, role: 'hang', age: 0, ...o }; m.max = m.hp;
-    if (m.armed && typeof Arms !== 'undefined' && Arms.model) { const w = Arms.model(['', 'pistol', 'shotgun', 'smg'][d.tier]); if (w) { w.position.set(d.r * .75, -.35, d.r * .8); mesh.add(w); } }
+    if (m.armed && typeof Arms !== 'undefined' && Arms.model) { const w = Arms.model(['', 'pistol', 'shotgun', 'smg'][d.tier]); if (w) {
+      // Corsairs swim with both hands free. Seat the stock in the brass belt clasp.
+      if (g === 'sun') {
+        w.scale.setScalar(.78);
+        w.position.set(0, -.445, .34);
+      } else w.position.set(d.r * .75, -.35, d.r * .8);
+      mesh.add(w);
+    } }
     collide(m.pos, m.r); this.mem.push(m); return m;
   },
   remove(m) { const i = this.mem.indexOf(m); if (i >= 0) { this.mem.splice(i, 1); G.scene.remove(m.mesh); m.hp = 0; } },
@@ -129,6 +163,7 @@ const Gangs = {
     const S = save.gangs; let rent = 0; for (const q of this.taken()) rent += GTIER[GANGS[q.gang].tier].rent; S.stash = Math.min(STASH_CAP, S.stash + rent * dt / 60);
     if (play && S.stash >= 1 && near(P.pos, this.box.position, 6)) { const n = Math.floor(S.stash); if (n >= 10) { S.stash = 0; P.cash += n; ui.pop('RENT ' + money(n), this.box.position.clone()); Sound.star(); store(); } }
     this.temper(dt, t); for (const m of [...this.mem]) if (m.hp > 0) this.move(m, dt); this.updateShots(dt);
+    this.corsairs.forEach((m,i)=>{m.uB.value.x=G.t*6+i*2;});
     for (const k in this.mat) this.mat[k].uB.value.x = -G.t * (GANGS[k].model === 'eel' ? 4 : 6);
   },
   arrive(t) { // a sign for whose block this is
