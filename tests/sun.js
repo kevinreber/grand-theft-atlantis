@@ -30,6 +30,12 @@
   check(new Set(models).size === 6 && models.every(m => m?.boundingSphere.radius > 0), "six pirate builds");
   const ordered = [...heights.values()].sort((a,b) => a-b);
   check(ordered.length === 6 && ordered.every((v,i) => !i || v-ordered[i-1] > .15), 'distinct heights');
+  const expected = [2.63, 3.46, 5.207, 2.2, 2.95, 3.12];
+  models.forEach((geo, i) => {
+    check(Math.abs(heights.get(geo) - expected[i]) < .001, 'pirate height ' + i);
+    const size = geo.boundingBox.getSize(new THREE.Vector3());
+    check(Number.isFinite(size.length()) && size.x > 0 && size.z > 0, 'pirate bounds ' + i);
+  });
   const cash = P.cash;
   g.updateWar(4);
   check(!g.war && P.cash === cash + 800, 'capture reward');
