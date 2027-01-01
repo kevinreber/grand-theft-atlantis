@@ -18,7 +18,7 @@ const Solids = {
     if (o.pass || o.solid) return; const E = m.elements, sx = Math.hypot(E[0], E[1], E[2]), sy = Math.hypot(E[4], E[5], E[6]), sz = Math.hypot(E[8], E[9], E[10]); let k, hx = sx, hy = sy, hz = sz, top = 1;
     if (g === UNIT.box) { k = 'box'; hx /= 2; hy /= 2; hz /= 2; }
     else if (g === UNIT.gable) { k = 'roof'; hx /= 2; hy /= 2; hz /= 2; }
-    else if (g.solid?.cyl) { const c = g.solid.cyl; if (c.open) return; k = 'cyl'; hy /= 2; top = c.top; const r = Math.max(1, top); if (c.seg < 7) { hx *= .9; hz *= .9; } hx *= r; hz *= r; if (top > 1) { k = 'cup'; top = 1 / top; } }
+    else if (g.solid?.cyl) { const c = g.solid.cyl; if (c.open) return; k = 'cyl'; hy *= g.solid.y ?? .5; top = c.top; const r = Math.max(1, top) * (g.solid.x ?? 1); if (c.seg < 7) { hx *= .9; hz *= .9; } hx *= r; hz *= r; if (top > 1) { k = 'cup'; top = 1 / top; } }
     else if (g.solid) { k = g.solid.k; hx *= g.solid.x; hy *= g.solid.y; hz *= g.solid.z; }
     else return;
     const [a, b, c] = [hx, hy, hz].sort((p, q) => p - q); if (c < .7 || b < .22 || a < .02) return; // wires, studs and paint
