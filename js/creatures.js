@@ -538,27 +538,35 @@ function merGeo({id, tail, cop, hat, silver, species}) {
 // The copper sailback is a grazing marine reptile. Four hydrofoils
 // drive the stroke in pairs while its neck stays clear of the wake.
 function sailbackGeo() {
-  const jade=col('#225d7a'), sand=col('#f5deb8'), copper=col('#bb642e');
+  const blue=col('#367aaa'), cream=col('#ffebc9'), shell=col('#94715c');
   const hide=(z,a,x,y)=>{
-    const ripple=Math.sin(3*z+1.8*Math.sin(3*y)+x*.7);
-    return jade.clone().lerp(copper,.22*smooth(.65,.99,ripple))
-      .lerp(sand,.79*smooth(1.51,2.42,a)).multiplyScalar(.72+.52*noise(x*2,z*4));
+    const spots=noise(2*x+z,2.6*y-z);
+    return blue.clone().lerp(col('#163c58'),.75*smooth(.68,.81,spots))
+      .lerp(cream,.92*smooth(1.58,2.19,a)).multiplyScalar(.77+.47*noise(x*4,z*6));
   };
-  const g=[solidLoft([[-12,.035,.062,.8],[-9,.46,.55,.21],[-6,1.33,.97],
-    [-3,2.62,1.68],[.7,2.81,1.96],[3,1.68,1.53,.41],[4.3,1,1.26,1.46],
-    [5.4,.78,1.3,3.38],[6.3,.64,1.14,5.24],[7.5,.59,.73,6.37],
-    [8.6,1.12,1.09,6.86],[9.5,1.07,.88,6.73],[10.68,.76,.49,6.51],[11.1,.12,.11,6.51]],125,48,hide)];
-  // Low central sail emerges through overlapping copper carapace panels.
-  const sail=[[-8,.5],[-6,1.48],[-4,2.64],[-1,3.17],[1,3.26],[2,2.86],[3.5,1.5]];
-  for(let i=0;i<6;i++){
-    const z=2.1-1.4*i, k=1-.044*(i-2)**2;
-    g.push(ball(1,(x,y,z)=>col('#244146').lerp(copper,.18+.4*noise(x*2,z*3)),
-      mat(0,1.35*k,z,-.21,0,0,3.16*k,1.36*k,1.33),26));
-    for(const s of [-1,1]) g.push(taper([[s*.13,2.6*k,z+.53],[s*1.95*k,2.28*k,z+.41],
-      [s*2.95*k,1.59*k,z+.46],[s*3.09*k,1.2*k,z+.37]],.075,.035,copper,16,6));
+  const g=[solidLoft([[-8,.06,.08,.23],[-6,.94,.68],[-4,2.51,1.74],
+    [-1,3.13,2.24],[1,3,2.17],[3,2.04,1.88,.48],[4.3,1.46,1.65,1.66],
+    [5.1,1.15,1.79,3.38],[5.54,.96,1.86,5.1],[6.15,1.01,1.16,6.53],
+    [7,1.35,1.39,6.98],[7.96,1.31,1.15,6.89],[8.9,.93,.68,6.65],
+    [9.54,.52,.33,6.51],[9.72,.05,.06,6.47]],125,56,hide)];
+  // Domed mantle with a scalloped edge and mineral accretions.
+  const mantle=(x,y,z)=>shell.clone().lerp(cream,.12+.42*noise(x*2,z*2));
+  g.push(ball(1,mantle,mat(0,1.45,-1.24,0,0,0,3.11,1.69,4.43),48));
+  for(const [r,h,c] of [[.23,0,'#d2ac86'],[.052,.24,'#684638']]){
+    const edge=[];
+    for(let j=0;j<=64;j++){
+      const a=j*TAU/64;
+      edge.push([3.05*Math.cos(a),1.32+h+.22*Math.cos(6*a),4.38*Math.sin(a)-1.24]);
+    }
+    g.push(taper(edge,r,r,c,100,9));
   }
-  g.push(solidLoft(sail.map(([z,h])=>[z,.116,h*.5,h*.5]),52,14,
-    (z,a,x,y)=>copper.clone().lerp(sand,.49*smooth(.81,1,Math.cos(15*z-3*y))).lerp(jade,smooth(3.5,.8,y))));
+  for(const [x,z,h] of [[0,1.26,1.17],[0,-1.34,1.49],[0,-3.86,1.1],
+    ...[-1,1].flatMap(s=>[[s*1.91,.19,1],[s*2.06,-2.62,.93],[s*1.5,-4.45,.58]])]){
+    const y=1.45+1.69*Math.sqrt(1-(x/3.11)**2-((z+1.24)/4.43)**2);
+    g.push(solidLoft([[-.36,.8,.8],[.14,.49,.49],[h,.25,.25],[h+.08,.02,.02]],16,16,
+      (v,a)=>shell.clone().lerp(cream,.26+.33*v+.12*Math.cos(7*a))).rotateX(-1.82).rotateZ(-x*.2).translate(x,y,z));
+  }
+  g.push(taper([[0,7.65,8.14],[0,8.11,8.29],[0,8.67,8.54]],.34,.028,blue,16,12));
   for(const s of [-1,1]){
     for(const rear of [true,false]){
       const blade=solidLoft([[0,.73,.34],[1.84,1.12,.37],[3.7,.81,.25],[5.38,.32,.1],[6,.014,.02]],28,16,hide);
@@ -566,14 +574,19 @@ function sailbackGeo() {
       blade.scale(rear?.81:1,1,1).translate(s*1.82,-.38,rear?-3.24:1.66);
       g.push(blade);
     }
-    merFan(g,6,u=>[s*.91,7.31-.65*u,8.69-.28*u],
-      u=>[s*(1.17+.88*Math.sin(3*u)),8.48-1.9*u,7.08-.6*u],
-      {base:jade,web:col('#508d8b'),edge:copper});
-    g.push(ball(.31,copper,mat(s*1.017,7,9.11),24),
-      ball(.257,BLACK,mat(s*1.1,7,9.16),22),
-      ball(.056,sand,mat(s*1.312,7.11,9.238)),
-      ball(.078,BLACK,mat(s*.406,6.91,10.62)),
-      taper([[s*.99,6.36,9.32],[s*.91,6.31,10.02],[s*.657,6.41,10.78],[0,6.436,11.1]],.037,.017,BLACK));
+    const spiral=[];
+    for(let i=0;i<=38;i++){
+      const a=i*.273,r=.8-.019*i;
+      spiral.push([s*(1.25+.48*i/38),7.63+r*Math.cos(a),6.57+r*Math.sin(a)]);
+    }
+    g.push(ball(1,'#214e72',mat(s*1.19,7.62,6.61,0,0,0,.54,.83,.83),28),
+      taper(spiral,.277,.084,'#518bad',50,12),
+      ball(1,'#214258',mat(s*1.2,7.02,8.04,0,-s*.43,0,.15,.32,.44),28),
+      ball(1,'#100f15',mat(s*1.29,7.04,8.11,0,-s*.43,0,.13,.22,.28),24),
+      ball(.051,cream,mat(s*1.419,7.13,8.17)),
+      taper([[s*1.19,7.16,7.59],[s*1.23,7.39,8],[s*1.02,7.23,8.58]],.098,.056,blue),
+      ball(.08,'#14334a',mat(s*.446,6.75,9.39)),
+      taper([[s*1.25,6.63,8.04],[s*1.09,6.4,8.5],[s*.83,6.39,9.1],[s*.49,6.41,9.57],[0,6.43,9.72]],.039,.021,'#20232c'));
   }
   return merge(g);
 }
@@ -585,6 +598,7 @@ function sailbackMesh(){
     shader.uniforms.sailTime=m.clock;
     shader.vertexShader='uniform float sailTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       float paddle=max(0.,abs(position.x)-2.36);
+      paddle*=1.-smoothstep(.25,.8,position.y);
       float phase=sailTime*1.6+step(position.z,-3.)*1.2;
       transformed.y+=paddle*.42*sin(phase);
       transformed.z+=paddle*.25*cos(phase);

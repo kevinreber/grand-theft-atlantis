@@ -10,86 +10,160 @@ const clawGeo = (s, x, y, z, k, c, tip) => [cyl(.12 * k, .16 * k, 1.1 * k, 7, c,
 const spikes = (n, r, len, c, m, skip) => { const g = []; for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 2, q = Math.sqrt(1 - y * y), a = i * 2.39996, d = V(Math.sin(a) * q, y, Math.cos(a) * q); if (skip && skip(d)) continue; const M = new THREE.Matrix4().compose(d.clone().multiplyScalar(r + len * .45), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), _one3); g.push(cyl(0, .07, len, 4, c, m ? m.clone().multiply(M) : M)); } return g; };
 const _one3 = V(1, 1, 1);
 
-// The Sun Pirates wear the same scarlet tide knot, with a gold torque
-// reserved for the captain. Reuse the reef skeleton and its arm weights.
-const corsairKind = rank => REEF_FOLK[[1,2,0][rank]];
-function corsairGeo(rank) {
-  const kind=corsairKind(rank), captain=rank===2;
-  const reef={...kind,base:col(captain?'#132936':'#42262c'),skin:col(['#b36a51','#8b9f98','#457b79'][rank]),
-    edge:col('#efb156'),web:col('#892f21')};
-  const parts=[], gold='#dda34a', red='#991e21';
-  reefTail(parts,reef);
-  reefHead(parts,reef);
-  // Wrap the brow below the crest. The tails of the knot float aft.
-  parts.push(cyl(.157,.168,.076,36,red,mat(0,1.037,1.218,-.09,0,0,1,1,1.23)),
-    cyl(.167,.169,.009,36,gold,mat(0,1.006,1.221,-.09,0,0,1,1,1.23)));
-  for(const s of [-1,1]){
-    const ribbon=taper([[-.115,1.045,1.158],[-.207,1.031,1],[-.32,.951+s*.089,.64],
-      [-.49,1.02+s*.105,.24],[-.63,.85+s*.14,-.19]],.033,.006,red,20,6);
-    ribbon.userData.hair=true;
-    parts.push(ribbon);
-    // Two leather belts across the waist, with a brass clasp.
-    parts.push(paint(new THREE.TorusGeometry(.295,.028,7,36),s>0?'#352121':red,
-      mat(0,0,-.126+s*.055,0,.21,0,1,.81,1)));
-    if(captain) parts.push(taper([[s*.11,.72,1.118],[s*.196,.64,1.165],
-      [s*.167,.455,1.107],[0,.32,.965]],.019,.019,gold,17));
-  }
-  parts.push(box(.121,.072,.041,gold,mat(0,-.251,-.126,1.57)));
-  if(captain){
-    parts.push(ball(.064,gold,mat(0,.32,.96,.8,0,0,1,1,.42),16));
-    for(let i=-3;i<=3;i++) parts.push(ball(.013,gold,mat(.032*i,1.043,1.424-.007*i*i),9));
-  }
-  return merBody(kind.id,parts,reef);
+// The same twelve flames form the sail device and the crew's brand.
+function sunBrand(color) {
+  const g=[paint(new THREE.CircleGeometry(.68,48),color)];
+  const flame=new THREE.Shape();
+  flame.moveTo(-.14,.713);
+  flame.bezierCurveTo(-.15,.94,.06,.92,.017,1.14);
+  flame.bezierCurveTo(.24,.94,.045,.89,.153,.713);
+  flame.closePath();
+  const ray=paint(new THREE.ShapeGeometry(flame,5),color);
+  for(let i=0;i<12;i++) g.push(ray.clone().rotateZ(i*TAU/12));
+  return merge(g);
 }
 
-// Original ensign: an eclipse behind a fanged fish skull and crossed oars.
+function corsairMaterial(){
+  const m=new THREE.MeshLambertMaterial({vertexColors:true});
+  m.clock={value:0};
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.strokeTime=m.clock;
+    shader.vertexShader='uniform float strokeTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      float kick=sin(strokeTime+position.y*.8)*sign(position.x);
+      float legs=smoothstep(.33,1.72,-position.y);
+      transformed.z+=legs*(kick*.36-.24);
+      transformed.y+=legs*.15*abs(kick);
+      transformed.z-=smoothstep(.67,.95,abs(position.x))*.1*kick;
+    `);
+  };
+  return m;
+}
+
+// A sawshark, a tusked helmsman, the captain and a six-armed deckhand.
+function corsairGeo(rank) {
+  const saw=rank===0, blue=rank===1, cap=rank===2, oct=rank===3;
+  const flesh=col(['#9299ad','#537597','#ab4e39','#ce7753'][rank]);
+  const hair=oct?'#a63d12':'#17161d', bone='#eee2bf', gold='#d69e46', ink='#151523';
+  const cloth=['#ffb627','#d1bc84','#762222','#a6432a'][rank];
+  const skin=(x,y,z)=>flesh.clone().multiplyScalar(.74+.42*noise(x*38+y*17,z*21+y*9));
+  const g=[], oval=(x,y,z,w,h,d,c,tilt=0,n=12)=>g.push(ball(1,c,mat(x,y,z,0,0,tilt,w,h,d),n));
+  const line=(c,r,t,...pts)=>g.push(taper(pts,r,t,c,9,7));
+  const upright=(keys,c,n=20)=>solidLoft(keys,n,32,c).rotateX(-Math.PI/2);
+  const print=(x,y,z)=>{
+    const leaf=Math.sin(x*23+Math.sin(y*21)*2)+Math.sin(y*29+z*18);
+    if(oct) return col(Math.cos(y*23)>0?cloth:'#e0ac4a');
+    return col(leaf>.46?(cap?'#394127':ink):cloth);
+  };
+  g.push(upright([[-.39,.43,.31],[0,.47,.32],[.51,.67,.383],[.72,.68,.34],[.86,.31,.23],[1,.24,.22]],
+    (y,a,x,z)=>a>2.47 && !oct ? skin(x,y,z) : print(x,y,z),48));
+  // Sash and square brass buckle.
+  g.push(cyl(.47,.46,.16,32,saw?'#542c76':'#392528',mat(0,-.28,0,0,0,0,1,1,.78)),
+    box(.19,.113,.044,gold,mat(0,-.28,.374)),box(.142,.075,.044,ink,mat(0,-.28,.39)));
+  const brand=sunBrand('#8d1b18').scale(.213,.213,.213).translate(0,.447,.397);
+  const p=brand.attributes.position;
+  for(let i=0;i<p.count;i++) p.setZ(i,.403-.42*p.getX(i)**2-.27*(p.getY(i)-.51)**2);
+  g.push(brand);
+  const head=upright([[.856,.16,.17,-.14],[.94,.269,.24,-.105],[1.15,.316,.29,-.065],
+    [1.36,.292,.273,-.035],[1.53,.223,.19],[1.588,.035,.06]],(y,a,x,z)=>skin(x,y,z));
+  g.push(head);
+  const grin=saw||oct;
+  oval(0,1.028,.304,grin?.228:.175,grin?.058:.018,.048,'#392225');
+  if(!grin) oval(0,.993,.311,.16,.034,.042,skin);
+  if(grin) for(let j=-5;j<=5;j++){
+    const x=j*.036;
+    line(bone,.022,.013,[x,1.054+x*x,.354-x*x],[x,1.007+x*x,.357-x*x]);
+  }
+  for(const s of [-1,1]){
+    oval(s*.125,1.236,.33,.078,.032,.023,bone,s*(oct?-.12:.24));
+    line(skin,.016,.006,[s*.054,1.197,.33],[s*.143,1.19,.31],[s*.225,1.204,.257]);
+    for(let k=0;k<3;k++) line('#512e2c',.011,.002,[s*.251,1.102-k*.042,.21],[s*.296,1.075-k*.042,.109]);
+    oval(s*.118,1.238,.35,.025,.028,.011,ink);
+    line(skin,.048,.016,[s*.026,1.25,.352],[s*.14,oct?1.328:1.304,.318],[s*.25,1.29,.229]);
+    line(skin,.055,.008,[s*.254,1.13,.235],[s*.275,1.104,.145],[s*.35,1.24,.04]);
+    oval(s*.297,1.107,.076,.029,.052,.029,gold);
+    for(let j=0;j<12;j++){
+      const x=s*(.21+j*.022);
+      line(hair,.089,.021,[s*.12,1.433,-.11],[x,1.29,-.061-j*.024],
+        [x+s*.06,1.04,-.143],[x,.84,-.23],[x+s*.159,.69+.08*Math.sin(j),-.37]);
+    }
+    if(blue) line(bone,.053,.004,[s*.189,.976,.298],[s*.21,1.056,.398],[s*.187,1.18,.411]);
+    if(cap||blue) for(let j=0;j<5;j++){
+      const x=s*j*.029;
+      line(hair,.048,.002,[x,.963,.321],[x,.863,.346],[x,.748+.035*j,.323]);
+    }
+    // Rolled collar and epaulettes.
+    if(!oct) line(cap?'#859155':blue?'#dc7722':cloth,.091,.039,[s*.28,.85,.145],[s*.39,.64,.299],
+      [s*.335,.32,.303],[s*.27,-.214,.288]);
+    oval(s*.64,.603,0,.251,.233,.268,print);
+    if(cap){
+      oval(s*.701,.784,0,.246,.06,.281,gold);
+      for(let j=-4;j<=4;j++) line(bone,.021,.015,[s*(.918-.007*j*j),.78,j*.055],[s*(.964-.008*j*j),.559,j*.06]);
+      line(cloth,.21,.167,[s*.47,.61,-.211],[s*.53,-.377,-.36],[s*.63,-1.16,-.662]);
+    }
+    for(let j=0;j<(oct?3:1);j++){
+      const x=.9+j*.28,y=.59-j*.31;
+      line(skin,.17,.124,[s*.634,y,0],[s*x,y-.394,-.068],[s*(x+.067),y-.743,.282]);
+      oval(s*(x-.09),y-.216,-.017,.143,.224,.146,skin,s*.49);
+      oval(s*(x+.051),y-.547,.089,.142,.192,.143,skin);
+      oval(s*(x+.057),y-.784,.32,.124,.136,.127,skin);
+      for(let f=-1;f<=2;f++) line(skin,.032,.022,[s*(x+f*.046+.029),y-.812,.36],
+        [s*(x+f*.048+.029),y-.931,.393],[s*(x+f*.041+.029),y-.967,.328]);
+      if(oct) for(let k=0;k<5;k++) oval(s*(x+.047),y-.46-k*.063,.195+k*.054,.042,.034,.03,bone);
+    }
+    const pants=saw?'#384833':blue?'#47334a':oct?'#904532':ink;
+    line(pants,.234,.155,[s*.215,-.392,0],[s*.277,-.763,.072],[s*.304,-1.147,0]);
+    line(cap?ink:skin,.143,.078,[s*.304,-1.104,0],[s*.322,-1.343,-.048],[s*.333,-1.727,-.144]);
+    oval(s*.332,-1.738,-.014,.136,.1,.244,skin);
+    oval(s*.332,-1.81,-.014,.152,.049,.266,'#43291b');
+    g.push(cyl(.132,.126,.067,14,gold,mat(s*.33,-1.588,-.114)));
+  }
+  if(saw){
+    line(skin,.077,.006,[0,1.163,.301],[0,1.183,1.108]);
+    for(let j=0;j<6;j++) for(const s of [-1,1])
+      line(bone,.021,.001,[0,1.174,.47+j*.093],[s*(.131-.013*j),1.18,.497+j*.093]);
+  } else oval(0,1.149,.336,.085,.081,.08,skin);
+  if(cap||saw){
+    g.push(cyl(.297,.318,.148,36,cap?'#697340':bone,mat(0,1.406,.018,-.08)));
+    for(let j=-3;j<=3;j++) oval(j*.077,1.413,.331-.123*j*j/9,.031,.022,.012,cap?'#383f24':'#af8559',j);
+  }
+  if(cap) for(const j of [-1,0,1]) line(skin,.078,.004,[j*.14,1.42,.017],[j*.224,1.774-.1*Math.abs(j),-.026]);
+  if(blue) oval(0,1.643,-.064,.153,.157,.149,hair);
+  if(oct) for(let j=-5;j<=5;j++) line('#c8c1bc',.107,.003,[j*.044,1.39,0],[j*.151,1.962-.019*j*j,-.077]);
+  const mesh=merge(g);
+  // Broaden the helmsman's lower face and draw out the sawshark's snout.
+  const pos=mesh.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i),z=pos.getZ(i);
+    if(y<.86) continue;
+    const jaw=smooth(.86,.99,y)*smooth(1.31,1.05,y);
+    pos.setX(i,pos.getX(i)*(1+jaw*(blue?.33:cap?.14:saw?-.13:0)));
+    if(saw) pos.setZ(i,z+.088*jaw*smooth(.06,.3,z));
+    if(cap) pos.setY(i,y+.16*(y-.86));
+  }
+  return mesh.scale(blue?1.22:saw?.83:1,blue?.93:1,blue?1.12:1);
+}
+
 function corsairFlag(){
+  const cloth=new THREE.PlaneGeometry(5.4,3.6,48,8);
+  const stamp=sunBrand('#ffe7bd').scale(1.407,1.407,1);
+  // Bake the same triangles into the cloth so both sides deform together.
   const canvas=document.createElement('canvas');
   canvas.width=768; canvas.height=512;
-  const ctx=canvas.getContext('2d'), bone='#ffebbc', gold='#ffbd47', ink='#141927';
-  ctx.fillStyle=ink; ctx.fillRect(0,0,768,512); ctx.translate(384,256);
-  function oval(x,y,a,b,c){
-    ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(x,y,a,b,0,0,TAU); ctx.fill();
+  const ctx=canvas.getContext('2d'), points=stamp.attributes.position;
+  ctx.fillStyle='#97252b'; ctx.fillRect(0,0,768,512);
+  ctx.translate(384,256); ctx.scale(768/5.4,-512/3.6);
+  ctx.fillStyle=ctx.strokeStyle='#ffe7bd'; ctx.lineWidth=.009;
+  for(let i=0;i<points.count;i+=3){
+    ctx.beginPath();
+    for(let j=i;j<i+3;j++) ctx.lineTo(points.getX(j),points.getY(j));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
   }
-  function path(c,...p){
-    ctx.fillStyle=c;ctx.beginPath();
-    for(let i=0;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]);
-    ctx.closePath();ctx.fill();
-  }
-  for(const s of [-1,1]){
-    ctx.save(); ctx.scale(s,1);
-    path(bone,-290,161,273,-164,281,-151,-282,176);
-    path(bone,-316,144,-222,113,-203,143,-289,194);
-    ctx.restore();
-  }
-  for(let i=0;i<18;i++){
-    ctx.rotate(TAU/18);
-    path(gold,-20,-156,-10,-182,29,i%2?-226:-208,18,-168,22,-156);
-  }
-  oval(0,0,167,167,ink); oval(0,0,153,153,'#ef502c'); oval(0,0,130,130,ink);
-  for(const s of [-1,1]){
-    ctx.save();ctx.scale(s,1);
-    path(bone,62,9,136,-62,113,-6,142,-17,87,47);
-    ctx.restore();
-  }
-  oval(0,-21,92,82,bone);
-  for(const s of [-1,1]){
-    ctx.save();ctx.scale(s,1);
-    path(ink,12,-11,78,-44,66,-4,45,13,24,9);
-    path(bone,45,30,83,25,64,95);
-    path(bone,13,37,34,42,22,81);
-    ctx.restore();
-  }
-  path(ink,-12,29,0,5,12,29);
-  path(gold,-92,-57,0,-83,92,-57,71,-44,0,-59,-71,-44);
-  const tex=new THREE.CanvasTexture(canvas); tex.colorSpace=THREE.SRGBColorSpace;
-  const cloth=new THREE.PlaneGeometry(5.4,3.6,32,4), pos=cloth.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i);
-    pos.setZ(i,.19*Math.sin((x+2.7)*1.89));
-  }
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const p=cloth.attributes.position;
+  for(let i=0;i<p.count;i++) p.setZ(i,.18*Math.sin((p.getX(i)+2.7)*1.89));
   cloth.computeVertexNormals();
-  return new THREE.Mesh(cloth,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}));
+  return new THREE.Mesh(cloth,new THREE.MeshLambertMaterial({map,side:THREE.DoubleSide}));
 }
 
 const GANGSTER = {

@@ -13,7 +13,7 @@ const Gangs = {
 
   init() {
     save.gangs = Object.assign({ turf: {}, stash: 0, met: [] }, save.gangs);
-    this.corsairs=[0,1,2].map(rank=>bodyMat(1,{mer:true,swim:corsairKind(rank).swim}));
+    this.corsairs=Array.from({length:4},corsairMaterial);
     for (const k in GANGS) { if(k==='sun') continue; const m = this.mat[k] = bodyMat(0); m.uB.value.y = { eel: .34, dogfish: .16, narwhal: .14, cuttle: .08, flounder: .06, lobster: .05 }[GANGS[k].model] ?? .02; }
     for (const t of TURF) t.spots = this.spotsOf(t);
     // a flag at every hangout, in the colour of whoever holds the turf
@@ -62,7 +62,7 @@ const Gangs = {
   // --- members ---------------------------------------------------------------------
   spawn(g, x, y, z, o = {}) {
     const d = GANGS[g], T = GTIER[d.tier], k = o.boss ? 1.75 : 1;
-    const rank=g==='sun' ? (o.boss?2:this.mem.length%2) : null;
+    const rank=g==='sun' ? (o.boss?2:[0,1,3][this.mem.length%3]) : null;
     const key=rank===null?g:g+rank;
     this.geo[key] ??= GANGSTER[d.model](rank??d.c);
     const mesh = new THREE.Mesh(this.geo[key], rank===null?this.mat[g]:this.corsairs[rank]); mesh.scale.setScalar(k); mesh.frustumCulled = false; G.scene.add(mesh); mesh.position.set(x, y, z);
@@ -70,8 +70,8 @@ const Gangs = {
     if (m.armed && typeof Arms !== 'undefined' && Arms.model) { const w = Arms.model(['', 'pistol', 'shotgun', 'smg'][d.tier]); if (w) {
       // Corsairs swim with both hands free. Seat the stock in the brass belt clasp.
       if (g === 'sun') {
-        w.scale.setScalar(.78);
-        w.position.set(0, -.445, .34);
+        w.scale.setScalar(.57);
+        w.position.set(0, -.342, .68);
       } else w.position.set(d.r * .75, -.35, d.r * .8);
       mesh.add(w);
     } }
@@ -163,7 +163,7 @@ const Gangs = {
     const S = save.gangs; let rent = 0; for (const q of this.taken()) rent += GTIER[GANGS[q.gang].tier].rent; S.stash = Math.min(STASH_CAP, S.stash + rent * dt / 60);
     if (play && S.stash >= 1 && near(P.pos, this.box.position, 6)) { const n = Math.floor(S.stash); if (n >= 10) { S.stash = 0; P.cash += n; ui.pop('RENT ' + money(n), this.box.position.clone()); Sound.star(); store(); } }
     this.temper(dt, t); for (const m of [...this.mem]) if (m.hp > 0) this.move(m, dt); this.updateShots(dt);
-    this.corsairs.forEach((m,i)=>{m.uB.value.x=G.t*6+i*2;});
+    this.corsairs.forEach((m,i)=>{m.clock.value=G.t*3.6+i*2;});
     for (const k in this.mat) this.mat[k].uB.value.x = -G.t * (GANGS[k].model === 'eel' ? 4 : 6);
   },
   arrive(t) { // a sign for whose block this is
