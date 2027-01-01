@@ -109,7 +109,7 @@ const GFX = {
   },
   render() {
     const { r, scene, camera, u, tier, mips } = this; this.shadows(); this.frame++;
-    const post = this.on, shafts = post && tier > 0; world.rays.visible = !shafts;
+    if (!Rooms.ready) Rooms.tick(r); const post = this.on, shafts = post && tier > 0; world.rays.visible = !shafts;
     if (!post) { r.setRenderTarget(null); return r.render(scene, camera); }
     Pages.frame(); const e = camera.projectionMatrix.elements, e8 = e[8], e9 = e[9], W = this.main.width, H = this.main.height, jx = this.time ? halton(this.frame % 16 + 1, 2) - .5 : 0, jy = this.time ? halton(this.frame % 16 + 1, 3) - .5 : 0;
     const PV = this._pv ??= new THREE.Matrix4(); camera.updateMatrixWorld(); PV.multiplyMatrices(camera.projectionMatrix, (this._vi ??= new THREE.Matrix4()).copy(camera.matrixWorld).invert()); e[8] -= 2 * jx / W; e[9] -= 2 * jy / H; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); OC.pQ.value.y = this.frame % 64;
