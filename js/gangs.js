@@ -40,7 +40,7 @@ const Gangs = {
   spotsOf(t) {
     const [x0, z0, x1, z1] = t.at, L = [], city = Math.max(Math.abs(x0), Math.abs(x1)) <= CITY && Math.max(Math.abs(z0), Math.abs(z1)) <= CITY;
     if (city) for (let x = x0; x <= x1; x += PITCH) for (let z = z0; z <= z1; z += PITCH) { const a = x === x0 ? 1 : x === x1 ? -1 : hash2(x, z) < .5 ? 1 : -1, b = z === z0 ? 1 : z === z1 ? -1 : hash2(z, x) < .5 ? 1 : -1; if (hash2(x + 3, z) < .75) L.push(V(x + a * 13, 0, z + b * 13)); }
-    else for (let i = 0; L.length < 8 && i < 60; i++) { const x = t.step ? 479 + 34 * Math.floor(hash2(i, x0) * 6) : lerp(x0 + 25, x1 - 25, hash2(i, x0)), z = t.step ? -161 + 46 * Math.floor(hash2(i, z1) * 8) : lerp(z0 + 25, z1 - 25, hash2(i, z1)); if (Kraken.top(x, z, 10) < -900 && L.every(q => Math.hypot(q.x - x, q.z - z) > 45)) L.push(V(x, 0, z)); }
+    else for (let i = 0; L.length < 8 && i < (t.id === 'deep' ? 240 : 60); i++) { const x = t.step ? 479 + 34 * Math.floor(hash2(i, x0) * 6) : lerp(x0 + 25, x1 - 25, hash2(i, x0)), z = t.step ? -161 + 46 * Math.floor(hash2(i, z1) * 8) : lerp(z0 + 25, z1 - 25, hash2(i, z1)); if (Kraken.top(x, z, 10) < -900 && riftAt(x, z) > 1.15 && L.every(q => Math.hypot(q.x - x, q.z - z) > 45)) L.push(V(x, 0, z)); }
     for (const s of L) { s.y = groundAt(s.x, s.z) + 3; collide(s, 2); } return L;
   },
   paintFlags() {
