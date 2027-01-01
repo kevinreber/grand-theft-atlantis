@@ -28,6 +28,14 @@ Object.assign(OC, {
   pLA: _hold(true), pLB: _hold(true),                // the 512 px copies
 });
 
+// what everything else writes there. See-through things leave the page behind them as it was
+const WANT_NONE = `
+#ifdef OPAQUE
+pWant=vec4(0.,0.,0.,.25);
+#else
+pWant=vec4(0.);
+#endif
+`;
 const PBR_PARS = `
 layout(location=1) out highp vec4 pWant;             // the page this pixel needs. alpha: 1 = part of the world, .25 = moves, 0 = sparks and other dots drawn on top
 uniform vec4 pQ; uniform highp sampler2D pT; uniform sampler2D pA,pB; uniform mediump sampler2DArray pLA,pLB;
@@ -119,7 +127,7 @@ float pHollow(float nl){ return clamp(nl+2.*pAO*pAO-1.+.35,0.,1.); }`;
   #ifdef PBR_WORLD
     pWant=vec4(pNeed.rgb,1.);
   #else
-    pWant=vec4(0.,0.,0.,.25);
+    ${WANT_NONE}
   #endif`)
     .replace('outgoingLight+=directionalLights[0].color*pow(max(dot(r,oSun),0.),28.)*sh*oT.y*GLOSS*.3;', `
       float gl=clamp(float(GLOSS),0.,1.), ro=pRough<0.?mix(.72,.3,gl):max(pRough,.06); vec3 F0=pRough<0.?vec3(.05*gl+.01):mix(vec3(.04),vec3(.53,.51,.49),pMetal);
@@ -138,7 +146,7 @@ const Pages = {
   init(renderer) {
     const gl = this.gl = renderer.getContext(); this.r = renderer; if (!renderer.capabilities.isWebGL2) return;
     // WebGL wants every shader that draws into two pictures to write both. Shaders that know nothing of pages ask for none
-    const src = gl.shaderSource; gl.shaderSource = function (o, t) { if (t.includes('pc_fragColor') && !t.includes('pWant')) t = t.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, `layout(location=1) out highp vec4 pWant;\n$&pWant=vec4(0.,0.,0.,${t.includes('gl_PointCoord') ? 1 : .25});`); return src.call(this, o, t); };
+    const src = gl.shaderSource; gl.shaderSource = function (o, t) { if (t.includes('pc_fragColor') && !t.includes('pWant')) t = t.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, `layout(location=1) out highp vec4 pWant;\n$&${t.includes('gl_PointCoord') ? 'pWant=vec4(0.,0.,0.,1.);' : WANT_NONE}`); return src.call(this, o, t); };
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = this.prog = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
       void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`));
@@ -218,7 +226,7 @@ const Pages = {
   read() {
     const gl = this.gl; if (!this.wait) return; const s = gl.clientWaitSync(this.wait, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return; gl.deleteSync(this.wait); this.wait = null;
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.px); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    const c = this.count ??= new Map(), p = this.px; c.clear(); for (let i = 0; i < p.length; i += 4) { const a = p[i]; if (!a || a > 30) continue; const k = (a - 1) << 10 | p[i + 2] << 5 | p[i + 1]; c.set(k, (c.get(k) || 0) + 1); }
+    const c = this.count ??= new Map(), p = this.px; c.clear(); for (let i = 0; i < p.length; i += 4) { const a = p[i], n = 32 >> (a - 1) % 3; if (!a || a > 30 || p[i + 1] >= n || p[i + 2] >= n) continue; const k = (a - 1) << 10 | p[i + 2] << 5 | p[i + 1]; c.set(k, (c.get(k) || 0) + 1); }
     this.want.length = 0; for (const [k, n] of c) { const s = this.where.get(k); if (s) s.used = this.now; else { this.want.push([k, n]); const lv = (k >> 10) % 3; if (lv < 2) { const q = (k >> 10) + 1 << 10 | (k >> 6 & 15) << 5 | (k >> 1 & 15), t = this.where.get(q); if (t) t.used = this.now; } } } // keep the coarser page while the finer one is on its way
     this.want.sort((a, b) => b[1] * (1 + (b[0] >> 10) % 3) - a[1] * (1 + (a[0] >> 10) % 3));
   },

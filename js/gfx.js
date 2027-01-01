@@ -113,7 +113,7 @@ const GFX = {
     if (!post) { r.setRenderTarget(null); return r.render(scene, camera); }
     Pages.frame(); const e = camera.projectionMatrix.elements, e8 = e[8], e9 = e[9], W = this.main.width, H = this.main.height, jx = this.time ? halton(this.frame % 16 + 1, 2) - .5 : 0, jy = this.time ? halton(this.frame % 16 + 1, 3) - .5 : 0;
     const PV = this._pv ??= new THREE.Matrix4(); camera.updateMatrixWorld(); PV.multiplyMatrices(camera.projectionMatrix, (this._vi ??= new THREE.Matrix4()).copy(camera.matrixWorld).invert()); e[8] -= 2 * jx / W; e[9] -= 2 * jy / H; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); OC.pQ.value.y = this.frame % 64;
-    Lean.frame(camera, H); Lean.pick(camera, H); r.setRenderTarget(this.main); r.render(scene, camera); Lean.putBack(); Lean.ask(camera);
+    Lean.frame(camera, H); Lean.pick(camera, H); r.setRenderTarget(this.main); scene.matrixWorldAutoUpdate = false; Lean.move(scene, false); r.render(scene, camera); scene.matrixWorldAutoUpdate = true; Lean.putBack(); Lean.ask(camera);
     const map = this.sun.shadow.map; u.uOn.value.set(tier > 1 ? 1 : 0, shafts && OC.oT.value.y > .02 ? 1 : 0, map && tier > 0 ? 1 : 0, this.time ? .4 : 0); u.tD.value = this.main.depthTexture; u.uPi.value.copy(camera.projectionMatrixInverse); u.uCam.value.copy(camera.matrixWorld); u.uP.value = camera.projectionMatrix.elements[0] * .5;
     if (map) { u.tS.value = map.texture; u.uSh.value.copy(this.sun.shadow.matrix); } u.uL.value.copy(OC.oSun.value);
     this.blit(this.mHalf, this.half); this.mBlur.uniforms.tA.value = this.half.texture; this.blit(this.mBlur, this.half2);

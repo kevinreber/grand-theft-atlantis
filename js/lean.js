@@ -59,6 +59,15 @@ const Lean = {
     this.fog(camera, h); this.k = this.px * 2 * Math.tan(camera.fov * Math.PI / 360) / h; const p = camera.position, S = this.stats, gl = this.gl; S.hidden = 0; S.drawn = S.whole = 0; this.t = (this.t || 0) + 1;
     for (const e of this.list) { if (e.q && gl.getQueryParameter(e.q, gl.QUERY_RESULT_AVAILABLE)) { e.hide = !gl.getQueryParameter(e.q, gl.QUERY_RESULT); this.free.push(e.q); e.q = null; } if (e.hide) { if (this.t - e.tested > 8 || !e.mesh.visible || e.g.boundingBox.distanceToPoint(p) < 6) e.hide = false; else S.hidden++; } }
   },
+  // Where everything is. three.js works this out for every object in every frame, hidden or not. Here hidden ones
+  // wait until they show, and ones that have not moved are left as they are
+  move(o, all) {
+    if (!o.visible) { o.matrixWorldNeedsUpdate = true; return; }
+    if (o.matrixAutoUpdate) { const p = o.position, q = o.quaternion, s = o.scale, w = o._at ??= new Float64Array(10).fill(NaN); if (w[0] !== p.x || w[1] !== p.y || w[2] !== p.z || w[3] !== q._x || w[4] !== q._y || w[5] !== q._z || w[6] !== q._w || w[7] !== s.x || w[8] !== s.y || w[9] !== s.z) { w[0] = p.x; w[1] = p.y; w[2] = p.z; w[3] = q._x; w[4] = q._y; w[5] = q._z; w[6] = q._w; w[7] = s.x; w[8] = s.y; w[9] = s.z; o.updateMatrix(); } }
+    if (o.isSkinnedMesh || o.isCamera || o.isLight) { o.updateMatrixWorld(all); return; }
+    if (o.matrixWorldNeedsUpdate || all) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; all = true; }
+    const c = o.children; for (let i = 0; i < c.length; i++) this.move(c[i], all);
+  },
   // leave out whatever the water hides completely, and whatever is smaller than a pixel. Uses layers, because the game switches .visible itself.
   // A quarter of the objects is looked at each frame
   fog(camera, h) {
