@@ -3,46 +3,57 @@
 // water west of the city. The body follows the exact path the head took, so it
 // pours over hills and arcs out of the sea.
 // ---------------------------------------------------------------------------
-const LV = { len: 340, step: 8, nodes: 46, hp: 2600, prize: 4000 };
+const LV = { bite: 24, len: 340, step: 8, nodes: 46, hp: 2600, prize: 4000 };
 // how thick the body is, by distance behind the head
 const lvR = s => { const K = [[-6, 8], [0, 8], [18, 7.9], [45, 9.4], [85, 11.4], [140, 11.8], [200, 9.8], [255, 6.4], [300, 3.4], [340, .9]]; for (let i = 1; i < K.length; i++) if (s <= K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth(K[i - 1][0], K[i][0], s)); return .9; };
 function leviathanGeo() {
   const { rod, egg, pair } = Sculpt, back = col('#142939'), side = col('#36516a'), belly = col('#839a9e'), dark = col('#0c1b24'), bone = col('#d8ceb0'), gum = col('#5a2028');
   const skin = (x, y, z, nx, ny) => { const k = noise(z * .06 + 30, Math.atan2(x, y) * 1.6 + 9), c = back.clone().lerp(side, smooth(.55, -.35, ny + (k - .5) * .7)).lerp(belly, smooth(-.35, -.8, ny)); return c.lerp(dark, smooth(.52, .75, noise(z * .11 + 7, x * .12 + 3)) * .65 * smooth(-.6, .1, ny)); };
   const body = []; for (let s = 0; s < LV.len; s += 10) { const a = lvR(s), b = lvR(s + 10); body.push(rod([0, 0, -s], [0, 0, -s - 10], a, b, 3)); if (s > 10) body.push(rod([0, a * .86, -s], [0, b * .86, -s - 10], a * .26, b * .26, a * .5)); }
-  const skull = [rod([0, 0, -14], [0, 0, 0], 7.9, 8, 3), egg([0, 1.8, 7], [9, 7.4, 13], 5), ...pair(egg([6, -1.2, 5], [4.6, 6, 8], 4)), rod([0, 1.7, 15], [0, .9, 45], 5.6, 2.5, 5), ...pair(rod([3.6, .4, 16], [1.7, .2, 46], 3.7, 2.1, 3)),
-    ...pair(rod([6.6, 6, 7], [4.4, 4.9, 25], 2, 1.2, 2.5)), rod([0, 6.4, 6], [0, 3.4, 40], 1.8, .7, 3), ...pair(egg([1.7, 2.9, 45.5], [1.3, 1, 1.9], 1.5)),
-    ...pair(egg([8.1, 3.1, 14], [2.4, 2, 2.9], 1.4, 0, { cut: 1 })), ...pair(egg([2.2, 3.7, 46.6], [.5, .5, .9], .5, 0, { cut: 1 })), egg([0, -6.4, 31], [6.4, 5.6, 26], 1.2, 0, { cut: 1 })];
-  const jaw = [...pair(rod([6.2, -4.6, 1], [5, -5.3, 18], 2.7, 2.5, 3)), ...pair(rod([5, -5.3, 18], [1.8, -4.2, 43], 2.5, 1.8, 3)), egg([0, -4.5, 43], [2.7, 1.9, 3.2], 2), rod([0, -6.6, 6], [0, -5.6, 38], 2.6, 1.2, 4)];
+  const skull = [rod([0, 0, -14], [0, 0, 0], 7.9, 8, 3), egg([0, 1.8, 7], [9, 7.4, 13], 5), ...pair(egg([6, -1.2, 5], [4.6, 6, 8], 4)),
+    // A deep, tapered rostrum with a high bridge and paired nasal ridges.
+    rod([0,2.2,13],[0,1.6,31],6.7,3.62,4),
+    ...pair(rod([3.8,.7,14],[2.1,.26,31],4.1,2.65,3)),
+    ...pair(rod([6.6,6,7],[4.2,5.6,21],2.25,1.6,2.5)),
+    rod([0,7.2,6],[0,4.6,30],2.36,1.1,3),
+    ...pair(egg([2,3.59,31],[1.6,1.38,2.12],1.5)),
+    ...pair(egg([8.1,3.1,14],[2.4,2,2.9],1.4,0,{cut:1})),
+    ...pair(egg([2.41,4.81,31.76],[.59,.64,.98],.5,0,{cut:1})),
+    egg([0,-6.4,24],[7.5,5.6,19],1.2,0,{cut:1})];
+  // Keep the gum line below the upper arcade and add mass underneath it.
+  const jaw=[
+    ...pair(rod([6.2,-4.6,1],[5.1,-6.1,15],3.4,3.64,3)),
+    ...pair(rod([5.1,-6.1,15],[1.9,-5.6,30],3.64,2.89,3)),
+    egg([0,-5.56,30],[3.77,3.02,3.3],2),
+    rod([0,-7.54,6],[0,-7.44,28],3.39,2.1,4)];
   const mouth = (x, y, z, nx, ny, nz, sh, inside) => inside ? gum.clone().lerp(dark, smooth(26, 6, z) * .6) : skin(x, y, z, nx, ny);
   const g = [
     [sculpt(body, { cell: 1.5, ao: 3, keep: (x, y, z) => z < -6, colour: skin })],
     [sculpt(skull, { cell: .72, ao: 2.2, keep: (x, y, z) => z > -8, colour: (x, y, z, nx, ny, nz, sh) => mouth(x, y, z, nx, ny, nz, sh, z > 7 && ny < -.45 && y < 1.5 && Math.abs(x) < 5.4 - (z - 7) * .06) })],
     [sculpt(jaw, { cell: .72, ao: 2, extra: () => [1, 0, 0, 0], colour: (x, y, z, nx, ny, nz, sh) => mouth(x, y, z, nx, ny, nz, sh, ny > .45 && Math.abs(x) < 5.2 - z * .07) })],
     [ball(1, col('#2a0a10'), mat(0, -1.8, 6, 0, 0, 0, 5.6, 4.4, 8), 20), 0, [0, 0, 0, 1]],
-    [ball(1, gum, mat(0, -5.1, 20, .05, 0, 0, 2.6, .9, 14), 18), 0, [1, 0, 0, .6]],
+    [ball(1, gum, mat(0, -4.8, 17, .05, 0, 0, 3.2, 1.25, 11), 18), 0, [1, 0, 0, .6]],
   ];
   for (const s of [-1, 1]) {
     g.push([ball(1, col('#70deec').multiplyScalar(1.25), mat(s * 7.05, 3.1, 14, 0, 0, 0, 1.4, 1.26, 1.9), 22), 0, [0, 0, 0, 1]], [ball(1, BLACK, mat(s * 7.75, 3.15, 14.3, 0, s * .12, 0, .9, 1.5, .5), 16), 0, [0, 0, 0, 1]]);
     // Offset the lower arcade inward. The two long outer canines sweep
     // outside the mandible when it closes. aX.x binds the lower teeth to it.
     const enamel=col('#f4edcf'), root=col('#80725b');
-    for(let i=0;i<18;i++){
-      const u=i/17, z=lerp(13.8,45.7,u), x=lerp(5.9,2.1,u);
-      const fang=i===5 || i===14;
-      const length=fang ? 10.7 : (i%2?4.1:5.9)*(.88+.21*hash2(i,2));
-      const reach=x+(fang?2.4:.76);
+    for(let i=0;i<12;i++){
+      const u=i/11, z=lerp(13.4,32.3,u), x=lerp(6.48,2.5,u);
+      const fang=i===3 || i===10;
+      const length=fang ? 9.85 : (i%2?3.55:5.08)*(.88+.21*hash2(i,2));
+      const reach=x+(fang?3.2:1.28);
       g.push([spike([[s*x,.46,z],[s*reach,-2,z+.47],
         [s*(reach+.21),-length*.76,z-.1],[s*reach,-length,z-length*.32]],
         fang?1.22:.79,root,enamel,13),0,[0,0,0,1]]);
-      const w=x-.81, h=i%3===1?5.6:3.94;
+      const w=x-.81, h=i%3===1?4.82:3.4;
       g.push([spike([[s*w,-4.1,z-1],[s*(w+.37),-2.35,z-.72],
         [s*w,h-3.66,z-2]],.72,root,bone,11),0,[1,0,0,1]]);
     }
     // Swept brow blades and a flared fan of torn gill membranes.
     g.push([spike([[s*5,5.1,24],[s*7.55,5.52,14],[s*9.4,9.2,2],
-      [s*12,13,-11],[s*16,14,-24]],2.3,back,'#839ba4',22)],
-      [spike([[s*5,-5,34],[s*6,-8,36],[s*7,-13,35],[s*7,-17,31]],1.4,side,bone,15),0,[1,0,0,1]]);
+      [s*12,13,-11],[s*16,14,-24]],2.3,back,'#839ba4',22)]);
     const fan=[];
     merFan(fan,9,u=>[s*7.8,6-11*u,9-5*u],
       u=>[s*(14+7*Math.sin(u*3.14)),15-27*u,-30+17*u+4*Math.cos(19*u)],
@@ -60,7 +71,7 @@ function leviathanGeo() {
     for (const [z, L, y] of [[-34, 27, -4.5], [-196, 17, -4]]) g.push([lvFin([[0, 5], [.25, 6.5], [.6, 1], [1, -13]], [[0, -5.5], [.3, -7], [.65, -11.5], [1, -14.5]], L, lvR(-z) * .8, s, z, y, back, dark), 0, (x) => [0, clamp((Math.abs(x) - 8) / 24, 0, 1), 0, .35]]);
   }
   for(let i=0;i<11;i++){
-    const z=32-i*4, y=4+4*smooth(32,8,z), h=3+10*Math.sin(i*.262);
+    const z=25-i*3.4, y=4+4*smooth(32,8,z), h=3+10*Math.sin(i*.262);
     g.push([spike([[0,y-2,z],[0,y+h*.45,z-h*.31],[0,y+h,z-1.3*h]],1.1+h*.072,back,'#8cabb5',14)]);
   }
   // a low ragged fin down the spine, and an upright tail blade
@@ -94,7 +105,7 @@ const Leviathan = {
     const N = LV.nodes; this.P = [...Array(N)].map(() => V()); this.U = [...Array(N)].map(() => V(0, 1, 0)); this.uL = { value: { x: 0, y: 0, z: 1, w: 0 } };
     const m = beastMat({ key: 'leviathan', size: 2.6, deep: .34, gloss: .4, climb: 'z', hot: '#7fe8ff', head: LV_BEND, uniforms: { uP: { value: this.P }, uU: { value: this.U }, uL: this.uL }, bend: 'vec3 bN=vec3(0.,1.,0.); bend(transformed,bN);', bendNormal: 'vec3 bP=position; bend(bP,objectNormal);' });
     this.mesh = new THREE.Mesh(leviathanGeo(), m); this.mesh.customDepthMaterial = m.shade; this.mesh.frustumCulled = false; scene.add(this.mesh); this.u = m.uH.value;
-    this.parts = [{ z: 26, r: 9, soft: 1.4 }, { z: 6, r: 10, soft: 1.4 }, ...[...Array(13)].map((_, i) => ({ s: 20 + i * 22, r: lvR(20 + i * 22) + 1, soft: .7 }))].map(p => ({ ...p, beast: this, pos: V(), vel: this.vel })); this.lay();
+    this.parts = [{ z: LV.bite, r: 10, soft: 1.4 }, { z: 6, r: 10, soft: 1.4 }, ...[...Array(13)].map((_, i) => ({ s: 20 + i * 22, r: lvR(20 + i * 22) + 1, soft: .7 }))].map(p => ({ ...p, beast: this, pos: V(), vel: this.vel })); this.lay();
   },
   alive() { return this.hp > 0; }, targets() { return this.parts; },
   // fill the trail with a straight body behind the head
@@ -148,7 +159,7 @@ const Leviathan = {
   },
   show(dt) {
     this.jaw = damp(this.jaw, this.jawTo, 6, dt); const u = this.uL.value; u.x = this.jaw; u.y = G.t; u.z = 1; this.u.z = this.flash || 0;
-    const at = (z, o) => o.copy(this.pos).addScaledVector(this.dir, z); at(33, this.mouth).addScaledVector(this.U[0], -3);
+    const at = (z, o) => o.copy(this.pos).addScaledVector(this.dir, z); at(LV.bite, this.mouth).addScaledVector(this.U[0], -3);
     for (const p of this.parts) if (p.s === undefined) at(p.z, p.pos); else { const k = p.s / LV.step, i = k | 0; p.pos.copy(this.P[i]).lerp(this.P[i + 1], k - i); }
   },
   // its flanks are solid, and a coil at full speed hurts
