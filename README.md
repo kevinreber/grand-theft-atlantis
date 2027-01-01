@@ -10,6 +10,9 @@ Open `index.html` in a browser.
 
 - `js/core.js` helpers, ocean shader (fog, caustics), geometry tools
 - `js/gfx.js` how a frame is drawn: shadows, light shafts, glow, quality levels (use `GFX.render()`)
+- `js/pbr.js` the surface materials: sand, rock, plaster, stone, asphalt, steel, wood, reef, basalt and hide. Cover a surface with `surf()`. It also streams the textures in pages and unpacks them on the graphics card (`Pages`)
+- `js/lean.js` smaller geometry, level of detail, and skipping what is hidden, lost in the haze or smaller than a pixel
+- `js/reef.js` the coral shapes, one near and one far for each kind
 - `js/buildings.js` towers, shops, houses and civic buildings, all sized against a 5 unit mermaid. Add a tower style in `KINDS`
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
 - `js/outer.js` the sea beyond Atlantis: its ground, regions, haze and the Conveyor. Ground tiles are made as the camera comes near, and each place is built a few milliseconds a frame after the game starts, so the bigger map adds nothing to loading
@@ -53,6 +56,20 @@ Every change goes through a pull request. Merging to `main` updates the live gam
 
 ## Status
 The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Midnight Trench drops a kilometre under the Kraken, to where it is almost pitch dark. Dive past its body at the north-east end, and look up for the light to find your way out. On the floor is the Dim Market (**D** once you have found it), where the Lantern Society trades. At the other end of the trench is Rock Bottom, a shaft where everything glows and the cops can barely see you, and mind the giant squid. The Leviathan (**L** on the map) patrols the open water in the west, and Barnaclysm (**V**), a walking volcano, wades about on the Cinder Shelf, in the far north-west. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. The Conveyor (**E**) is a fast current in two lanes that links Atlantis with San Fransquidsco, a city on three hills, New Orca, a city of skyscrapers on a long island, and the towns of Dry Gulp, Crudewater and Brrmuda. Swim across it to get off. Drag the map to move it and use the wheel or the buttons to zoom. Click or tap it to drop a pin: a violet marker and a shaft of light show the way, and the map names the Conveyor stops to use. Click the pin again to take it up. Open the map to see progress or drop a side job. Every job opens with a conversation that explains it. Press E for the next line or X to skip, and turn the speech off in the pause menu. Act 3 is planned. Cthulhu (**C**) sleeps in the ruins of R'lyeh, in the far north-east, and turns your controls round if you meet his stare. Giant crabs and lobsters lie buried near Dry Gulp, Crudewater and New Orca, so check the rocks. The Red Tide (**R**), a crimson ray, circles and dives in the far south-east. Gladys (**G**) is the friendly one: press E near her to ride, heal and hide from the cops.
+
+## Materials and quality
+Every material is a seamless 4096 x 4096 set of colour, height, slope, roughness and hollows. `tools/make_materials.py` makes them, so nothing here needs a licence. `tools/bake_ntc.py` trains a small neural network for each one and writes the files in `assets/pbr/`. To use a scan instead, feed its maps to `pack()` in `make_materials.py` and bake again.
+
+Quality is in the pause menu. Auto starts at Ultra (Medium on a touch screen) and steps down if the game runs slowly.
+
+| | Resolution | Textures | Depth in surfaces | Contact shading | Shadows |
+|---|---|---|---|---|---|
+| Ultra | 100% | 4K, streamed | 12 steps | yes | yes |
+| High | 77%, built up to full size over time | 4K, streamed | 7 steps | yes | yes |
+| Medium | 67%, built up to full size over time | 4K, streamed | no | no | yes |
+| Low | 100% with 4 samples | 512 px | no | no | no |
+
+`tools/bench.js` measures speed and `tools/scenes.js` holds its eight viewpoints. Paste both into the browser console of any version and call `runBench()`.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.

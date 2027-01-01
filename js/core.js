@@ -114,7 +114,7 @@ vec3 lampLight(vec3 p){
     #ifdef LAMBERT
       cz*=oLit; gl_FragColor.rgb+=oGlow;
     #endif
-    if(vOW.y<${SURF.toFixed(1)}) gl_FragColor.rgb+=gl_FragColor.rgb*cz*(1.15-.75*dot(gl_FragColor.rgb,vec3(.33)));
+    if(vOW.y<${SURF.toFixed(1)}) gl_FragColor.rgb+=gl_FragColor.rgb*(cz/(1.+.35*cz))*max(.95-.85*dot(gl_FragColor.rgb,vec3(.33)),.12); // pale sand keeps its grain under the light web
     // Water absorbs warm light faster. Keep nearby colours and air fog intact.
     vec3 haze=oceanCol(oV/max(oD,.001));
     float water=(1.-oT.w)*smoothstep(2.,30.,oD);
