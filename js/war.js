@@ -7,39 +7,76 @@ const HAM = 'Cousin Hammer', ADM = 'Admiral Rod Fisher';
 // at = where Hammer waits. site = the middle of the fight.
 const MISSIONS = [
   { name: 'Bad Buoys', at: [0, 84], site: [0, 126], pay: 500, call: 'Come and see me at the yellow marker, cuz. Somebody has parked something on our sky.',
-    brief: [[HAM, 'Humans, Vinnie. Their navy hung sonar buoys over Downtown. The hull is armour, but the top is all glass.'], [HAM, () => TOUCH ? 'So get above it. Swim up, then hold Boost and Up together. You will fly right out of the water.' : 'So get above it. Go up near the surface, then hold Shift and Space together. You will fly right out of the water.']],
+    brief: [
+      ['Vinnie', 'Three years inside, cousin, and the first thing you do is send me to work. What is it?'],
+      [HAM, 'Look up. Humans. Their navy hung five sonar buoys over Downtown while we were asleep.'],
+      ['Vinnie', 'So they are listening. Let them listen.'],
+      [HAM, 'They are drawing a map, Vinnie. Once they know where we live, the torpedoes come next.'],
+      ['Vinnie', 'Then I go up there and bite them.'],
+      [HAM, 'Not from below. The hull is armour. The top is all glass.'],
+      [HAM, () => TOUCH ? 'Get up near the surface, hold Boost and Up together, and leap right out of the water. Land on the first buoy. Then smash the other four.' : 'Get up near the surface, hold Shift and Space together, and leap right out of the water. Land on the first buoy. Then smash the other four.']],
     stages: [
       { goal: 'Leap out of the water and land on the buoy', spawn() { War.buoy(0, 126); } },
       { goal: 'Smash the other sonar buoys', say: [HAM, 'Beautiful! Four more. You can steer a bit while you fly.'], spawn() { for (const [x, z] of [[60, 90], [48, 176], [-58, 168], [-62, 78]]) War.buoy(x, z); } }],
     end: [[ADM, 'This is Admiral Rod Fisher of the Surface Navy. Somebody down there stole my golden anchor. Return it, or we fish.'], [HAM, 'Golden anchor? Never heard of it. Stop looking at me like that.']] },
   { name: 'Sub Standard', at: [540, 90], site: [540, 40], pay: 1000, call: 'Submarines at Rust Harbor! Meet me on the docks, and bring your teeth.',
-    brief: [[HAM, 'Four bites cracks one open. Their torpedoes follow you, but they turn like a shopping trolley.'], [HAM, 'So lead one back into a sub, or into a wall. Ink blinds them too.']],
+    brief: [
+      [HAM, 'You hear that hum? Submarines, Vinnie. Right here in our harbor.'],
+      ['Vinnie', 'How many?'],
+      [HAM, 'Two scouts so far. More will come looking when those two stop answering.'],
+      ['Vinnie', 'And I am supposed to sink them with what?'],
+      [HAM, 'Your teeth. Four bites cracks one open. Their torpedoes follow you, but they turn like a shopping trolley.'],
+      [HAM, 'Sink the two scouts, then sink whoever comes after them. Lead a torpedo back into a sub if you can, and use your ink when they get too close.']],
     stages: [
       { goal: 'Sink the scout submarines', spawn() { War.sub(500, 60, -60); War.sub(590, 70, -40); } },
       { goal: 'Sink the second wave', say: [HAM, 'Three more coming down from the surface!'], spawn() { War.sub(470, 110, 30); War.sub(560, 120, -60); War.sub(620, 110, 60); } }],
     end: [[ADM, 'Five submarines! Do you know what those cost? Neither do I. Send in the boats.'], [HAM, 'Boats. They stay on top, where they think a fish cannot reach. Adorable.']] },
   { name: 'Gunboat Diplomacy', at: [-40, 600], site: [-40, 620], pay: 1500, call: 'Gunboats are dropping barrels on Smugglers Kelp. That is my kelp, Vinnie! Get over here.',
-    brief: [[HAM, 'Biting the hull is no good, it is steel. Leap out and land on the deck, or chomp the gun as you fly over.'], [HAM, 'Orange barrels are depth charges. Do not park underneath a boat.']],
+    brief: [
+      [HAM, 'Four gunboats, dropping depth charges on my kelp. My kelp, Vinnie.'],
+      ['Vinnie', 'The kelp you told the police you had never seen before?'],
+      [HAM, 'People hide in there. Good people. Somebody is going to get killed.'],
+      ['Vinnie', 'I tried biting one of those boats. It is solid steel.'],
+      [HAM, 'So forget the hull. Leap out and land on the deck, or chomp the gun as you fly over.'],
+      [HAM, 'Take out the first boat, then the other three. And never stop underneath one. The orange barrels are the depth charges.']],
     stages: [
       { goal: 'Leap onto the gunboat', spawn() { War.boat(-40, 620, 45, 0); } },
       { goal: 'Sink the rest of the patrol', say: [HAM, 'One down, three to go! Sailors in the water are good for your health, by the way.'], spawn() { for (let i = 0; i < 3; i++) War.boat(-40, 620, 62, i * TAU / 3); } }],
     end: [[ADM, 'Fine. I will do it myself. Set a course for the middle of their silly little city.'], [HAM, 'Uh, cuz? The sun just went out over Downtown.']] },
   { name: 'Sink the Tartar', at: [0, 42], site: [0, 0], pay: 4000, call: 'The admiral brought his flagship, the USS Tartar. It is right over Downtown. This is the big one.',
-    brief: [[HAM, 'Two guns, a radar and a barrel rack. Take out all four and she goes down. Watch for her escorts.'], [HAM, 'Even the cops are cheering for you. Do not get used to it.']],
+    brief: [
+      [HAM, 'There she is. The USS Tartar. Admiral Fisher brought her here himself.'],
+      ['Vinnie', 'That is not a boat. That is a neighbourhood.'],
+      [HAM, 'He says we stole his golden anchor, and he will flatten Downtown to get it back.'],
+      ['Vinnie', 'Did we steal his golden anchor?'],
+      [HAM, 'Look at the ship, Vinnie. Two guns, a radar and a barrel rack. Lose all four and she goes down.'],
+      [HAM, 'Sink her two escorts first. Then leap aboard and wreck all four. Even the cops are on your side today. Do not get used to it.']],
     stages: [
       { goal: 'Sink the escorts', spawn() { War.boat(0, 0, 75, 0); War.boat(0, 0, 75, Math.PI); } },
       { goal: 'Leap aboard and wreck the USS Tartar', say: [ADM, 'You again? It is wearing a SHIRT. Why is it wearing a shirt? FIRE!'], spawn() { War.flagship(0, 0); } }],
     end: [[ADM, 'Abandon ship! This is not over, fish! I have a bigger boat! I have SO many bigger boats!'], [HAM, () => save.mix === 'sold' ? 'Cal says you sold his tape. Good. I need a cousin who can keep a secret.' : save.mix === 'aired' ? 'You played that tape live? Promise me the next thing you find stays between us.' : 'Party at the School of Bass. Pink F on your map. If Cal asks about the anchor, you never met me.']] },
   { name: 'Toll Me a Lie', at: [84, 252], site: [210, 210], pay: 1800,
     call: 'The toll cameras caught the anchor thief. Meet me on the Strip. Bring wheels. Any wheels.',
-    brief: [[HAM, 'The toll booth keeps six pictures. Drive through six gates and the seventh picture goes away.'], ['Vinnie', 'You said it caught the thief. Why are we erasing it?']],
+    brief: [
+      [HAM, 'I need a favour. The toll cameras took a picture of the anchor thief.'],
+      ['Vinnie', 'Good. Then we know who did it.'],
+      [HAM, 'We do not want to know who did it. We want the picture gone.'],
+      ['Vinnie', 'You told me it caught the thief. Why are we erasing it?'],
+      [HAM, 'Because I asked nicely. The booth only keeps six pictures. Give it six new ones and the old one is wiped.'],
+      [HAM, 'Take any ride you like and drive it through six gates. The clock starts at the first gate, and you get forty-two seconds.']],
     stages: [
       { goal: 'Get a ride', job: 'race', seconds: 42,
         route: [[84, 13, 168], [168, 13, 168], [252, 24, 168], [252, 13, 84], [336, 13, 84], [336, 13, 252]] }],
     end: [['Officer Ray', 'Nice run. The booth prints a receipt, genius. Your cousin towed that anchor in a stolen cab.'], [HAM, 'Borrowed. I even left the meter running.']] },
   { name: 'On Hold', at: [420, 168], site: [510, 165], pay: 2400,
     call: 'Officer Ray has the towing invoice at Rust Harbor. So does the Navy. Get there first.',
-    brief: [['Officer Ray', 'I can patch you into the salvage office. Stay inside the gold circle while the invoice copies.'], ['Vinnie', 'I did three years in Alcatrawl. I can handle being on hold.']],
+    brief: [
+      [HAM, 'I have Officer Ray on the shell phone. Be polite. She still has your file.'],
+      ['Officer Ray', 'Vinnie. The salvage office has an invoice for that anchor. I want to know who paid to have it towed.'],
+      [HAM, 'Nobody needs to know that.'],
+      ['Vinnie', 'I need to know that. What do you want me to do?'],
+      ['Officer Ray', 'I can patch in through the harbor relay, but the Navy will see us do it. They will send submarines.'],
+      ['Officer Ray', 'Get to the gold circle and stay inside it while the invoice copies. It takes sixteen seconds. Then sink every sub they send.']],
     stages: [
       { goal: 'Reach the harbor relay', job: 'copy', route: [[518, 62, 168]], seconds: 16,
         spawn() { War.sub(560, 75, 120); War.sub(535, 50, 210); } },
@@ -47,7 +84,13 @@ const MISSIONS = [
     end: [['Officer Ray', 'Salvage order signed by Admiral Fisher. He PAID Hammer to steal it. Then he billed the city for a war.'], [ADM, 'That invoice is classified! Especially the tip.']] },
   { name: 'The Family Jewel', at: [420, 336], site: [405, 336], pay: 3500,
     call: 'The Navy wants its evidence back. Meet me by the east garage. I owe you the truth.',
-    brief: [[HAM, 'Fisher paid me to hide the anchor in the trench. Then he sent a sub after me. I hauled it home.'], [HAM, () => save.locker === 6 ? 'Jones heard the chain scrape. I knew I should have sprung for the padded tow.' : 'My garage is sealed. Smash the two sonar locks at the surface.']],
+    brief: [
+      ['Vinnie', 'Talk, cousin. Fisher paid you to steal his own anchor. I have seen the invoice.'],
+      [HAM, 'He wanted a war, and he needed a reason. I was supposed to hide it in the trench and forget about it.'],
+      ['Vinnie', 'And then?'],
+      [HAM, 'Then he sent a submarine to make sure I forgot. So I hauled the anchor home.'],
+      [HAM, () => save.locker === 6 ? 'Jones told you he heard the chain scrape, did he not? I knew I should have paid for the padded tow.' : 'It is in my garage. I have not slept since.'],
+      [HAM, 'There are two sonar locks on it, up at the surface. Smash both, then dive for the anchor. After that, you decide who gets it.']],
     stages: [
       { goal: 'Leap onto both sonar locks', spawn() { War.buoy(420, 280); War.buoy(420, 392); } },
       { goal: 'Dive for the golden anchor', job: 'salvage', route: [[420, 10, 378]],
@@ -68,6 +111,7 @@ const War = {
     const g = this.geo = { boat: boatGeo(), ship: shipGeo(), gun: turretGeo(1), big: turretGeo(1.7), rack: rackGeo(), dish: dishGeo(), sub: subGeo(), buoy: buoyGeo(), sailor: sailorGeo(), torp: torpGeo(), charge: chargeGeo(), bullet: tracerGeo() }; g.shell = g.bullet;
     this.initJobs();
     this.ham = new THREE.Mesh(hammerGeo(), bodyMat(0)); this.ham.material.uB.value.y = .13; this.ham.frustumCulled = false;
+    const jaw = this.ham.jaw = new THREE.Mesh(sharkJaw(), CAR_MAT); jaw.position.set(0, -.2, 1.75); jaw.scale.setScalar(.85); this.ham.add(jaw);
     const bm = new THREE.MeshBasicMaterial({ color: '#ffc93d', transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); bm.defines = { GLOW: 1 };
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 90, 28, 1, true), bm); this.beam.frustumCulled = false; G.scene.add(this.ham, this.beam); this.place();
   },
@@ -158,10 +202,13 @@ const War = {
   },
 
   // --- mission flow ----------------------------------------------------------
-  begin() {
+  begin() { // Hammer explains the job first, see talk.js
     if (SideJobs.busy()) return ui.noteOnce('warbusy', 'Finish the side job first', 'Open the map to drop the job');
     if (W.stars) { ui.noteOnce('warstars', 'Lose the cops first', 'Hammer does not want them at his place'); return; }
-    this.clear(this.foes); const m = this.on = this.next; this.stage = -1; this.left = 0; P.hp = 100; this.place(); ui.big(m.name.toUpperCase(), '#ffd23d', `The War Above, part ${save.war + 1} of ${MISSIONS.length}`, 3.4); Sound.star(); this.talk(m.brief); this.advance();
+    Talk.start({ id: 'war' + save.war, who: HAM, host: this.ham, eye: .1, reach: 2, lines: this.next.brief, done: () => this.launch() });
+  },
+  launch() {
+    this.clear(this.foes); const m = this.on = this.next; this.stage = -1; this.left = 0; P.hp = 100; this.place(); ui.big(m.name.toUpperCase(), '#ffd23d', `The War Above, part ${save.war + 1} of ${MISSIONS.length}`, 3.4); Sound.star(); this.advance();
   },
   advance() {
     this.stopJob();
@@ -228,7 +275,7 @@ const War = {
   // --- every frame ----------------------------------------------------------------------
   update(dt) {
     if (this.spot && !this.on && this.ham.visible) {
-      const p = this.ham.position; p.y = this.spot.y + Math.sin(G.t * 1.2) * .5; pose(this.ham, Math.atan2(P.pos.x - p.x, P.pos.z - p.z), 0); this.ham.material.uB.value.x = -G.t * 3; this.beam.material.opacity = .16 + Math.sin(G.t * 3) * .05;
+      const p = this.ham.position; p.y = this.spot.y + Math.sin(G.t * 1.2) * .5; pose(this.ham, Math.atan2(P.pos.x - p.x, P.pos.z - p.z), 0); this.ham.material.uB.value.x = -G.t * 3; this.beam.visible = !Talk.on; this.beam.material.opacity = .16 + Math.sin(G.t * 3) * .05;
       if (G.mode === 'play' && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 9 && Math.abs(P.pos.y - p.y) < 20) this.begin();
     }
     for (const f of [...this.foes]) f.dead ? this.sinkFoe(f, dt) : f.kind === 'buoy' ? this.updateBuoy(f, dt) : f.kind === 'sub' ? this.updateSub(f, dt) : this.updateShip(f, dt);

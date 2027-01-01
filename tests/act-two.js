@@ -1,7 +1,7 @@
 // Playwright evaluates this in a fresh test-mode game.
 ()=>{
  const assert=(ok,x)=>{if(!ok)throw Error(x)};
- const w=War,start=(i)=>{save.war=i;w.place(); P.pos.copy(w.spot);w.update(.03);assert(w.on===MISSIONS[i],'start '+i)};
+ const w=War,start=(i)=>{save.war=i;w.place(); P.pos.copy(w.spot);w.update(.03);assert(Talk.on&&!w.on,'briefing '+i);Talk.skip();assert(w.on===MISSIONS[i],'start '+i)};
  const tick=(n)=>{for(let i=0;i<n;i++){G.t+=.05;w.update(.05);w.hud(camera);}};
  const money0=P.cash;
  start(4);tick(5);assert(!w.job.running,'on foot');

@@ -524,6 +524,12 @@ function merGeo({id, tail, cop, hat, silver, species}) {
     }
     g.push(ball(.017,'#228885',mat(...point(0,.027),0,0,0,1,1.55,.63)));
   }
+  if (hat === 'cans') { // a DJ's headphones
+    const band = Array.from({length:13},(_,i)=>{ const a=(i/12-.5)*2.9; return [.192*Math.sin(a),.985+.178*Math.cos(a),1.2]; });
+    g.push(taper(band,.013,.013,'#17181d',36,8));
+    for (const s of [-1,1]) g.push(cyl(.056,.056,.05,24,'#17181d',mat(s*.168,.955,1.2,0,0,Math.PI/2)),
+      cyl(.036,.036,.056,20,'#b9a06a',mat(s*.17,.955,1.2,0,0,Math.PI/2)));
+  }
   if (hat === 'bag') g.push(box(.12,.3,.39,'#754124',mat(.58,-.185,1.615)),
     box(.13,.04,.392,'#ac7146',mat(.58,-.05,1.615)),
     taper([[.58,-.08,1.51],[.58,.038,1.61],[.58,-.08,1.735]],.012,.012,'#613721',8));

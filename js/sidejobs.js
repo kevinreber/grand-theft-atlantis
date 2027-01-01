@@ -13,13 +13,16 @@ const SideJobs = {
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(3,.22,8,40),new THREE.MeshBasicMaterial({color:this.color}));
     this.deal = this.ring.clone(); this.deal.material = new THREE.MeshBasicMaterial({color:'#ffc759'});
     this.deal.position.copy(this.buyer);
-    G.scene.add(this.ring,this.courier,this.deal);
+    this.cal = new THREE.Mesh(merGeo({id:3,tail:'#6a3f8c',hat:'cans'}),bodyMat(1,{mer:true}));
+    this.cal.position.copy(this.club); this.cal.scale.setScalar(1.6); this.cal.material.uB.value.y = .12;
+    G.scene.add(this.ring,this.courier,this.deal,this.cal);
     $('dropjob').onclick = () => { Yard.on ? Yard.drop() : this.drop(); drawFull(); };
     this.sync();
   },
   busy() { return !!save.side; },
   sync() {
-    this.ring.visible = !War.on && save.side !== 'bell' && !save.mix;
+    this.cal.visible = save.mix !== 'sold'; // he loses the club if you sell his tape
+    this.ring.visible = !War.on && !Talk.on && save.side !== 'bell' && !save.mix;
     this.deal.visible = this.ring.visible && save.side === 'club' && save.tape === 2 && !W.stars;
     this.courier.visible = save.side === 'club' && !save.tape;
     if (this.courier.visible && !this.leg) this.startTail();
@@ -40,15 +43,32 @@ const SideJobs = {
   accept() {
     if (!this.offer()) return false;
     if (W.stars) { ui.note('Lose the cops first'); return !findCar(); } // never block a getaway ride
-    save.side = near(P.pos,this.club,11) ? 'club' : 'bell';
+    const side = near(P.pos,this.club,11) ? 'club' : 'bell', go = () => this.begin(side);
+    if (side === 'club' && !save.tape) Talk.start({ id: 'club', who: 'DJ Cal Amari', host: this.cal, eye: 1.4, reach: 2.1, size: .62, done: go, lines: [
+      ['DJ Cal Amari', 'You are Vinnie, right? Keep your voice down. My landlord owns these walls.'],
+      ['Vinnie', 'Nice club. What does he want?'],
+      ['DJ Cal Amari', 'Hush money, every month, or he sinks the place. His driver keeps every payoff on tape.'],
+      ['Vinnie', 'And you would like that tape.'],
+      ['DJ Cal Amari', 'If it goes out on air, he is finished. It is in the purple wagon, just up the road.'],
+      ['DJ Cal Amari', 'Tail the wagon until he makes his drop, then grab the tape. Not too close, or he will spot you. Not too far, or you will lose him.']] });
+    else if (side === 'bell' && !save.locker) Talk.start({ id: 'bell', who: 'Davy Jones', host: Locker.jones, eye: 1.5, size: .72, done: go, lines: [
+      ['Davy Jones', 'Mind the boards, shark. They are older than you are.'],
+      ['Vinnie', 'I heard you lost a bell.'],
+      ['Davy Jones', 'Not lost. Taken. I rang that bell for every ship that went down. Now they go down in silence.'],
+      ['Vinnie', 'Who takes a bell?'],
+      ['Davy Jones', 'Moby Dick. The white whale. He swallowed it whole, and I hear it ringing every night.'],
+      ['Davy Jones', 'Follow the teal J to the whale. Get close to him, and listen for my bell.']] });
+    else go();
+    return true;
+  },
+  begin(side) {
+    save.side = side;
     if (save.side === 'club') {
-      if (!save.tape) {
-        this.startTail();
-        ui.phone('DJ Cal Amari','The landlord wants hush money or he sinks the club. His purple wagon has the recording. Tail it. Don’t get made.');
-      } else ui.note('Off the Record','Back on the trail');
-    } else if (!save.locker) Locker.advance();
+      if (!save.tape) { this.startTail(); ui.big('OFF THE RECORD',this.color,'Tail the purple wagon',3.4); }
+      else ui.note('Off the Record','Back on the trail');
+    } else if (!save.locker) { Locker.advance(); ui.big('THE LOCKER BELL','#72ffe0','Find the white whale',3.4); }
     else ui.note('The Locker Bell','Follow the teal J to resume');
-    this.sync(); Locker.sync(); store(); return true;
+    this.sync(); Locker.sync(); store();
   },
   drop(reason) {
     if (save.tape === 2 && !save.mix) save.tape = 1;

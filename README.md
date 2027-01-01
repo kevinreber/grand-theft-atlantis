@@ -28,6 +28,7 @@ Open `index.html` in a browser.
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
+- `js/talk.js` the conversation before every job: cameras, subtitles and speech. Start one with `Talk.start()`, and add a speaker in `VOICES`. Story lines are the `brief` of each mission in `js/war.js`
 - `js/sidejobs.js` and `js/locker.js` run the club investigation and the Locker Bell
 - `js/kraken.js` the Kraken: its body, arms, skin, eyes and collision shapes. Move an arm in `KARMS`
 - `js/graveyard.js` the Ship Graveyard: extra wrecks, Mort, Bess, the ghosts and the Lost Souls job
@@ -38,7 +39,7 @@ Open `index.html` in a browser.
 Every change goes through a pull request. Merging to `main` updates the live game.
 
 ## Status
-The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you, and mind the giant squid. The Leviathan (**L** on the map) patrols the open water in the west, and Barnaclysm (**V**), a walking volcano, wades about in the north. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Act 3 is planned. Cthulhu (**C**) sleeps near the temple and turns your controls round if you meet his stare. Giant crabs and lobsters lie buried in the Shipwreck Shallows, so check the rocks. The Red Tide (**R**), a crimson ray, circles and dives over the south. Gladys (**G**) is the friendly one: press E near her to ride, heal and hide from the cops.
+The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you, and mind the giant squid. The Leviathan (**L** on the map) patrols the open water in the west, and Barnaclysm (**V**), a walking volcano, wades about in the north. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Every job opens with a conversation that explains it. Press E for the next line or X to skip, and turn the speech off in the pause menu. Act 3 is planned. Cthulhu (**C**) sleeps near the temple and turns your controls round if you meet his stare. Giant crabs and lobsters lie buried in the Shipwreck Shallows, so check the rocks. The Red Tide (**R**), a crimson ray, circles and dives over the south. Gladys (**G**) is the friendly one: press E near her to ride, heal and hide from the cops.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.
@@ -47,4 +48,4 @@ The swimmers in `lib/merfolk.js` use [MakeHuman CC0 assets](docs/merfolk/SOURCES
 
 ## Story checks
 
-With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. The checks use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, a way into every graveyard wreck, mission failure, retries and both sets of choices. They do not test live driving or combat balance.
+With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. The checks cover the conversations with a stand-in for the browser's voices. They use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, a way into every graveyard wreck, mission failure, retries and both sets of choices. They do not test live driving or combat balance.
