@@ -14,8 +14,9 @@ const Gangs = {
   init() {
     save.gangs = Object.assign({ turf: {}, stash: 0, met: [] }, save.gangs);
     this.corsairs=Array.from({length:4},corsairMaterial);
-    for (const k in GANGS) { if(k==='sun') continue; const m = this.mat[k] = bodyMat(0); m.uB.value.y = { eel: .34, dogfish: .16, narwhal: .14, cuttle: .08, flounder: .06, lobster: .05 }[GANGS[k].model] ?? .02; }
+    for (const k in GANGS) { if(k==='sun') continue; const m = this.mat[k] = Real.mat(0); m.uB.value.y = { eel: .34, dogfish: .16, narwhal: .14, cuttle: .08, flounder: .06, lobster: .05 }[GANGS[k].model] ?? .02; }
     for (const t of TURF) t.spots = this.spotsOf(t);
+    setTimeout(() => this.warm(), 900);
     // a flag at every hangout, in the colour of whoever holds the turf
     const n = TURF.reduce((k, t) => k + t.spots.length, 0), pole = '#c9ccd0';
     this.flags = new THREE.InstancedMesh(merge([cyl(.09, .13, 9, 7, pole, mat(0, 4.5, 0)), ball(.24, WHITE, mat(0, 9.1, 0), 8), fin([0, 1.1, 3.4, .75, 2.7, 0, 3.4, -.75, 0, -1.1], .05, 'yz', '#ffffff', mat(0, 7.7, 0))]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n); this.flags.frustumCulled = false;
@@ -60,6 +61,8 @@ const Gangs = {
   ally(m) { return m.g === HOME_GANG; },
 
   // --- members ---------------------------------------------------------------------
+  // sculpting a model takes up to half a second, so do it while the title screen is up
+  warm(names = Object.keys(GANGS).filter(g => g !== 'sun')) { const g = names.pop(); if (!g) return; this.geo[g] ??= GANGSTER[GANGS[g].model](GANGS[g].c); setTimeout(() => this.warm(names), 60); },
   spawn(g, x, y, z, o = {}) {
     const d = GANGS[g], T = GTIER[d.tier], k = o.boss ? 1.75 : 1;
     const rank=g==='sun' ? (o.boss?2:[0,1,3][this.mem.length%3]) : null;

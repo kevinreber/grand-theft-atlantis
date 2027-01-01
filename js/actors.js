@@ -196,7 +196,7 @@ function initCops() {
   spotCone = new THREE.ConeGeometry(1, 1, 24, 1, true); spotCone.translate(0, -.5, 0);
 }
 function spawnCop(type, x, y, z) {
-  const d = COP[type], m = bodyMat(d.mode, {mer: type === 'mer'}); m.uB.value.y = d.amp; const mesh = new THREE.Mesh(copGeo[type], m); mesh.scale.setScalar(d.size); mesh.frustumCulled = false; G.scene.add(mesh);
+  const d = COP[type], m = type === 'mer' ? bodyMat(d.mode, {mer: true}) : Real.mat(d.mode); m.uB.value.y = d.amp; const mesh = new THREE.Mesh(copGeo[type], m); mesh.scale.setScalar(d.size); mesh.frustumCulled = false; G.scene.add(mesh);
   const c = { type, d, mesh, uB: m.uB.value, pos: mesh.position.set(x, y, z), vel: V(), yaw: rnd() * TAU, pitch: 0, hp: d.hp, state: 'patrol', goal: V(x, y, z), cd: rnd(1, 2.5), think: rnd(0, .25), dir: V(0, 0, 1), phase: rnd() * 6, sees: false, stun: 0 };
   if (type === 'manta') { c.cone = new THREE.Mesh(spotCone, new THREE.MeshBasicMaterial({ color: '#fff4c0', transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); c.cone.material.defines = { GLOW: 1 }; c.cone.frustumCulled = false; G.scene.add(c.cone); c.spot = V(x, 0, z); }
   cops.push(c); return c;
