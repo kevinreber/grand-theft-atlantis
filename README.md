@@ -13,6 +13,7 @@ Open `index.html` in a browser.
 - `js/buildings.js` towers, shops, houses and civic buildings, all sized against a 5 unit mermaid. Add a tower style in `KINDS`
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
+- `js/realism.js` tools for lifelike models: bodies, fins, eyes, cloth, and the skin and rusty steel they are drawn with (`Real`)
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
 - `js/deep.js` Rock Bottom, the 600 m shaft at the end of Midnight Trench: digging it, its scenery and its glowing animals
 - `js/squid.js` Big Squidney, the giant squid that hunts in Rock Bottom

@@ -2,7 +2,7 @@
 
 The humans of the Surface Navy think Atlantis stole Admiral Rod Fisher's golden anchor, and they want it back. Vinnie "The Fin" Mako has just left prison and only wanted a quiet week. He turns out to be the one resident who can leap out of the water and fight the navy on its own decks.
 
-**Vinnie** is the player. **Cousin Hammer** is a hammerhead in a tracksuit who hands out the jobs and knows more about the anchor than he says. **Admiral Rod Fisher** has never lost a battle, mostly because fish do not usually fight back. The **A.P.D.** looks the other way while Vinnie is on a mission.
+**Vinnie** is the player. **Cousin Hammer** is an old hammerhead with a gold chain and the last of his green tracksuit round his neck. He hands out the jobs and knows more about the anchor than he says. **Admiral Rod Fisher** has never lost a battle, mostly because fish do not usually fight back. The **A.P.D.** looks the other way while Vinnie is on a mission.
 
 ## Act 1: Shots from the sky (playable)
 

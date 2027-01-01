@@ -10,7 +10,7 @@ Fifteen gangs share seventeen pieces of turf. Flags on the street corners show w
 | The Blue Rings | Blue-ringed octopuses. Do not touch the rings | Ringside | Street |
 | The Low Tides | Flounders who keep a low profile | Flatside | Street |
 | The Harbor Hermits | Smugglers who live in the cans | The Container Yard | Crew |
-| The Slick Syndicate | Moray eels in suits, dealing glow algae | The Algae Farm | Crew |
+| The Slick Syndicate | Moray eels, dealing glow algae | The Algae Farm | Crew |
 | The Salt Riders | Seahorses. Bikers who are also the bikes | Handlebar Reef | Crew |
 | The Skeleton Crew | Dead pirates, still on the clock | The Ship Graveyard | Crew |
 | The Sun Pirates | Captain Sol Vane and his fish-folk crew raid debt ships and burn the ledgers | Sunwake Cut | Crew |

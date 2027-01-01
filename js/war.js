@@ -113,7 +113,7 @@ const War = {
     this.ham = new THREE.Mesh(hammerGeo(), bodyMat(0)); this.ham.material.uB.value.y = .13; this.ham.frustumCulled = false;
     const jaw = this.ham.jaw = new THREE.Mesh(sharkJaw(), CAR_MAT); jaw.position.set(0, -.2, 1.75); jaw.scale.setScalar(.85); this.ham.add(jaw);
     const bm = new THREE.MeshBasicMaterial({ color: '#ffc93d', transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); bm.defines = { GLOW: 1 };
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 90, 28, 1, true), bm); this.beam.frustumCulled = false; G.scene.add(this.ham, this.beam); this.place();
+    hammerFit(this.ham); this.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 90, 28, 1, true), bm); this.beam.frustumCulled = false; G.scene.add(this.ham, this.beam); this.place();
   },
   get next() { return MISSIONS[save.war]; },
   place() { // put Hammer and the yellow marker at the next mission
@@ -227,13 +227,13 @@ const War = {
   clear(list) { for (const f of [...list]) { G.scene.remove(f.group); const i = this.foes.indexOf(f); if (i >= 0) this.foes.splice(i, 1); } for (const s of this.shots) G.scene.remove(s.m); this.shots.length = 0; },
 
   // --- making enemies ----------------------------------------------------------
-  add(f, geo) { f.group = new THREE.Group(); f.group.add(new THREE.Mesh(this.geo[geo], CAR_MAT)); G.scene.add(f.group); f.pos = f.group.position; f.dead = false; f.sink = 0; f.phase = rnd() * 6; this.foes.push(f); return f; },
+  add(f, geo) { f.group = new THREE.Group(); f.group.add(new THREE.Mesh(this.geo[geo], f.d ? NAVY_MAT : NAVY_SMALL)); G.scene.add(f.group); f.pos = f.group.position; f.dead = false; f.sink = 0; f.phase = rnd() * 6; this.foes.push(f); return f; },
   buoy(x, z) { const f = this.add({ kind: 'buoy', hp: 1, r: 2.6, ping: rnd(0, 3) }, 'buoy'); f.pos.set(x, SURF, z); f.top = V(x, SURF + 4, z); },
   sub(x, y, z) { const f = this.add({ kind: 'sub', hp: 4, r: 2.7, vel: V(), yaw: 0, pitch: 0, cd: rnd(1, 3), think: 0, want: V(0, 0, 1) }, 'sub'); f.pos.set(x, y, z); collide(f.pos, 3); f.side = this.foes.length % 2 ? 1 : -1; return f; },
   vessel(kind, cx, cz, R, a, parts, crew) {
     const d = SHIPS[kind], f = this.add({ kind, d, cx, cz, R, a, yaw: 0, slam: 0, drop: 3, parts: [], crew: [] }, kind);
-    for (const [name, geo, x, y, z, r, hp, gun] of parts) { const m = new THREE.Mesh(this.geo[geo], CAR_MAT); m.position.set(x, y, z); f.group.add(m); f.parts.push({ f, name, m, off: V(x, y, z), pos: V(), r, hp, gun, cd: rnd(1, 3), yaw: 0 }); }
-    for (const [x, z] of crew) { const m = new THREE.Mesh(this.geo.sailor, CAR_MAT); m.position.set(x, d.H, z); m.rotation.y = rnd() * TAU; f.group.add(m); f.crew.push(m); }
+    for (const [name, geo, x, y, z, r, hp, gun] of parts) { const m = new THREE.Mesh(this.geo[geo], NAVY_SMALL); m.position.set(x, y, z); f.group.add(m); f.parts.push({ f, name, m, off: V(x, y, z), pos: V(), r, hp, gun, cd: rnd(1, 3), yaw: 0 }); }
+    for (const [x, z] of crew) { const m = new THREE.Mesh(this.geo.sailor, NAVY_SMALL); m.position.set(x, d.H, z); m.rotation.y = rnd() * TAU; f.group.add(m); f.crew.push(m); }
     this.moveShip(f, 0); return f;
   },
   boat(x, z, R, a) { return this.vessel('boat', x, z, R, a, [['gun', 'gun', 0, 3.2, 4, 2.4, 2, 'bullet']], [[1.6, 1.5], [-1.5, -6]]); },
@@ -270,7 +270,7 @@ const War = {
     for (const f of this.foes) if (f !== from && !f.dead && f.kind === 'sub' && near(f.pos, p, r * .7)) this.hit(f, n);
   },
   overboard(f) { const m = f.crew.pop(); if (!m) return; const p = m.getWorldPosition(V()); f.group.remove(m); G.scene.add(m); m.position.copy(p); this.swim.push({ sailor: 1, m, pos: m.position, r: 1, t: 30, v: V(rnd(-7, 7), rnd(9, 14), rnd(-7, 7)) }); },
-  fire(type, p, dir, spd, t, dmg, from) { const m = new THREE.Mesh(this.geo[type], CAR_MAT); m.scale.setScalar(type === 'shell' ? 2.4 : 1); m.frustumCulled = false; G.scene.add(m); m.position.copy(p); this.shots.push({ type, m, p: m.position, v: dir.clone().multiplyScalar(spd), t, age: 0, dmg, from }); },
+  fire(type, p, dir, spd, t, dmg, from) { const m = new THREE.Mesh(this.geo[type], NAVY_SMALL); m.scale.setScalar(type === 'shell' ? 2.4 : 1); m.frustumCulled = false; G.scene.add(m); m.position.copy(p); this.shots.push({ type, m, p: m.position, v: dir.clone().multiplyScalar(spd), t, age: 0, dmg, from }); },
 
   // --- every frame ----------------------------------------------------------------------
   update(dt) {
