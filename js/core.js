@@ -3,10 +3,15 @@
 // Every file here is a plain script and shares one global scope.
 // ---------------------------------------------------------------------------
 const SURF = 170;          // height of the sea surface
-const HALF = 900;          // the world runs from -HALF to +HALF on x and z
+const HALF = 900;          // Atlantis and its surroundings run from -HALF to +HALF on x and z
+const WORLD = { x0: -2880, x1: HALF, z0: -2340, z1: HALF }; // the whole map. Everything outside the HALF square is in outer.js and towns.js
 const PITCH = 84;          // distance between two parallel roads
 const ROADS = 5;           // roads run from -ROADS*PITCH to +ROADS*PITCH
 const CITY = PITCH * ROADS;
+// San Francisquid, the second city. Its streets share the same 84 unit grid, draped over three hills: [x, z, height, width]
+const SFC = { x: -26 * PITCH, z: -8 * PITCH, n: 4, half: 4 * PITCH, base: 6, hills: [[-2144, -612, 56, 120], [-2352, -1000, 38, 95], [-1990, -860, 30, 70]] };
+const sfHeight = (x, z) => SFC.hills.reduce((h, [a, b, k, s]) => h + k * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (2 * s * s)), SFC.base);
+const inSF = (x, z, pad = 0) => Math.max(Math.abs(x - SFC.x), Math.abs(z - SFC.z)) < SFC.half + pad;
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -75,7 +80,10 @@ float caus(vec2 p,float t){ // two webs drifting across each other
 // light pools under the jellyfish street lamps, worked out from the street grid
 const LAMP_GLSL = `
 vec3 lampLight(vec3 p){
-  vec3 s=vec3(0.); if(max(abs(p.x),abs(p.z))>${(CITY + 26).toFixed(1)}||p.y>30.||p.y<-2.) return s;
+  vec3 s=vec3(0.); vec2 sf=abs(p.xz-vec2(${SFC.x}.,${SFC.z}.));
+  if(max(sf.x,sf.y)<${(SFC.half + 20).toFixed(1)}) p.y-=(${SFC.base.toFixed(1)}${SFC.hills.map(([a, b, k, s]) => `+${k}.*exp(-dot(p.xz-vec2(${a}.,${b}.),p.xz-vec2(${a}.,${b}.))/${(2 * s * s).toFixed(1)})`).join('')});
+  else if(max(abs(p.x),abs(p.z))>${(CITY + 26).toFixed(1)}) return s;
+  if(p.y>30.||p.y<-5.) return s;
   for(int k=0;k<4;k++){
     vec2 o=k==0?vec2(11.,27.72):k==1?vec2(-11.,63.):k==2?vec2(27.72,-11.):vec2(63.,11.);
     vec2 id=floor((p.xz-o)/84.+.5), d=p.xz-id*84.-o; float q=dot(d,d)+(p.y-7.5)*(p.y-7.5)*.6;

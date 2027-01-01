@@ -116,7 +116,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
   <div class="row"><label for="voices">Spoken dialogue</label><select id="voices"><option value="on">On</option><option value="off">Subtitles only</option></select></div>
   <div class="row"><label for="gfx">Graphics</label><select id="gfx"><option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
   <div class="row"><button id="resume">Back in the water</button><button id="openmap" class="ghost">Map</button><button id="reset" class="ghost">Clear progress</button></div></div>
-<div id="mapview" class="sheet"><div id="jobs"></div><canvas id="fullmap" width="900" height="900"></canvas><div id="turfs"></div><div class="row"><span id="mapstat"></span><button hidden id="dropjob">Drop job</button><button id="closemap">Close map</button></div></div>
+<div id="mapview" class="sheet"><div id="jobs"></div><canvas id="fullmap" width="900" height="900"></canvas><div id="turfs"></div><div class="row"><button id="zoomout" class="ghost" aria-label="Zoom out">−</button><button id="zoomin" class="ghost" aria-label="Zoom in">+</button><button id="zoomall" class="ghost">Whole ocean</button><span id="mapstat"></span><button hidden id="dropjob">Drop job</button><button id="closemap">Close map</button></div></div>
 <div id="shop" class="sheet"><h2>Ammu-Nautilus</h2><div class="row"><div id="shopcash"></div><button id="closeshop">Leave the shop</button></div><div id="shelf"></div></div>
 <div id="fade"></div>
 <script src="lib/three.min.js"></script>
@@ -125,6 +125,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
 <script src="js/gfx.js"></script>
 <script src="js/buildings.js"></script>
 <script src="js/world.js"></script>
+<script src="js/outer.js"></script>
 <script src="js/graveyard.js"></script>
 <script src="lib/merfolk.js"></script>
 <script src="js/creatures.js"></script>
@@ -151,6 +152,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
 <script src="js/locker.js"></script>
 <script src="js/sidejobs.js"></script>
 <script src="js/talk.js"></script>
+<script src="js/towns.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
