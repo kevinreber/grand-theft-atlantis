@@ -35,7 +35,7 @@ const Gangs = {
     let i = 0; for (const t of TURF) for (const s of t.spots) s.i = i++; G.scene.add(this.flags); this.paintFlags();
     const bg = cyl(.09, .09, 1.6, 5, '#ffffff', mat(0, 0, 0, Math.PI / 2)), bm = new THREE.MeshBasicMaterial({ color: '#fff', toneMapped: false }); this.bul = new THREE.InstancedMesh(bg, bm, 60); this.bul.frustumCulled = false; for (let k = 0; k < 60; k++) { this.bul.setMatrixAt(k, _hide); this.bul.setColorAt(k, WHITE); } G.scene.add(this.bul);
     // the stash at Kelp Court, where the rent ends up
-    const p = this.safe = V(-323, 3, 181); collide(p, 2); this.box = new THREE.Mesh(merge([box(3.4, 1.6, 2, '#7a4f2c'), cyl(1, 1, 3.4, 14, '#8d5c34', mat(0, .8, 0, 0, 0, Math.PI / 2)), ...[-1.2, 0, 1.2].map(x => box(.24, 2.1, 2.1, '#ffd23d', mat(x, .15, 0))), box(.6, .6, .2, col('#4fd05a').multiplyScalar(2), mat(0, .4, 1.05))]), CAR_MAT); this.box.position.copy(p); this.box.position.y = groundAt(p.x, p.z) + .9; G.scene.add(this.box);
+    const p = this.safe = V(-323, 3, 181); collide(p, 2); this.box = new THREE.Mesh(merge([box(3.4, 1.6, 2, '#7a4f2c'), cyl(1, 1, 3.4, 14, '#8d5c34', mat(0, .8, 0, 0, 0, Math.PI / 2)), ...[-1.2, 0, 1.2].map(x => box(.24, 2.1, 2.1, '#ffd23d', mat(x, .15, 0))), box(.6, .6, .2, col('#4fd05a').multiplyScalar(2), mat(0, .4, 1.05))]), CAR_MAT); this.box.position.copy(p); this.box.position.y = groundAt(p.x, p.z) + .9; G.scene.add(this.box); colBox(p.x, p.z, 3.4, 2, this.box.position.y - .9, this.box.position.y + 1.8);
   },
   spotsOf(t) {
     const [x0, z0, x1, z1] = t.at, L = [], city = Math.max(Math.abs(x0), Math.abs(x1)) <= CITY && Math.max(Math.abs(z0), Math.abs(z1)) <= CITY;

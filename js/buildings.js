@@ -17,7 +17,7 @@ const STONE = ['#b8ab92', '#a58672', '#9ba39c', '#935f4e', '#c2baa8', '#8d959c',
 const TRIM = '#b9b1a0', COPPER = '#5f8f80', DARK = '#33434e', BRASS = '#a88a54', LAMP = '#ffdca0';
 const aged = (c, k = .5) => col(c).lerp(col('#9a8d78'), k);   // paint and shell that have been under water for years
 const own = (x, z) => { let i = 0; const f = (a = 0, b = 1) => a + (b - a) * hash2(x * .37 + ++i * 7.13, z * .53 + i * 3.31); f.of = L => L[Math.floor(f() * L.length)]; return f; };
-const finRoof = fin([-1, 0, 1, 0, .75, .5, .72, 1.3, .1, 1, -.5, .5], .16, 'yz', '#fff');
+const finRoof = fin([-1, 0, 1, 0, .75, .5, .72, 1.3, .1, 1, -.5, .5], .16, 'yz', '#fff'); finRoof.solid = { k: 'box', x: .08, y: .5, z: .8, up: .5 };
 
 // One wall of a building. side 0 faces +z, 1 +x, 2 -z, 3 -x. The function it returns
 // places a box by distance along the wall, height, and how far it stands out.

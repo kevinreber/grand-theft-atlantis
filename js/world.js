@@ -59,7 +59,7 @@ function addCol(c) { ALLCOL.push(c); for (let i = Math.floor(c.x0 / CS); i <= Ma
 let LIFT = 0; // raises whatever is being built, so the same building fits on a flat street or a hillside
 const colBox = (x, z, w, d, y0, y1) => addCol({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y0 + LIFT, y1: y1 + LIFT });
 const colCyl = (x, z, r, y0, y1) => addCol({ x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: y0 + LIFT, y1: y1 + LIFT, r, cx: x, cz: z });
-const _n = V();
+const _n = V(), _m = V();
 // push a sphere out of everything solid. Returns the strongest contact normal, or null.
 function collide(p, r) {
   let hit = null;
@@ -67,8 +67,9 @@ function collide(p, r) {
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
-      if (p.y + r < c.y0 || p.y - r > c.y1) continue;
-      if (c.blob) { // a stretched ball lying along the trench: part of the Kraken
+      if (p.y + r < c.y0 || p.y - r > c.y1 || p.x + r < c.x0 || p.x - r > c.x1 || p.z + r < c.z0 || p.z - r > c.z1) continue;
+      if (c.k) { if (Solids.hit(c, p, r, _m)) hit = _n.copy(_m); } // leaning, tapered and round shapes, see solids.js
+      else if (c.blob) { // a stretched ball lying along the trench: part of the Kraken
         const x = p.x - c.cx, z = p.z - c.cz, y = p.y - c.cy, s = x * -.687 + z * .726, w = x * .726 + z * .687, [a, b, e] = c.blob, d = Math.hypot(s / (a + r), y / (b + r), w / (e + r)) || .01; if (d >= 1) continue;
         const k = 1 / d - 1; p.x += x * k; p.y += y * k; p.z += z * k; const nx = s / (a * a), ny = y / (b * b), nw = w / (e * e), l = Math.hypot(nx, ny, nw) || 1; hit = _n.set((nx * -.687 + nw * .726) / l, ny / l, (nx * .726 + nw * .687) / l);
       } else if (c.r) {
@@ -101,7 +102,8 @@ function segHit(a, b, ground = true) {
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const L = GRID.get(cellKey(i, j)); if (!L) continue;
     for (const c of L) {
-      if (c.st === _stamp) continue; c.st = _stamp;
+      if (c.st === _stamp || c.thin) continue; c.st = _stamp; // you can see, and shoot, past a lamp post
+      if (c.k) { const t = Solids.ray(c, a, dx, dy, dz); if (t < best) best = t; continue; }
       if (c.blob) {
         const [ra, rb, re] = c.blob, x = a.x - c.cx, z = a.z - c.cz, os = (x * -.687 + z * .726) / ra, ow = (x * .726 + z * .687) / re, oy = (a.y - c.cy) / rb, ds = (dx * -.687 + dz * .726) / ra, dw = (dx * .726 + dz * .687) / re, vy = dy / rb;
         const A = ds * ds + dw * dw + vy * vy, B = os * ds + ow * dw + oy * vy, C = os * os + ow * ow + oy * oy - 1, D = B * B - A * C; if (C <= 0 || A < 1e-9 || D < 0) continue; const t = (-B - Math.sqrt(D)) / A; if (t > 0 && t < best) best = t; continue;
@@ -124,12 +126,13 @@ function segHit(a, b, ground = true) {
 // Buildings and props are baked into a few big meshes, split into chunks so the
 // camera can skip what it can't see.
 const UNIT = { box: new THREE.BoxGeometry(1, 1, 1).toNonIndexed() };
-const unitCyl = (top, seg, open) => UNIT['c' + top + seg + open] ??= new THREE.CylinderGeometry(top, 1, 1, seg, 1, open).toNonIndexed();
-const unitBall = s => UNIT['s' + s] ??= new THREE.SphereGeometry(1, s, Math.ceil(s * .7)).toNonIndexed();
-const unitDome = s => UNIT['d' + s] ??= new THREE.SphereGeometry(1, s, Math.ceil(s * .5), 0, TAU, 0, Math.PI / 2).toNonIndexed();
+const unitCyl = (top, seg, open) => UNIT['c' + top + seg + open] ??= Object.assign(new THREE.CylinderGeometry(top, 1, 1, seg, 1, open).toNonIndexed(), { solid: { cyl: { top, seg, open } } });
+const unitBall = s => UNIT['s' + s] ??= Object.assign(new THREE.SphereGeometry(1, s, Math.ceil(s * .7)).toNonIndexed(), { solid: { k: 'ball', x: 1, y: 1, z: 1 } });
+const unitDome = s => UNIT['d' + s] ??= Object.assign(new THREE.SphereGeometry(1, s, Math.ceil(s * .5), 0, TAU, 0, Math.PI / 2).toNonIndexed(), { solid: { k: 'dome', x: 1, y: .5, z: 1, up: .5 } });
 const CHUNKS = new Map();
 const _v = V(), _nm = new THREE.Matrix3();
 function put(g, m, color, o = {}) {
+  Solids.piece(g, m, o);
   const x = m.elements[12], z = m.elements[14], key = Math.floor(x / 210) + ',' + Math.floor(z / 210);
   let c = CHUNKS.get(key); if (!c) CHUNKS.set(key, c = { p: [], n: [], c: [], w: [], e: [] });
   const P = g.attributes.position, N = g.attributes.normal, C = color.isColor ? color : col(color), seed = o.win || 0, e = o.emi || 0;
@@ -293,11 +296,11 @@ for (let i = 0; i < 8; i++) srand();
 const isWild = (x, z) => rectD(x, z, -CITY - 16, -CITY - 16, CITY + 16, CITY + 16) > 0 && rectD(x, z, CITY, -210, 725, 210) > 0;
 for (let i = 0; i < 26; i++) { const x = sr(-290, 300), z = sr(470, 740); if (segDist(x, z, TR) < 130) continue; const r = sr(24, 42), hh = sr(30, 52); COVER.push({ x, z, r, y1: groundAt(x, z) + hh * .85, kind: 'kelp' }); for (let k = 0; k < r * 2.1; k++) { const a = srand() * TAU, q = Math.sqrt(srand()) * r; KELP.push([x + Math.sin(a) * q, z + Math.cos(a) * q, hh * sr(.7, 1.15)]); } }
 for (let i = 0; i < 1500; i++) { const d = srand() < .6, x = d ? sr(-800, -440) : sr(-800, 800), z = d ? sr(180, 800) : sr(-800, 800); if (!isWild(x, z) || Math.hypot(x - VOLC.x, z - VOLC.z) < 200 || groundAt(x, z) < -30) continue; CORAL.push([x, z, d ? sr(2, 8) : sr(1.5, 4)]); }
-for (let i = 0; i < 420; i++) { const x = sr(-840, 840), z = sr(-840, 840); if (!isWild(x, z) || Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < 100) continue; const s = Math.pow(srand(), 3) * 13 + 1.5; ROCK.push([x, z, s]); if (s > 4) colCyl(x, z, s * .85, groundAt(x, z) - s, groundAt(x, z) + s * .7); }
+for (let i = 0; i < 420; i++) { const x = sr(-840, 840), z = sr(-840, 840); if (!isWild(x, z) || Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < 100) continue; const s = Math.pow(srand(), 3) * 13 + 1.5; ROCK.push([x, z, s]); Solids.rock(x, z, s); }
 for (const [x, z, r] of [[-560, 420, 30], [-660, 560, 38], [-520, 640, 26]]) for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, px = x + Math.cos(a) * r, g = groundAt(x, z) - 4; pBall(px, g + Math.sin(a) * r, z, 5.5 + noise(i, x) * 3, i % 2 ? '#d9705f' : '#c95a78', { seg: 16 }); if (i < 3 || i > 11) colCyl(px, z, 6, g - 4, g + r * .5); }
 // --- collectables --------------------------------------------------------------------------------------
 for (const [x, z] of [[-560, 420], [-660, 560], [425, 440], [860, 300], [0, -560], [-90, 560], [140, 640], [-740, -300], [250, -600], [760, 0], [-700, 100], [365, 462]]) POI.clams.push(V(x, groundAt(x, z), z));
-for (const [x, y, z] of [[-42, 162, -42], [0, 74, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [580, 62, 595], [210, 3, 238], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
+for (const [x, y, z] of [[-42, 162, -42], [0, 79, -640], [0, 45, -640], [-610, 0, -600], [600, 0, -400], [520, 66, -90], [690, 9, 0], [580, 62, 595], [210, 3, 238], [-294, 3, 210], [42, 9, 126], [462, 48, 92], [-560, 22, 420], [-660, 28, 560], [-190, 0, 660], [100, 0, 600], [252, 34, -336], [-390, 8, -210], [330, 7, 294], [-126, 138, 126], [0, 100, 336], [-800, 0, 700], [790, 0, -780], [-330, 0, -420]]) { const g = groundAt(x, z); POI.conches.push(V(x, Math.max(y || g + 6, g + 4), z)); }
 for (let i = 0; i < 44; i++) { const r = (Math.floor(sr(-ROADS, ROADS + 1))) * PITCH, t = (Math.floor(sr(-ROADS, ROADS)) + sr(.3, .7)) * PITCH, s = spick([-1, 1]); POI.parked.push(srand() < .5 ? [r + s * 7.6, t, s > 0 ? Math.PI : 0] : [t, r + s * 7.6, s > 0 ? Math.PI / 2 : -Math.PI / 2]); }
 POI.parked.push([446, 40, 0], [560, 0, 1], [0, -505, 0], [-440, 330, 1], [60, 470, 2]);
 
@@ -324,7 +327,7 @@ vec4 clouds(vec3 v,vec3 sun){ if(v.y<.015) return vec4(0.); vec2 p=v.xz/(v.y+.12
 // Meshes with userData.far are skipped once the camera is that far away: the fog hides them anyway.
 function farMesh(scene, m, far) { if (far) { if (!m.boundingSphere) { m.geometry.computeBoundingSphere(); m.boundingSphere = m.geometry.boundingSphere; } m.userData.far = far; } scene.add(m); return m; }
 function bakeChunk(scene, k, m, far) { for (const g of Lean.pack(k)) { const M = farMesh(scene, new THREE.Mesh(g, m), far); Lean.add(M); } } // see lean.js
-function bakeChunks(scene, m, far) { for (const k of CHUNKS.values()) bakeChunk(scene, k, m, far); CHUNKS.clear(); }
+function bakeChunks(scene, m, far) { Solids.flush(); for (const k of CHUNKS.values()) bakeChunk(scene, k, m, far); CHUNKS.clear(); }
 function makeSigns(scene, list, far = 0) {
   if (far) list = list.flatMap(s => [s, { ...s, ry: s.ry + Math.PI, x: s.x - Math.sin(s.ry) * .1, z: s.z - Math.cos(s.ry) * .1 }]); // these can be read from both sides
   const names = [...new Set(list.map(s => s.text + '|' + s.c + '|' + s.c2))], cols = 2, rows = Math.ceil(names.length / cols), cv = document.createElement('canvas'); H = far ? rows * 92 : 2048; cv.width = 1024; cv.height = H;
@@ -501,6 +504,7 @@ function buildWorld(scene) {
   const CG = Reef.kinds(); // staghorn, brain coral, sea fan, tube sponge
   const CC = REEF_COLS.map(col), cm = new THREE.MeshLambertMaterial({ vertexColors: true }); cm.defines = { PBR: 1, PBR_WORLD: 1 }; cm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `{ vec3 wn=inverseTransformDirection(normal,viewMatrix), v=vOW-cameraPosition; float d=length(v); surf(${PM.reef},vOW*1.6,wn,v/d,vec3(0.),d,.7,diffuseColor.rgb,normal); }`); };
   CG.forEach((geo, k) => Reef.plant(scene, geo, cm, CORAL.filter((_, i) => i % 4 === k), (M, [x, z, s], i) => { M.setMatrixAt(i, mat(x, groundAt(x, z) - .15, z, 0, x * 7, 0, s)); M.setColorAt(i, CC[Math.floor(hash2(x, z) * 7)]); }));
+  CORAL.forEach(([x, z, s], i) => Solids.coral(i % 4, x, z, s));
   const rg = new THREE.IcosahedronGeometry(1, 4); { const p = rg.attributes.position; for (let i = 0; i < p.count; i++) { const k = .75 + noise(p.getX(i) * 3 + 9, p.getY(i) * 3 + p.getZ(i) * 2 + 5) * .5; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } rg.computeVertexNormals(); }
   const rkm = new THREE.MeshLambertMaterial({ color: '#7d8a92' }); rkm.defines = { PBR: 1, PBR_WORLD: 1 }; rkm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
     { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec4 a=texture2D(oN,vOW.xz*.06+vOW.y*.04), b=texture2D(oN,vec2(vOW.x+vOW.z,vOW.y*1.6)*.12); diffuseColor.rgb*=(.7+.6*a.b)*(.8+.4*b.b);
