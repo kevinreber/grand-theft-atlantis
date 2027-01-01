@@ -1,15 +1,16 @@
 // ---------------------------------------------------------------------------
 // rift.js: the bottom of Midnight Trench. Under the Kraken the trench drops to
-// a kilometre deep. Nothing down there glows, so the only light is the strip of
-// sea far overhead, with the Kraken's shape across it. That light is the way out.
+// a kilometre deep. Apart from a few small lamps in the market on the
+// floor (market.js), the only light is the strip of sea far overhead, with the Kraken's shape across it. That light is the way out.
 //
 // The top half runs while the scripts load, after deep.js: it digs the hole and
 // adds what lies in it. It has its own random numbers, so nothing else on the
 // map moves. `Rift` holds the darkness, the light overhead and the sounds.
 // ---------------------------------------------------------------------------
 // s runs along the trench towards Rock Bottom and w across it, measured from the Kraken (see kraken.js)
-const RIFT = { s0: -345, s1: 102, b: 134, floor: -830 };
+const RIFT = { s0: -345, s1: 102, b: 134, floor: -830, market: { s: -135, y: -826 } };
 const riftPt = (s, w) => [KRAKEN.x - .687 * s + .726 * w, KRAKEN.z + .726 * s + .687 * w];
+const riftSW = (x, z, a = 1, b = 1) => [((x - KRAKEN.x) * -.687 + (z - KRAKEN.z) * .726 - RIFT.market.s) / a, ((x - KRAKEN.x) * .726 + (z - KRAKEN.z) * .687) / b]; // measured from the market
 // 0 along the middle of the hole, 1 at the rim
 function riftAt(x, z) {
   const dx = x - KRAKEN.x, dz = z - KRAKEN.z, m = (RIFT.s0 + RIFT.s1) / 2, s = (dx * -.687 + dz * .726 - m) / (RIFT.s1 - m), w = (dx * .726 + dz * .687) / RIFT.b;
@@ -30,6 +31,7 @@ for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) {
   let h = lerp(HM[o], Math.min(HM[o], -235 + n * 40), 1 - smooth(.94, 1.05, q));
   h = lerp(h, -520 + n * 60, 1 - smooth(.82, .9, q));
   HM[o] = lerp(h, RIFT.floor + noise(x * .03, z * .03 + 5) * 26 + noise(x * .11, z * .11) * 6, 1 - smooth(.64, .74, q));
+  HM[o] = lerp(HM[o], RIFT.market.y, 1 - smooth(1, 1.35, Math.hypot(...riftSW(x, z, 96, 36)))); // level ground for the market
 }
 clearGround((x, z) => riftAt(x, z) < 1.08);
 for (let s = -310; s <= 90; s += 50) { const [x, z] = riftPt(s, 0); COVER.push({ x, z, r: 135, y1: -190, kind: 'dark' }); }
@@ -39,7 +41,7 @@ for (let s = -310; s <= 90; s += 50) { const [x, z] = riftPt(s, 0); COVER.push({
   let sd = 977; const R = (a = 0, b = 1) => { sd = (sd * 16807) % 2147483647; return a + (b - a) * sd / 2147483647; }, g = groundAt;
   const iron = () => col('#4b3a30').lerp(col('#7c4a30'), R()), ring = new THREE.TorusGeometry(1, .24, 5, 12).toNonIndexed();
   // boulders on the floor and the shelves
-  for (let i = 0; i < 170; i++) { const [x, z] = riftPt(R(-335, 92), R(-118, 118)), q = Math.pow(R(), 2) * 5 + .8, y = g(x, z); if (riftAt(x, z) > .9) continue; ROCK.push([x, z, q]); if (q > 3) colCyl(x, z, q * .85, y - q, y + q * .7); }
+  for (let i = 0; i < 170; i++) { const [x, z] = riftPt(R(-335, 92), R(-118, 118)), q = Math.pow(R(), 2) * 5 + .8, y = g(x, z); if (riftAt(x, z) > .9 || Math.hypot(...riftSW(x, z, 102, 42)) < 1) continue; ROCK.push([x, z, q]); if (q > 3) colCyl(x, z, q * .85, y - q, y + q * .7); }
   // stolen anchors, the big ones taller than a house
   const anchor = (x, z, k, lean, ry) => {
     const y = g(x, z) + k * 5, M = mat(x, y, z, lean, ry, .2 - R(0, .4), k), c = iron(), part = (geo, m) => put(geo, M.clone().multiply(m), c);
@@ -47,21 +49,14 @@ for (let s = -310; s <= 90; s += 50) { const [x, z] = riftPt(s, 0); COVER.push({
     for (const s of [-1, 1]) { part(unitCyl(.8, 8, false), mat(s * 2.2, -6.9, 0, 0, 0, s * 1.15, .6, 5.2, .6)); part(unitCyl(.8, 8, false), mat(s * 5.1, -4.6, 0, 0, 0, s * .5, .5, 4, .5)); part(unitCyl(.05, 4, false), mat(s * 5.9, -2.6, 0, 0, 0, s * .2, 1.3, 2.6, .5)); }
     colCyl(x, z, k * 1.6, y - k * 9, y + k * 7);
   };
-  for (const [s, w, k] of [[-232, 26, 2.6], [-215, -44, 1.5], [-118, 62, 2], [-128, -14, 3], [-70, 40, 1.6], [-45, -44, 2.3], [2, 18, 2.1]]) { const [x, z] = riftPt(s, w); anchor(x, z, k, R(-.5, .5), R(0, TAU)); }
-  // the bones of a ship: a keel and a row of ribs
-  const [hx, hz] = riftPt(-165, 22), hy = g(hx, hz), wood = col('#54463a');
-  for (let i = -9; i <= 9; i++) {
-    const f = 1 - (i / 10.5) ** 2, x = hx + i * 5, y = Math.max(g(x, hz), hy - 4) + .6; pBall(x, y, hz, 1.7, wood, { seg: 7, sy: .8 });
-    for (const s of [-1, 1]) { const top = R(.55, 1.2) * 1.5; for (let t = .1; t < top; t += .14) pBall(x + R(-.1, .1), y + (1 - Math.cos(t)) * 15 * f, hz + s * Math.sin(t) * 12 * f, .95 - t * .28, wood, { seg: 6, sy: 1.5 }); }
-  }
-  colBox(hx, hz, 96, 3, hy - 5, hy + 3);
+  for (const [s, w, k] of [[-232, 26, 2.6], [-215, -44, 1.5], [-118, 68, 2], [-165, -66, 3], [-45, 52, 1.6], [-45, -44, 2.3], [2, 18, 2.1]]) { const [x, z] = riftPt(s, w); anchor(x, z, k, R(-.5, .5), R(0, TAU)); }
   // One anchor chain still runs from the floor to the top of the north-east end: a way up you can follow by feel
   const [ax, az] = riftPt(-238, -14), [bx, bz] = riftPt(-352, -20), ay = g(ax, az) + 2, by = g(bx, bz) + 3, way = [], up = V(0, 1, 0), q = new THREE.Quaternion(), spin = new THREE.Quaternion();
   for (let i = 0; i <= 60; i++) { const t = i / 60, u = Math.pow(t, 1.6), x = lerp(ax, bx, u), z = lerp(az, bz, u); way.push(V(x, Math.max(lerp(ay, by, t), g(x, z) + 1), z)); }
   const line = new THREE.CatmullRomCurve3(way), links = Math.round(line.getLength() / 5.4);
   for (let i = 0; i <= links; i++) { q.setFromUnitVectors(up, line.getTangentAt(i / links)).multiply(spin.setFromAxisAngle(up, (i % 2) * Math.PI / 2 + i * .04)); put(ring, new THREE.Matrix4().compose(line.getPointAt(i / links), q, V(2, 3.4, 2)), col('#8a7f70').multiplyScalar(R(.6, 1))); }
   RIFT.chain = V(ax, ay, az);
-  const clam = riftPt(-150, -34), shell = riftPt(-20, 8); POI.clams.push(V(clam[0], g(...clam), clam[1])); POI.conches.push(V(shell[0], g(...shell) + 5, shell[1]));
+  const clam = riftPt(-30, -58), shell = riftPt(-5, 24); POI.clams.push(V(clam[0], g(...clam), clam[1])); POI.conches.push(V(shell[0], g(...shell) + 5, shell[1]));
 }
 
 // --- darkness ---------------------------------------------------------------------------
