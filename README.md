@@ -64,8 +64,8 @@ Quality is in the pause menu. Auto starts at Ultra (Medium on a touch screen) an
 
 | | Resolution | Textures | Depth in surfaces | Contact shading | Shadows |
 |---|---|---|---|---|---|
-| Ultra | 100% | 4K, streamed | 12 steps | yes | yes |
-| High | 77%, built up to full size over time | 4K, streamed | 7 steps | yes | yes |
+| Ultra | 100% | 4K, streamed | yes | yes | yes |
+| High | 77%, built up to full size over time | 4K, streamed | yes | yes | yes |
 | Medium | 67%, built up to full size over time | 4K, streamed | no | no | yes |
 | Low | 100% with 4 samples | 512 px | no | no | no |
 

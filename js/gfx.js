@@ -10,7 +10,7 @@
 // brighter than 1 (oGlow in the shaders, vertex colours above 1) blooms.
 // ---------------------------------------------------------------------------
 const GFX = {
-  tier: 3, choice: 'auto', on: false, frame: 0, scale: 1, cut: true, // tiers: 3 everything, 2 fewer depth steps and 77% size, 1 no depth or contact shading and 67% size, 0 small textures, no shadows or shafts
+  tier: 3, choice: 'auto', on: false, frame: 0, scale: 1, cut: true, // tiers: 3 everything, 2 the same at 77% size, 1 no depth or contact shading and 67% size, 0 small textures, no shadows or shafts
   init(renderer, scene, camera, sun, choice) {
     Object.assign(this, { r: renderer, scene, camera, sun }); this.on = renderer.capabilities.isWebGL2;
     const s = sun.shadow, R = 150; scene.add(sun.target); s.mapSize.set(2048, 2048); s.bias = -.0006; s.normalBias = .22; s.radius = 1.6;

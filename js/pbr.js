@@ -50,7 +50,6 @@ bool pFind(int m,vec2 uv,int lv,out vec2 at){
   vec2 f=fract(uv); if(lv>2||pQ.w<.5) return false; int n=32>>lv; ivec2 pg=min(ivec2(f*float(n)),n-1);
   vec4 e=texelFetch(pT,ivec2(pg.x+64-(64>>lv),pg.y+m*32),0)*255.; if(e.a<.5) return false;
   float k=exp2(5.-floor(e.b+.5)); at=(floor(e.rg+.5)*${PS}.+fract(f*k)*${PG}.+${PB}.)/pQ.z; return true; }
-vec4 pTex(int m,vec2 uv,int lv,float lod){ vec2 at; return pFind(m,uv,lv,at)?textureLod(pA,at,0.):textureLod(pLA,vec3(uv,float(m)),max(lod-3.,0.)); }
 // noise with its slope, for detail finer than any texture
 vec3 pGrain(vec2 x){ vec2 i=floor(x),f=x-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f); float a=pHash(i).x,b=pHash(i+vec2(1,0)).x,c=pHash(i+vec2(0,1)).x,e=pHash(i+1.).x; return vec3(mix(mix(a,b,u.x),mix(c,e,u.x),u.y),d*(vec2(b-a,c-a)+(a-b-c+e)*u.yx)); }
 
@@ -80,15 +79,16 @@ void surf(int m,vec3 q,vec3 qn,vec3 V,vec3 L,float dist,float amt,inout vec3 c,i
     uv=R*uv+o; }
   int lv=int(clamp(floor(lod+pDice(97.)),0.,9.)); float deep=pDeep[m], near=smoothstep(46.,18.,dist);
   #ifdef PBR_WORLD
-  // depth: walk the ray down through the height map, starting a random fraction of a step in
-  float h0=-1.; vec2 ld=vec2(0.);
+  // depth: walk the ray down through the height map, starting a random fraction of a step in. The walk reads the
+  // 512 px copies and its length is a constant, because both make it 2 to 3 ms a frame faster on an M5 Max
+  float h0=-1., hm=float(m), hl=max(lod-3.,0.); vec2 ld=vec2(0.);
   if(pQ.x>1.5&&near>.01&&lv<5){
-    float vn=max(abs(dot(V,e3)),.18); vec2 run=R*(vec2(dot(V,e1),dot(V,e2))/vn*deep*near/T); int N=pQ.x>2.5?12:7; float st=1./float(N), d=st*pDice(131.), pd=0., ph=1.; vec2 p0=uv;
-    for(int i=0;i<N;i++){ float z=pTex(m,p0+run*d,lv,lod).a, gap=(1.-z)-d; if(gap<=0.){ float g=ph/(ph-gap+1e-5); d=mix(pd,d,g); break; } pd=d; ph=gap; d=min(d+st,1.); }
+    float vn=max(abs(dot(V,e3)),.18); vec2 run=R*(vec2(dot(V,e1),dot(V,e2))/vn*deep*near/T); const int N=8; float st=1./float(N), d=st*pDice(131.), pd=0., ph=1.; vec2 p0=uv;
+    for(int i=0;i<N;i++){ float z=textureLod(pLA,vec3(p0+run*d,hm),hl).a, gap=(1.-z)-d; if(gap<=0.){ float g=ph/(ph-gap+1e-5); d=mix(pd,d,g); break; } pd=d; ph=gap; d=min(d+st,1.); }
     uv=p0+run*d; h0=1.-d;
     // the same walk towards the sun finds the small shadows
-    float ln=dot(L,e3)*sign(dot(qn,e3)); if(ln>.05){ ld=R*(vec2(dot(L,e1),dot(L,e2))/max(ln,.25)*deep*near/T); int K=pQ.x>2.5?5:3; float s=0.,j=pDice(173.);
-      for(int i=0;i<K;i++){ float t=(float(i)+j)/float(K); t*=t; float z=pTex(m,uv+ld*t*(1.-h0),lv,lod).a; s=max(s,(z-h0-(1.-h0)*t)/(.06+t*.3)); } pSun*=1.-.85*clamp(s,0.,1.)*near; }
+    float ln=dot(L,e3)*sign(dot(qn,e3)); if(ln>.05){ ld=R*(vec2(dot(L,e1),dot(L,e2))/max(ln,.25)*deep*near/T); const int K=3; float s=0.,j=pDice(173.);
+      for(int i=0;i<K;i++){ float t=(float(i)+j)/float(K); t*=t; float z=textureLod(pLA,vec3(uv+ld*t*(1.-h0),hm),hl).a; s=max(s,(z-h0-(1.-h0)*t)/(.06+t*.3)); } pSun*=1.-.85*clamp(s,0.,1.)*near; }
   }
   #endif
   vec2 at; vec4 A,B; if(pFind(m,uv,lv,at)){ A=textureLod(pA,at,0.); B=textureLod(pB,at,0.); } else { float l=max(lod-3.,0.); A=textureLod(pLA,vec3(uv,float(m)),l); B=textureLod(pLB,vec3(uv,float(m)),l); }
