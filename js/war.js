@@ -383,7 +383,7 @@ const War = {
     const L = G.mode === 'play' ? this.points() : []; while (this.marks.length < L.length) { const e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; $('says').append(e); this.marks.push(e); }
     this.marks.forEach((e, i) => {
       const m = L[i]; e.style.display = m ? '' : 'none'; if (!m) return; const d = m[0].distanceTo(P.pos); _v1.copy(m[0]); _v1.y += m[1] === 'go' ? 5 : 2; const back = _v2.copy(_v1).applyMatrix4(camera.matrixWorldInverse).z > 0; _v1.project(camera); let x = _v1.x, y = _v1.y; if (back) { x = -x; y = -y; }
-      const k = Math.max(Math.abs(x) / .9, Math.abs(y) / .8); if (k > 1 || back) { x /= k || 1; y /= k || 1; } e.className = 'mark ' + m[1]; e.firstElementChild.style.backgroundColor = m[1] === 'family' ? '#49bfff' : ''; e.lastElementChild.textContent = m[1] === 'torp' ? 'Torpedo' : `${Math.round(d)} m`; e.style.transform = `translate(${(x * .5 + .5) * innerWidth}px,${(-y * .5 + .5) * innerHeight}px) translate(-50%,-50%)`;
+      const k = Math.max(Math.abs(x) / .9, Math.abs(y) / .8); if (k > 1 || back) { x /= k || 1; y /= k || 1; } e.className = 'mark ' + m[1]; e.firstElementChild.style.backgroundColor = m[1] === 'family' ? '#49bfff' : ''; e.lastElementChild.textContent = m[1] === 'torp' ? 'Torpedo' : `${Math.round(d)} m`; e.style.transform = `translate(${(x * .5 + .5) * G.w}px,${(-y * .5 + .5) * G.h}px) translate(-50%,-50%)`;
     });
   },
   radar(edge) { this.jobMarkers((x,z,c,ch) => edge(x,z,13,c,ch)); if (!this.on && this.next && this.spot) edge(this.spot.x, this.spot.z, 13, '#ffd23d', '!'); for (const f of this.foes) if (!f.dead && (this.on || near(f.pos, P.pos, 200))) edge(f.pos.x, f.pos.z, f.kind === 'ship' ? 13 : 9, '#ff5a4a', ''); },

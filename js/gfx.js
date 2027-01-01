@@ -13,12 +13,13 @@ const GFX = {
   tier: 3, choice: 'auto', on: false, frame: 0, scale: 1, cut: true, // tiers: 3 everything, 2 the same at 77% size, 1 no depth or contact shading and 67% size, 0 small textures, no shadows or shafts
   init(renderer, scene, camera, sun, choice) {
     Object.assign(this, { r: renderer, scene, camera, sun }); this.on = renderer.capabilities.isWebGL2;
-    const s = sun.shadow, R = 150; scene.add(sun.target); s.mapSize.set(2048, 2048); s.bias = -.0006; s.normalBias = .22; s.radius = 1.6;
-    Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 720 }); s.camera.updateProjectionMatrix();
+    const s = sun.shadow, R = 150; scene.add(sun.target); this.lens(R, 2048); s.bias = -.0006; s.normalBias = .22; s.radius = 1.6;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
     const float = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'); this.type = float ? THREE.HalfFloatType : THREE.UnsignedByteType;
-    if (this.on) this.build(); { Pages.init(renderer); Lean.init(renderer); } this.set(choice || 'auto');
+    if (this.on) this.build(); { Pages.init(renderer); Lean.init(renderer); Phone.init(renderer); } this.set(choice || 'auto');
   },
+  // shadows reach R units each way, drawn into a picture of `size` pixels
+  lens(R, size) { const s = this.sun.shadow; if (this.R === R) return; this.R = R; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 720 }); s.camera.updateProjectionMatrix(); this.frame = 0; },
   target(w, h, o = {}) { const t = new THREE.WebGLRenderTarget(w, h, { type: this.type, depthBuffer: false, ...o }); t.texture.generateMipmaps = false; return t; },
   pass(fragmentShader, uniforms, o = {}) { return new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms, fragmentShader: 'varying vec2 u;\n' + fragmentShader, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', ...o }); },
   build() {
@@ -83,18 +84,18 @@ const GFX = {
   },
   // the picture the scene is drawn into: one shifted sample and a second picture for the pages, or 4 samples on 'low'
   setup() {
-    const t = this.time = this.tier > 0; if (this.main) { this.main.depthTexture.dispose(); this.main.dispose(); } const depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType), m = this.main = t ? new THREE.WebGLMultipleRenderTargets(4, 4, 2, { depthTexture, generateMipmaps: false }) : this.target(4, 4, { samples: 4, depthBuffer: true, depthTexture });
+    const t = this.time = this.tier > 0 || Phone.on; if (this.main) { this.main.depthTexture.dispose(); this.main.dispose(); } const depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType), m = this.main = t ? new THREE.WebGLMultipleRenderTargets(4, 4, 2, { depthTexture, generateMipmaps: false }) : this.target(4, 4, { samples: 4, depthBuffer: true, depthTexture });
     m.isXRRenderTarget = true; m.texture.colorSpace = THREE.SRGBColorSpace; this.mainTex = t ? m.texture[0] : m.texture; if (t) { m.texture[0].type = this.type; m.texture[1].minFilter = m.texture[1].magFilter = THREE.NearestFilter; } // isXRRenderTarget makes three.js apply tone mapping here, as it does on screen
-    Pages.resize(t ? [0, 15, 20, 24][this.tier] : 0); OC.pQ.value.x = this.tier;
+    Pages.resize(t ? [0, 15, 20, 24][this.tier] : 0); OC.pQ.value.x = this.tier === 1 && Phone.on ? .9 : this.tier; // .9: medium without the grain that is finer than any texture
   },
   resize() {
-    if (!this.on) return; if (!this.main) this.setup(); const v = this.r.getDrawingBufferSize(new THREE.Vector2()), k = this.time ? [1, .67, .77, 1][this.tier] * this.scale : 1; for (const h of this.hist) h.setSize(this.time ? v.x : 2, this.time ? v.y : 2); this.cut = true;
+    if (!this.on) return; if (!this.main) this.setup(); const v = this.r.getDrawingBufferSize(new THREE.Vector2()), k = this.time ? [.52, .67, .77, 1][this.tier] * this.scale : 1; for (const h of this.hist) h.setSize(this.time ? v.x : 2, this.time ? v.y : 2); this.cut = true;
     let w = Math.max(4, Math.round(v.x * k)), h = Math.max(4, Math.round(v.y * k)); this.main.setSize(w, h); this.small.setSize(Math.max(1, w >> 4), Math.max(1, h >> 4));
-    w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); this.half.setSize(w, h); this.half2.setSize(w, h); this.u.uPx.value.set(1 / w, 1 / h); for (const m of this.mips) { m.setSize(w, h); w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); }
+    w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); const q = Phone.on ? 1 : 0; this.half.setSize(w >> q, h >> q); this.half2.setSize(w >> q, h >> q); this.u.uPx.value.set(1 / this.half.width, 1 / this.half.height); for (const m of this.mips) { m.setSize(w, h); w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); }
   },
   // 'auto' starts at the top and steps down if the frame rate drops
   set(choice) { this.choice = choice; this.scale = 1; this.apply({ ultra: 3, high: 2, medium: 1, low: 0 }[choice] ?? (TOUCH ? 1 : 3)); },
-  apply(t) { this.tier = t; const s = t > 0; if (this.sun.castShadow !== s) { this.sun.castShadow = s; this.frame = 0; } if (this.on) { this.setup(); this.resize(); } },
+  apply(t) { this.tier = t; Phone.on = !!Phone.worker && t < 2; if (Phone.on) this.lens(100, 1024); else this.lens(150, 2048); const s = t > 0; if (this.sun.castShadow !== s) { this.sun.castShadow = s; this.frame = 0; } if (this.on) { this.setup(); this.resize(); } },
   slower() { if (this.choice !== 'auto' || !this.tier) return false; if (this.time && this.scale > .8) { this.scale -= .12; this.resize(); } else { this.scale = 1; this.apply(this.tier - 1); } return true; },
   blit(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.qs, this.qc); },
   shadows() {
@@ -102,10 +103,10 @@ const GFX = {
     if (this.frame % 30 === 0) { const all = Lean.every; all.length = 0; this.scene.traverse(o => { if (o.isMesh && o.frustumCulled && o.geometry.attributes.position) all.push(o); if (o.isInstancedMesh) Lean.herd(o); if (o.isMesh && o.material.isMeshLambertMaterial) { const c = !o.material.transparent; o.castShadow = c && !o.userData.nocast; o.receiveShadow = c; } if (o.isPoints && o.material.blending === THREE.AdditiveBlending) Object.assign(o.material, { blending: THREE.CustomBlending, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); if (o.userData.far) this.far = (this.far || new Set()).add(o); }); }
     if (this.far) for (const o of this.far) { const d = o.boundingSphere.center.distanceTo(camera.position) - o.boundingSphere.radius; o.visible = d < o.userData.far; if (o.userData.reef) Reef.swap(o, d); }
     Reef.update(camera); d.copy(sun.position).normalize(); d.y = Math.max(d.y, .55); d.normalize();        // keep dusk shadows a sensible length
-    camera.getWorldDirection(f); f.y = 0; f.normalize().multiplyScalar(85).add(camera.position); f.y = camera.position.y * .6;
-    m.lookAt(d, _zero, THREE.Object3D.DEFAULT_UP); i.copy(m).invert(); const k = 300 / 2048; f.applyMatrix4(i); f.x = Math.round(f.x / k) * k; f.y = Math.round(f.y / k) * k; f.applyMatrix4(m); // whole texels, so edges don't crawl
+    camera.getWorldDirection(f); f.y = 0; f.normalize().multiplyScalar(this.R * .567).add(camera.position); f.y = camera.position.y * .6;
+    m.lookAt(d, _zero, THREE.Object3D.DEFAULT_UP); i.copy(m).invert(); const k = 2 * this.R / this.sun.shadow.mapSize.x; f.applyMatrix4(i); f.x = Math.round(f.x / k) * k; f.y = Math.round(f.y / k) * k; f.applyMatrix4(m); // whole texels, so edges don't crawl
     sun.target.position.copy(f); sun.position.copy(f).addScaledVector(d, 360); Object.assign(OC.oSun.value, { x: d.x, y: d.y, z: d.z });
-    if (this.tier > 0 && this.frame % 2 === 0) this.r.shadowMap.needsUpdate = true;
+    if (this.tier > 0 && this.frame % (Phone.on ? 3 : 2) === 0) this.r.shadowMap.needsUpdate = true;
   },
   render() {
     const { r, scene, camera, u, tier, mips } = this; this.shadows(); this.frame++;
@@ -113,7 +114,7 @@ const GFX = {
     if (!post) { r.setRenderTarget(null); return r.render(scene, camera); }
     Pages.frame(); const e = camera.projectionMatrix.elements, e8 = e[8], e9 = e[9], W = this.main.width, H = this.main.height, jx = this.time ? halton(this.frame % 16 + 1, 2) - .5 : 0, jy = this.time ? halton(this.frame % 16 + 1, 3) - .5 : 0;
     const PV = this._pv ??= new THREE.Matrix4(); camera.updateMatrixWorld(); PV.multiplyMatrices(camera.projectionMatrix, (this._vi ??= new THREE.Matrix4()).copy(camera.matrixWorld).invert()); e[8] -= 2 * jx / W; e[9] -= 2 * jy / H; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); OC.pQ.value.y = this.frame % 64;
-    Lean.frame(camera, H); Lean.pick(camera, H); r.setRenderTarget(this.main); scene.matrixWorldAutoUpdate = false; Lean.move(scene, false); r.render(scene, camera); scene.matrixWorldAutoUpdate = true; Lean.putBack(); Lean.ask(camera);
+    Phone.t++; Lean.frame(camera, H); Lean.pick(camera, H); r.setRenderTarget(this.main); scene.matrixWorldAutoUpdate = false; Lean.move(scene, false); r.render(scene, camera); scene.matrixWorldAutoUpdate = true; Lean.putBack(); Lean.ask(camera);
     const map = this.sun.shadow.map; u.uOn.value.set(tier > 1 ? 1 : 0, shafts && OC.oT.value.y > .02 ? 1 : 0, map && tier > 0 ? 1 : 0, this.time ? .4 : 0); u.tD.value = this.main.depthTexture; u.uPi.value.copy(camera.projectionMatrixInverse); u.uCam.value.copy(camera.matrixWorld); u.uP.value = camera.projectionMatrix.elements[0] * .5;
     if (map) { u.tS.value = map.texture; u.uSh.value.copy(this.sun.shadow.matrix); } u.uL.value.copy(OC.oSun.value);
     this.blit(this.mHalf, this.half); this.mBlur.uniforms.tA.value = this.half.texture; this.blit(this.mBlur, this.half2);

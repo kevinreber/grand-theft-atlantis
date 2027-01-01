@@ -95,7 +95,7 @@ void surf(int m,vec3 q,vec3 qn,vec3 V,vec3 L,float dist,float amt,inout vec3 c,i
   if(lv<3){ float k=float(32>>lv); pNeed=vec4(float(m*3+lv+1),floor(fract(uv)*k),0.)/255.; }
   vec2 sl=(B.rg*255.-127.5)/127.5; sl/=max(sqrt(1.-min(dot(sl,sl),.95)),.25);
   // closer than the texture can resolve: carry on with noise worked out on the spot
-  if(lod<1.5&&pQ.x>.5){ float f=1024., g=.10*smoothstep(1.5,-.5,lod); for(int i=0;i<3;i++){ vec3 z=pGrain(uv*f); float on=g*smoothstep(.5,.2,f*hi); sl-=(z.yz)*on; A.rgb*=1.+(z.x-.5)*on; f*=2.7; } }
+  if(lod<1.5&&pQ.x>.95){ float f=1024., g=.10*smoothstep(1.5,-.5,lod); for(int i=0;i<3;i++){ vec3 z=pGrain(uv*f); float on=g*smoothstep(.5,.2,f*hi); sl-=(z.yz)*on; A.rgb*=1.+(z.x-.5)*on; f*=2.7; } }
   sl=(sl*R)*amt;                                                // turn the slope back. vector*matrix is the inverse turn
   c*=mix(vec3(1.),A.rgb*A.rgb*4.,amt);
   pRough=mix(pRough<0.?.8:pRough,B.b,amt); pAO*=mix(1.,B.a,amt);
