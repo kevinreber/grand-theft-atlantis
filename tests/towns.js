@@ -18,6 +18,8 @@
  // every prize can be reached, and no quest point is inside a wall
  for(const p of [...POI.conches.slice(25),...POI.sprays,...POI.jails,...POI.hospitals,...Arms.shops.map(s=>s.p)]){const q=p.clone();q.y+=.5;collide(q,1.45);check(q.distanceTo(p)<5,'buried '+[p.x|0,p.y|0,p.z|0]+' '+q.distanceTo(p).toFixed(1))}
  check(new Set(items.filter(t=>t.kind==='conch').map(t=>t.id)).size===POI.conches.length&&POI.conches.length>=33,'conches');
+ // the new streets are furnished, and nothing stands on a door, a ward, a respray or a conch
+ check(Street.count>3000,'street furniture '+Street.count);for(const c of Street.cells.values())for(const k in c)for(const [x,y,z] of c[k])for(const p of [...POI.sprays,...POI.jails,...POI.hospitals,...Arms.shops.map(s=>s.p),...POI.conches.slice(25)])check(Math.hypot(p.x-x,p.y-y,p.z-z)>2.5,k+' in the way at '+[x|0,y|0,z|0]);
  // the streets of the second city have traffic that follows the hills, residents and police
  still();P.pos.set(SFC.x,sfHeight(SFC.x,SFC.z+42)+12,SFC.z+42);P.vel.set(0,0,0);let low=99,high=-99,n=0;go(500,()=>{still();P.pos.set(SFC.x,sfHeight(SFC.x,SFC.z+42)+12,SFC.z+42);P.vel.set(0,0,0);for(const v of cars)if(v.ai==='traffic'&&near(v.pos,P.pos,250)){const h=v.pos.y-groundAt(v.pos.x,v.pos.z);low=Math.min(low,h);high=Math.max(high,h);n++}});
  check(n>2000&&low>.3&&high<20,'traffic '+[n,low,high]);check(cits.filter(c=>c.on&&near(c.pos,P.pos,260)).length>15,'residents');check(cops.length>2,'police');out.push('traffic rides '+low.toFixed(1)+' to '+high.toFixed(1)+' above the road');

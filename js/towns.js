@@ -43,13 +43,14 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
       for (const a of [-1, 1]) f(a * (w / 2 - .15), 0, .12, .4, H, .4, trim); f(0, H - .7, .35, w + .5, .7, 1.1, trim); for (let i = 0; i < 6; i++) f((i - 2.5) * w / 6, H - 1.3, .45, .35, .7, .7, accent);
       const gh = w * .44; pGable(x, H, z, w + .9, gh, d + 1.3, R.of(['#4b4f55', '#574a45', '#454f4c']), odd ? Math.PI / 2 : 0); f(0, H + .35, .72, w * .5, .35, .25, trim); f(0, H + gh * .28, .66, 1.3, 1.5, .2, LAMP, { emi: .45 });
       f(w * .28, H + 1, -d * .55, 1.2, gh + 1.4, 1.2, '#7b5b4c'); if (R() < .3) glow(...(([a, b]) => [a, 4, b])(f.at(q, 3)), 7, '#ffcf90');
+      for (let k = 1; k < n; k++) if (hash2(x + k, z) < .5) { f(u * w * .2, .7 + k * FLOOR, 2.3, bw * .8, .5, .6, '#5a4a3c'); for (let i = 0; i < 4; i++) { const [p, r] = f.at(u * w * .2 + (i - 1.5) * bw * .2, 2.35); pBall(p, 1.4 + k * FLOOR, r, .38, ['#5f7a40', '#b8506a', '#4f6a3a', '#d09a40'][(i + k) % 4], { seg: 5 }); } } // window boxes
     });
   }
   const rowBlock = (cx, cz, k) => { // two terraces back to back, and a pair of houses at the ends
     for (const s of [0, 2]) for (let i = 0; i < 6; i++) jobs.push(() => { const x = cx + (i - 2.5) * 10, z = cz + (s ? -1 : 1) * 19.5; rowHouse(x, z, 9.5, 19, s, own(x, z)); });
     jobs.push(() => { const R = own(cx, cz); for (let i = 0; i < 9; i++) CORAL_AT(cx + R(-26, 26), cz + R(-5, 5), R(1, 2.4)); });
   };
-  const CORAL_AT = (x, z, s) => { level(x, z); pCyl(x, 0, z, .3 * s, 2.4 * s, '#6c5a48', { seg: 6, top: .6 }); for (let i = 0; i < 3; i++) pBall(x + Math.sin(i * 2.1) * s * .8, 2.5 * s + i * .3, z + Math.cos(i * 2.1) * s * .8, s * 1.1, ['#5d7350', '#6f8058', '#4f6650'][i], { seg: 7, sy: .8 }); LIFT = 0; };
+  const CORAL_AT = (x, z, s) => Street.add('oak', x, groundAt(x, z) - .1, z, s * 9, .35 + s * .2); // trees in the back gardens
   function cityTower(x, z, w, d, n, kind) { // the same towers as Atlantis, in this city's stone, set into the slope
     onSlope(x, z, w, d, streetSides(x, z), () => { const R = own(x, z), seed = 1 + (R() * 89 | 0); MAPB.push([x, z, w, d, n * 5]); podium(x, z, w, d, R.of(STONE), R.of(['#ffb35c', '#8fd8e8', '#ffe3b0']), seed, R); KINDS[kind](x, z, w, d, n, R, seed, R() < .5 ? 0 : Math.PI / 2, '#ffd9a0'); });
   }
@@ -67,7 +68,7 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
     '2,2': (cx, cz) => jobs.push(() => { LIFT = groundAt(cx, cz); const n = POI.sprays.length; spray(cx, cz); POI.sprays.length = n; LIFT = 0; }),
     // Union Scuare: a lawn of kelp, and a column with a squid on top
     '0,0': (cx, cz) => jobs.push(() => { LIFT = groundAt(cx, cz); pBox(cx, -6, cz, 58, 6.6, 58, '#a39e90', { solid: 1 }); pBox(cx, .6, cz, 20, 1, 20, '#b9b4a6', { solid: 1 }); pCyl(cx, 1.6, cz, 1.9, 34, CREAM, { seg: 14, top: .8, solid: 1 }); pCyl(cx, 35.6, cz, 3, 1, TRIM, { seg: 14 }); pCyl(cx, 36.6, cz, 1.3, 6.5, COPPER, { seg: 10, top: .15 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; pRod(V(cx + Math.sin(a), 37.5, cz + Math.cos(a)), V(cx + Math.sin(a) * 3.4, 39.5 - (i % 2), cz + Math.cos(a) * 3.4), .28, COPPER, { top: .3 }); } glow(cx, 40, cz, 20, '#ffe3b0');
-      for (const a of [-1, 1]) for (const b of [-1, 1]) { pBox(cx + a * 20, .6, cz + b * 20, 12, 1.4, 12, '#8c8678', { solid: 1 }); for (let i = 0; i < 5; i++) { const x = cx + a * (16 + i * 2), z = cz + b * (24 - i * 2); pCyl(x, 2, z, .25, 5 + i, '#6c5a48', { seg: 5 }); pBall(x, 7.5 + i, z, 2.3, '#5d7350', { seg: 7 }); } } sign('UNION SCUARE', cx, 5, cz + 10.4, 0, 15, '#ffe3b0', '#c9e6ee'); }),
+      for (const a of [-1, 1]) for (const b of [-1, 1]) { pBox(cx + a * 20, .6, cz + b * 20, 12, 1.4, 12, '#8c8678', { solid: 1 }); for (let i = 0; i < 5; i++) { const x = cx + a * (16 + i * 2), z = cz + b * (24 - i * 2); if (i % 2 === 0) Street.add('oak', x, LIFT + 2, z, i, .7 + i * .08); } } sign('UNION SCUARE', cx, 5, cz + 10.4, 0, 15, '#ffe3b0', '#c9e6ee'); }),
     // Golden Grate Park
     '-3,1': (cx, cz) => jobs.push(() => { const R = own(cx, cz); COVER.push({ x: cx, z: cz, r: 32, y1: groundAt(cx, cz) + 22, kind: 'kelp' }); for (let i = 0; i < 46; i++) { const x = cx + R(-28, 28), z = cz + R(-28, 28), h = R(14, 24); level(x, z); pCyl(x, -.5, z, .22, h, '#66703a', { seg: 5, top: .4 }); for (let k = 0; k < 7; k++) { const a = k * 2.4 + i; put(UNIT.box, mat(x + Math.sin(a) * .9, h * (.2 + k * .11), z + Math.cos(a) * .9, .5, a, 0, .5, 2.6, .08), ['#7f8c3c', '#6b7f38', '#949440'][k % 3]); } } LIFT = 0; sign('GOLDEN GRATE PARK', cx, groundAt(cx, cz + 31) + 5, cz + 31, 0, 22, '#b6e07a', '#ffe3b0'); }),
   };
@@ -85,6 +86,9 @@ GRIDS.push({ x: SFC.x, z: SFC.z, nx: SFC.n, nz: SFC.n });
   // cable car rails: two lines over the hills
   const LINES = [[0, X + PITCH, Z], [1, X, Z + 0]];
   jobs.push(() => { for (const [dir, lx, lz] of LINES) for (let s = -SFC.half; s < SFC.half; s += 7) for (const q of [-1.5, -1.05, 1.05, 1.5]) { const a = dir ? V(lx + s, 0, lz + q) : V(lx + q, 0, lz + s), b = dir ? V(lx + s + 7, 0, lz + q) : V(lx + q, 0, lz + s + 7); a.y = groundAt(a.x, a.z) + .12; b.y = groundAt(b.x, b.z) + .12; pBeam(a, b, .16, .16, '#8a9296'); } });
+  // the wires over them, and everything on the pavements
+  for (const [dir, lx, lz] of LINES) for (const s of [-1, 0]) jobs.push(() => Street.wires(dir ? V(lx + s * SFC.half, 0, lz) : V(lx, 0, lz + s * SFC.half), dir ? V(lx + (s + 1) * SFC.half, 0, lz) : V(lx, 0, lz + (s + 1) * SFC.half)));
+  jobs.push(() => Street.line({ x: X, z: Z, nx: SFC.n, nz: SFC.n }, { skip: (x, z) => [...POI.jails, ...POI.hospitals, ...POI.sprays].some(p => Math.abs(p.x - x) < 13 && Math.abs(p.z - z) < 13) }));
   // Krill Tower, on the hill by the water
   jobs.push(() => { const [x, z] = [X + 210, Z - 210]; LIFT = groundAt(x, z); pCyl(x, -4, z, 15, 6, '#9c9688', { seg: 20, solid: 1 }); pCyl(x, 2, z, 6.4, 46, CREAM, { seg: 20, top: .88, solid: 1 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; pCyl(x + Math.sin(a) * 6.1, 2, z + Math.cos(a) * 6.1, .5, 44, '#e6dfcd', { seg: 5 }); put(UNIT.box, mat(x + Math.sin(a) * 5.9, 43.5, z + Math.cos(a) * 5.9, 0, a, 0, 1.7, 5, .6), '#25424c'); } pCyl(x, 48, z, 6.6, 1.2, TRIM, { seg: 20 }); pCyl(x, 49, z, 5, 4, CREAM, { seg: 16 }); pDome(x, 53, z, 5, COPPER, { sy: .5 }); glow(x, 46, z, 22, '#ffe3b0'); MAPB.push([x, z, 20, 20, 60]); });
 
