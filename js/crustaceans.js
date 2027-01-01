@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
-// crustaceans.js: giant crabs and lobsters buried in the Shipwreck Shallows.
+// crustaceans.js: giant crabs and lobsters, each buried in its own corner of the map.
 // Only the top of the shell shows, like a rock. Swim close and one digs itself
 // out, chases on foot and snaps. The shell shrugs off bites: go for the face
 // or the belly. Every leg is planted on the real sea bed and steps in turn.
 // ---------------------------------------------------------------------------
-const CR_AREA = { x0: 480, x1: 760, z0: -480, z1: -240 };
+const CR_ROOM = 140; // how far one will chase you from its bed
 const CR_KINDS = {
   crab: { name: 'Anvil Crab', beaten: 'The Anvil Crab is cracked', hp: 520, prize: 600, ride: 11, speed: 19, side: 1, tint: '#ff9d6b', leg: { x: 13, z: 7, gap: 4.6, out: 17, up: 11, out2: 11, r: 2.1, fan: [.55, -.75] }, arm: { s: [11, -1, 9], e: [20, 1, 18], w: [11, 1, 33], h: [8.5, 3, 29], tip: [4.5, 2, 44], big: 1.3 } },
   lobster: { name: 'Dockside Lobster', beaten: 'The Dockside Lobster is boiled', hp: 460, prize: 600, ride: 9, speed: 24, side: 0, tint: '#7fb4ff', leg: { x: 5.5, z: 6, gap: 4.4, out: 10, up: 8, out2: 7, r: 1.5, fan: [.6, -.7] }, arm: { s: [5, -1, 12], e: [13, 0, 22], w: [9, 0, 40], h: [6.5, 1, 35], tip: [4, 1, 54], big: 1.2 } },
@@ -71,7 +71,7 @@ class Crustacean {
     else if (S === 'flick') { v = -62 * clamp(this.t / .9, 0, 1); curl = .75 * Math.abs(Math.sin(this.t * 11)); if (this.t < 0) this.go('chase', .3); }
     else if (S === 'dig' && this.t < 0) this.go('hide');
     this.yaw += clamp(angDiff(this.yaw, want), -1.9 * dt, 1.9 * dt); const vx = Math.sin(dir) * v, vz = Math.cos(dir) * v; this.vel.x = damp(this.vel.x, vx, 5, dt); this.vel.z = damp(this.vel.z, vz, 5, dt);
-    this.pos.x = clamp(this.pos.x + this.vel.x * dt, CR_AREA.x0, CR_AREA.x1); this.pos.z = clamp(this.pos.z + this.vel.z * dt, CR_AREA.z0, CR_AREA.z1); if (S !== 'hide' && S !== 'dead') { const y = this.pos.y; this.pos.y += 4; collide(this.pos, K.side ? 15 : 9); this.pos.y = y; } for (const o of Beasts.L) if (o !== this && o.legs) { const ex = this.pos.x - o.pos.x, ez = this.pos.z - o.pos.z, l = Math.hypot(ex, ez); if (l < 46 && l > .1) { this.pos.x += ex / l * dt * 14; this.pos.z += ez / l * dt * 14; } }
+    this.pos.x = clamp(this.pos.x + this.vel.x * dt, this.home.x - CR_ROOM, this.home.x + CR_ROOM); this.pos.z = clamp(this.pos.z + this.vel.z * dt, this.home.z - CR_ROOM, this.home.z + CR_ROOM); if (S !== 'hide' && S !== 'dead') { const y = this.pos.y; this.pos.y += 4; collide(this.pos, K.side ? 15 : 9); this.pos.y = y; } for (const o of Beasts.L) if (o !== this && o.legs) { const ex = this.pos.x - o.pos.x, ez = this.pos.z - o.pos.z, l = Math.hypot(ex, ez); if (l < 46 && l > .1) { this.pos.x += ex / l * dt * 14; this.pos.z += ez / l * dt * 14; } }
     this.deep = damp(this.deep, S === 'hide' || S === 'dig' ? 1 : 0, S === 'rise' ? 5 : 2.4, dt); this.flip = damp(this.flip, S === 'dead' ? 1 : 0, 2.2, dt); this.curl = damp(this.curl, S === 'dead' ? .5 : curl, 14, dt);
     let gy = 0; for (const l of this.legs) gy += l.p.y / 8; const ground = lerp(gy, groundAt(this.pos.x, this.pos.z), .4); this.pos.y = damp(this.pos.y, ground + lerp(lerp(K.ride, -3.5, this.deep), 6, this.flip) + Math.sin(G.t * 1.6 + this.home.x) * .35, 7, dt);
     this.pose(dt); if (G.mode === 'play') for (const p of this.parts) Beasts.push(p.pos, p.r * .8);
@@ -95,5 +95,6 @@ class Crustacean {
     M.updateMatrixWorld(true); for (const k of this.parts) k.pos.copy(k.o).applyMatrix4(k.bone.matrixWorld); this.u.z = this.flash || 0;
   }
 }
-const Crabs = [new Crustacean('crab', 560, -390, .6), new Crustacean('lobster', 640, -300, 2.4), new Crustacean('crab', 705, -400, -1), new Crustacean('lobster', 530, -285, 1.2)];
+// in the red desert, by the oil town, on the shelf north of New Orca, and in the sea west of the statue
+const Crabs = [new Crustacean('crab', -1210, 590, .6), new Crustacean('lobster', -430, -1900, 2.4), new Crustacean('lobster', 1700, -1130, -1), new Crustacean('crab', 1190, 240, 1.2)];
 Beasts.L.push(...Crabs);

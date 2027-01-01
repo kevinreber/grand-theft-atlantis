@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // kraken.js: the Kraken, a giant octopus about a kilometre from end to end.
-// Its body fills Midnight Trench and its arms lie across the south-east of the map.
+// Its body hangs across Midnight Trench, over the hole dug in rift.js, and its arms lie across the south-east of the map.
 //
 // Points are written as (s, w, y): s metres along the trench towards Rock Bottom,
 // w metres across it towards the open sea, both measured from KRAKEN, y as usual.
@@ -69,7 +69,7 @@ function krakenArmLine(d, i) {
   const L = [[cx, cz, -62, 1], ...root, ...d.path].map(q => ({ p: V(q[0], q[2] ?? 0, q[1]), free: q[2] !== undefined }));
   // finish with a curl
   const e = L[L.length - 1].p, b = L[L.length - 2].p, [R, turns, side] = d.coil, up = d.up || d.hang;
-  for (const q of L) if (!q.free) q.p.y = groundAt(q.p.x, q.p.z);
+  for (const q of L) if (!q.free) q.p.y = bedAt(q.p.x, q.p.z);
   const f = e.clone().sub(b); if (!up) f.y = 0; f.normalize(); const flat = V(f.x, 0, f.z).normalize();
   const r = up ? f.clone().cross(V(0, 1, 0).cross(f).normalize()).multiplyScalar(-1).normalize() : V(-flat.z * side, 0, flat.x * side); if (up && r.dot(V(e.x - cx, 0, e.z - cz)) * (d.hang ? -1 : 1) < 0) r.negate();
   const N = 9 * turns | 0, lift = up ? V(-flat.z, 0, flat.x) : V(0, 1, 0); let ang = 0; const pen = e.clone();
@@ -78,7 +78,7 @@ function krakenArmLine(d, i) {
   for (let k = 0; k <= n; k++) { const u = k / n; P.push(curve.getPointAt(u)); at.push(d.r * Math.pow(1 - u, .8) * (.96 + .08 * noise(u * 40, i)) + .9 * (1 - Math.pow(u, 30))); }
   // rest on the sea bed, without following every bump in it
   for (let pass = 0; pass < 14; pass++) {
-    if (!d.hang) for (let k = 12; k <= n; k++) P[k].y = Math.max(P[k].y, groundAt(P[k].x, P[k].z) + at[k] * .5);
+    if (!d.hang) for (let k = 12; k <= n; k++) P[k].y = Math.max(P[k].y, bedAt(P[k].x, P[k].z) + at[k] * .5);
     if (pass < 13) { const Y = P.map(p => p.y); for (let k = 10; k < n; k++) P[k].y = (Y[k - 2 < 0 ? 0 : k - 2] + Y[k - 1] + Y[k] + Y[k + 1] + Y[Math.min(n, k + 2)]) / 5; }
   }
   const T = P.map((p, k) => P[Math.min(n, k + 1)].clone().sub(P[Math.max(0, k - 1)]).normalize());
@@ -244,7 +244,7 @@ const Kraken = {
   },
   // the height of its back over a place on the sea bed, or -999 where there is none. Arms that rise to the surface don't count.
   top(x, z, pad = 0) {
-    let y = -999; const g = groundAt(x, z); for (const c of GRID.get(cellKey(Math.floor(x / CS), Math.floor(z / CS))) || []) {
+    let y = -999; const g = bedAt(x, z); for (const c of GRID.get(cellKey(Math.floor(x / CS), Math.floor(z / CS))) || []) {
       if (!c.blob || c.cy - c.blob[1] > g + 45) continue; const dx = x - c.cx, dz = z - c.cz, d = Math.hypot((dx * KU[0] + dz * KU[1]) / (c.blob[0] + pad), (dx * KN[0] + dz * KN[1]) / (c.blob[2] + pad)); if (d < 1) y = Math.max(y, c.cy + c.blob[1] * Math.sqrt(1 - d * d));
     } return y;
   },

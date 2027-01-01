@@ -20,6 +20,10 @@ Fifteen gangs share seventeen pieces of turf. Flags on the street corners show w
 | The Cuttlebone Family | Cuttlefish who run the card tables | The House of Cards | Professional |
 | The Cold Front | Narwhals who sell weapons off the wreck | Icebreaker Row | Professional |
 
+## The Dim Market
+
+The Lantern Society runs a black market on the floor of Midnight Trench, a kilometre down. Its boss, the Lamplighter, gives you work once you have finished any mission or side job. Do his first job, Dead Drop, and the stalls sell you weapons, even with the police behind you. Bite a trader and the whole Society turns on you for a while.
+
 ## How it plays
 
 - **Manners.** The Urchins, Yellow Bellies, Hermits, Skeleton Crew and Sun Pirates warn you, then attack if you hang around. The rest leave you alone until you bite one.

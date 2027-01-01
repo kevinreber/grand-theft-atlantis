@@ -12,23 +12,31 @@ Open `index.html` in a browser.
 - `js/gfx.js` how a frame is drawn: shadows, light shafts, glow, quality levels (use `GFX.render()`)
 - `js/buildings.js` towers, shops, houses and civic buildings, all sized against a 5 unit mermaid. Add a tower style in `KINDS`
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
+- `js/outer.js` the sea beyond Atlantis: its ground, regions, haze and the Conveyor. Ground tiles are made as the camera comes near, and each place is built a few milliseconds a frame after the game starts, so the bigger map adds nothing to loading
+- `js/towns.js` San Fransquidsco, the Golden Bait Bridge, Alcatrawl, Dry Gulp, Crudewater and Brrmuda. Add a place with `Outer.place()`
+- `js/neworca.js` New Orca, Brookfin, the Brookfin Bridge, Lady Libertide and the ruins of R'lyeh
+- `js/pin.js` the pin you drop on the map: its marker, its light and which Conveyor stops to use
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
 - `js/realism.js` tools for lifelike models: bodies, fins, eyes, cloth, and the skin and rusty steel they are drawn with (`Real`)
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
 - `js/deep.js` Rock Bottom, the 600 m shaft at the end of Midnight Trench: digging it, its scenery and its glowing animals
+- `js/rift.js` the bottom of Midnight Trench, a kilometre down under the Kraken: digging it, what lies there, the darkness and the light overhead
+- `js/wreck.js` lifelike models for the trench floor: the old ship, the stalls and goods, lanterns, anchors and boulders, lit by every market lamp
+- `js/market.js` the Dim Market on the trench floor: the stalls and lamps, the Lamplighter and the Dead Drop job
 - `js/squid.js` Big Squidney, the giant squid that hunts in Rock Bottom
 - `js/beasts.js` tools for colossal monsters: smooth sculpted bodies, scaled skin, health bar. Add a monster to `Beasts.L`
-- `js/leviathan.js` the Leviathan, a 340 m sea serpent in the western sea
-- `js/kaiju.js` Barnaclysm, the living volcano near Mount Barnacle
-- `js/cthulhu.js` Cthulhu, asleep near the Temple of Poseidon
-- `js/crustaceans.js` giant crabs and lobsters buried in the Shipwreck Shallows
-- `js/redtide.js` the Red Tide, a crimson ray 120 m across, over the south
+- `js/leviathan.js` the Leviathan, a 340 m sea serpent in the open water between Atlantis and San Fransquidsco
+- `js/kaiju.js` Barnaclysm, the living volcano on the Cinder Shelf, far north-west
+- `js/cthulhu.js` Cthulhu, asleep in the ruins of R'lyeh, far north-east
+- `js/crustaceans.js` giant crabs and lobsters buried out past Atlantis: near Dry Gulp, Crudewater and New Orca
+- `js/redtide.js` the Red Tide, a crimson ray 120 m across, in the sea south of Brookfin
 - `js/gladys.js` Gladys, the giant reef turtle you can ride
 - `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`, and its model in `ARM_GEO` in `js/arsenal.js`
 - `js/arsenal.js` weapon models: real sea animals fitted with steel, wood and leather, and the surface they are drawn with (`gunMat()`)
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/vinnie.js` Vinnie, the shark you play: body, skin, jaw, shirt, sunglasses and chain
+- `js/wildlife.js` lifelike animals of the city and the deep, the drivers, Mort and the ghosts
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
 - `js/talk.js` the conversation before every job: cameras, subtitles and speech. Start one with `Talk.start()`, and add a speaker in `VOICES`. Story lines are the `brief` of each mission in `js/war.js`
@@ -42,7 +50,7 @@ Open `index.html` in a browser.
 Every change goes through a pull request. Merging to `main` updates the live game.
 
 ## Status
-The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Swim down past Midnight Trench to reach Rock Bottom, where everything glows and the cops can barely see you, and mind the giant squid. The Leviathan (**L** on the map) patrols the open water in the west, and Barnaclysm (**V**), a walking volcano, wades about in the north. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. Open the map to see progress or drop a side job. Every job opens with a conversation that explains it. Press E for the next line or X to skip, and turn the speech off in the pause menu. Act 3 is planned. Cthulhu (**C**) sleeps near the temple and turns your controls round if you meet his stare. Giant crabs and lobsters lie buried in the Shipwreck Shallows, so check the rocks. The Red Tide (**R**), a crimson ray, circles and dives over the south. Gladys (**G**) is the friendly one: press E near her to ride, heal and hide from the cops.
+The open world is in place: swimming, residents, traffic, wanted stars, hiding, respray shops, collectables and radio. Acts 1 and 2 include seven story missions and two outcomes for the golden anchor. Fourteen gangs hold turf you can fight for. Midnight Trench drops a kilometre under the Kraken, to where it is almost pitch dark. Dive past its body at the north-east end, and look up for the light to find your way out. On the floor is the Dim Market (**D** once you have found it), where the Lantern Society trades. At the other end of the trench is Rock Bottom, a shaft where everything glows and the cops can barely see you, and mind the giant squid. The Leviathan (**L** on the map) patrols the open water in the west, and Barnaclysm (**V**), a walking volcano, wades about on the Cinder Shelf, in the far north-west. The Ship Graveyard fills the north-east corner. Follow **F** for the School of Bass, **J** for Davy Jones and **M** for Mort the Undertaker. Swim close and press E or tap Ride to accept. The Conveyor (**E**) is a fast current in two lanes that links Atlantis with San Fransquidsco, a city on three hills, New Orca, a city of skyscrapers on a long island, and the towns of Dry Gulp, Crudewater and Brrmuda. Swim across it to get off. Drag the map to move it and use the wheel or the buttons to zoom. Click or tap it to drop a pin: a violet marker and a shaft of light show the way, and the map names the Conveyor stops to use. Click the pin again to take it up. Open the map to see progress or drop a side job. Every job opens with a conversation that explains it. Press E for the next line or X to skip, and turn the speech off in the pause menu. Act 3 is planned. Cthulhu (**C**) sleeps in the ruins of R'lyeh, in the far north-east, and turns your controls round if you meet his stare. Giant crabs and lobsters lie buried near Dry Gulp, Crudewater and New Orca, so check the rocks. The Red Tide (**R**), a crimson ray, circles and dives in the far south-east. Gladys (**G**) is the friendly one: press E near her to ride, heal and hide from the cops.
 
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.

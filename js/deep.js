@@ -13,6 +13,17 @@ function abyssAt(x, z) { const dx = x - ABYSS.x, dz = z - ABYSS.z; return Math.h
 const abyssPt = (a, r) => { const u = Math.sin(a) * r * ABYSS.a, v = Math.cos(a) * r * ABYSS.b; return [ABYSS.x + u * ABU[0] + v * ABU[1], ABYSS.z + u * ABU[1] - v * ABU[0]]; };
 const LEDGE = .82, FLOOR_R = .64; // how far out the ledge half way down and the floor reach
 
+// clear away whatever stood on the old sea bed wherever gone(x, z) is true
+function clearGround(gone) {
+  const sift = (L, f) => { const k = L.filter(e => !f(e)); L.length = 0; for (const e of k) L.push(e); };
+  for (const L of [KELP, CORAL, ROCK]) sift(L, e => gone(e[0], e[1])); sift(GLOWS, e => gone(e[0], e[2]));
+  sift(COVER, c => gone(c.x, c.z)); const old = c => gone((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2); sift(ALLCOL, old); for (const L of GRID.values()) sift(L, old);
+  for (const c of CHUNKS.values()) {
+    const keep = []; for (let i = 0; i < c.e.length; i += 3) if (!gone(c.p[i * 3], c.p[i * 3 + 2])) keep.push(i); if (keep.length * 3 === c.e.length) continue;
+    for (const k of ['p', 'n', 'c', 'w', 'e']) { const s = k === 'e' ? 3 : 9, from = c[k], to = c[k] = []; for (const i of keep) for (let q = 0; q < s; q++) to.push(from[i / 3 * s + q]); }
+  }
+}
+
 // --- digging ----------------------------------------------------------------------
 {
   for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) {
@@ -21,14 +32,7 @@ const LEDGE = .82, FLOOR_R = .64; // how far out the ledge half way down and the
     const ledge = -235 + noise(x * .05, z * .05) * 26, floor = ABYSS.floor + noise(x * .035, z * .035 + 8) * 20 + noise(x * .1, z * .1) * 5;
     HM[o] = lerp(lerp(h, Math.min(h, ledge), rim), floor, pit);
   }
-  // clear away whatever stood on the old sea bed here
-  const gone = (x, z) => abyssAt(x, z) < 1.08, sift = (L, f) => { const k = L.filter(e => !f(e)); L.length = 0; for (const e of k) L.push(e); };
-  for (const L of [KELP, CORAL, ROCK]) sift(L, e => gone(e[0], e[1])); sift(GLOWS, e => gone(e[0], e[2]));
-  sift(COVER, c => gone(c.x, c.z)); const old = c => gone((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2); sift(ALLCOL, old); for (const L of GRID.values()) sift(L, old);
-  for (const c of CHUNKS.values()) {
-    const keep = []; for (let i = 0; i < c.e.length; i += 3) if (!gone(c.p[i * 3], c.p[i * 3 + 2])) keep.push(i); if (keep.length * 3 === c.e.length) continue;
-    for (const k of ['p', 'n', 'c', 'w', 'e']) { const s = k === 'e' ? 3 : 9, from = c[k], to = c[k] = []; for (const i of keep) for (let q = 0; q < s; q++) to.push(from[i / 3 * s + q]); }
-  }
+  clearGround((x, z) => abyssAt(x, z) < 1.08);
   DISTRICTS.unshift([ABYSS.name, (x, z) => abyssAt(x, z) < .98]);
   COVER.push({ x: ABYSS.x, z: ABYSS.z, r: 118, y1: -190, kind: 'dark' }); // nobody can see far down here
 }
@@ -94,12 +98,12 @@ const Deep = {
   dark: y => smooth(-110, -290, y), // 0 in the city, 1 at the bottom
   // The shaft walls are nearly upright. Push sideways off them, or swimming into one would lift you to the top.
   wall(p, r) {
-    if (!this.inside(p.x, p.z) || p.y > 60) return null; let n = null;
+    if (!this.inside(p.x, p.z) && !Rift.inside(p.x, p.z) || p.y > 60) return null; let n = null;
     for (let i = 0; i < 4; i++) { const pen = groundAt(p.x, p.z) + r * .8 - p.y; if (pen <= 0) break; const gx = (groundAt(p.x + 2, p.z) - groundAt(p.x - 2, p.z)) / 4, gz = (groundAt(p.x, p.z + 2) - groundAt(p.x, p.z - 2)) / 4, s = Math.hypot(gx, gz); if (s < 1.2) break; const k = Math.min(pen / s, 4) / s; p.x -= gx * k; p.z -= gz * k; const l = Math.hypot(s, 1); n = (this._w ??= V()).set(-gx / l, 1 / l, -gz / l); }
     return n;
   },
   // stop the camera at a cliff behind the shark
-  clip(from, to) { if (!this.inside(from.x, from.z)) return; const L = Math.ceil(from.distanceTo(to)), dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; for (let i = 1; i <= L; i++) { const t = i / L; if (groundAt(from.x + dx * t, from.z + dz * t) + 1.1 > from.y + dy * t) { const q = Math.max(.12, (i - 1.5) / L); to.set(from.x + dx * q, from.y + dy * q, from.z + dz * q); break; } } this.wall(to, 1.6); },
+  clip(from, to) { if (!this.inside(from.x, from.z) && !Rift.inside(from.x, from.z)) return; const L = Math.ceil(from.distanceTo(to)), dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; for (let i = 1; i <= L; i++) { const t = i / L; if (groundAt(from.x + dx * t, from.z + dz * t) + 1.1 > from.y + dy * t) { const q = Math.max(.12, (i - 1.5) / L); to.set(from.x + dx * q, from.y + dy * q, from.z + dz * q); break; } } this.wall(to, 1.6); },
   // blend the water towards black on the way down. Returns how much daylight is left
   sky(rows, y) { const k = this.k = this.dark(y); if (k) for (let i = 0; i < 4; i++) for (let c = 0; c < 3; c++) rows[i][c] = lerp(rows[i][c], DEEP_SKY[i][c], k); return 1 - k; },
   label() { const x = $('fullmap').getContext('2d'), [p, q] = m2(ABYSS.x - 20, ABYSS.z + 6); x.textAlign = 'center'; x.font = '26px Yellowtail, cursive'; x.lineWidth = 5; x.strokeStyle = '#06182a'; x.strokeText(ABYSS.name, p, q); x.fillStyle = save.found.includes(ABYSS.name) ? '#fff' : '#9fc4cf'; x.fillText(ABYSS.name, p, q); },
@@ -134,7 +138,7 @@ const Deep = {
     if (a.hp <= 0) { FX.bubbles(a.pos, 50, 9, .5); FX.puff(a.pos, 8, 4, 1, 4, [.1, .5, .5], .6, 1.4); drop(a.pos, 120); a.mesh.visible = false; a.off = 45; ui.pop('LIGHTS OUT', a.pos.clone()); Sound.crunch(); }
   },
   update(dt) {
-    if (!this.ready) return; const cam = G.cam.pos, on = this.root.visible = Math.hypot(cam.x - ABYSS.x, cam.z - ABYSS.z) < 330 && cam.y < 40; if (!on) return; const t = G.t, deep = P.pos.y < -200 && G.mode === 'play'; this.hn = 0;
+    if (!this.ready) return; const cam = G.cam.pos, on = this.root.visible = Math.hypot(cam.x - ABYSS.x, cam.z - ABYSS.z) < 330 && cam.y < 40; if (!on) return; const t = G.t, deep = P.pos.y < -200 && this.inside(P.pos.x, P.pos.z) && G.mode === 'play'; this.hn = 0;
     if (deep) { ui.phoneOnce('abyss', 'Cousin Hammer', TOUCH ? 'You found Rock Bottom! The A.P.D. can barely see you down there. If a little light wants to be friends, it has teeth.' : 'You found Rock Bottom! The A.P.D. can barely see you down there. If a little light wants to be friends, it has teeth.'); this.song = (this.song ?? 4) - dt; if (this.song < 0) { this.song = rnd(9, 20); const f = rnd(48, 82); Sound.tone(f, f * rnd(.6, 1.3), 4, 'sine', .2); Sound.tone(f * 1.5, f * rnd(1, 1.7), 3.2, 'sine', .07); } }
     this.hunt(dt); Squid.update(dt);
     this.loops.forEach((l, li) => {
@@ -161,6 +165,6 @@ const Deep = {
     }
   },
   // the two police lamps are free down here, so lend them to the nearest lights
-  lamps(L) { if (this.k < .3 || !this.root.visible) return; const S = [[Squid.beak, PINK, 320 * (Squid.glow * .5 + Squid.flash)], ...this.anglers.filter(a => a.hp > 0 && a.lure).map(a => [a.lure, TEAL, 190]), ...this.jl.filter(j => j.s > 2.6).map(j => [j.q, j.c, 60 + j.s * 24])].sort((p, q) => p[0].distanceToSquared(P.pos) - q[0].distanceToSquared(P.pos)); L.forEach((l, i) => { const s = S[i]; if (l.intensity || !s) return; l.position.copy(s[0]); l.color.copy(s[1]); l.intensity = s[2] * this.k; }); },
+  lamps(L) { if (this.k < .3 || Rift.k || !this.root.visible) return; const S = [[Squid.beak, PINK, 320 * (Squid.glow * .5 + Squid.flash)], ...this.anglers.filter(a => a.hp > 0 && a.lure).map(a => [a.lure, TEAL, 190]), ...this.jl.filter(j => j.s > 2.6).map(j => [j.q, j.c, 60 + j.s * 24])].sort((p, q) => p[0].distanceToSquared(P.pos) - q[0].distanceToSquared(P.pos)); L.forEach((l, i) => { const s = S[i]; if (l.intensity || !s) return; l.position.copy(s[0]); l.color.copy(s[1]); l.intensity = s[2] * this.k; }); },
 };
 const TEAL = col('#5dffe6'), RED = col('#ff3d6e'), t2 = a => G.t * 5 + a.phase;

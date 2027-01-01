@@ -3,10 +3,22 @@
 // Every file here is a plain script and shares one global scope.
 // ---------------------------------------------------------------------------
 const SURF = 170;          // height of the sea surface
-const HALF = 900;          // the world runs from -HALF to +HALF on x and z
+const HALF = 900;          // Atlantis and its surroundings run from -HALF to +HALF on x and z
+const WORLD = { x0: -2880, x1: 2880, z0: -2340, z1: HALF }; // the whole map. Everything outside the HALF square is in outer.js and towns.js
 const PITCH = 84;          // distance between two parallel roads
 const ROADS = 5;           // roads run from -ROADS*PITCH to +ROADS*PITCH
 const CITY = PITCH * ROADS;
+// San Fransquidsco, the second city. Its streets share the same 84 unit grid, draped over three hills: [x, z, height, width]
+const SFC = { x: -26 * PITCH, z: -8 * PITCH, n: 4, half: 4 * PITCH, base: 6, hills: [[-2144, -612, 56, 120], [-2352, -1000, 38, 95], [-1990, -860, 30, 70]] };
+const sfHeight = (x, z) => SFC.hills.reduce((h, [a, b, k, s]) => h + k * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (2 * s * s)), SFC.base);
+const inSF = (x, z, pad = 0) => Math.max(Math.abs(x - SFC.x), Math.abs(z - SFC.z)) < SFC.half + pad;
+// New Orca, the third city: a long flat island in deeper water, so its towers can be taller, and Brookfin on the far bank of the river
+const NYC = { x: 21 * PITCH, z: -4 * PITCH, nx: 3, nz: 6, base: -30 }, BKN = { x: 29 * PITCH, z: -4 * PITCH, nx: 2, nz: 3, base: -30 };
+const boxD = (c, x, z) => Math.max(Math.abs(x - c.x) - c.nx * PITCH, Math.abs(z - c.z) - c.nz * PITCH); // how far outside a street grid
+const inNY = (x, z, pad = 0) => Math.min(boxD(NYC, x, z), boxD(BKN, x, z)) < pad;
+const inTown = (x, z, pad = 0) => inSF(x, z, pad) || inNY(x, z, pad); // on the streets of a city other than Atlantis
+// the same distances for the shaders
+const BOX_GLSL = (c, p) => `max(abs(${p}.x-(${c.x}.))-${(c.nx || c.n) * PITCH}.,abs(${p}.y-(${c.z}.))-${(c.nz || c.n) * PITCH}.)`;
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -75,13 +87,17 @@ float caus(vec2 p,float t){ // two webs drifting across each other
 // light pools under the jellyfish street lamps, worked out from the street grid
 const LAMP_GLSL = `
 vec3 lampLight(vec3 p){
-  vec3 s=vec3(0.); if(max(abs(p.x),abs(p.z))>${(CITY + 26).toFixed(1)}||p.y>30.||p.y<-2.) return s;
+  vec3 s=vec3(0.); vec2 q0=p.xz;
+  if(${BOX_GLSL(SFC, 'q0')}<20.) p.y-=(${SFC.base.toFixed(1)}${SFC.hills.map(([a, b, k, s]) => `+${k}.*exp(-dot(p.xz-vec2(${a}.,${b}.),p.xz-vec2(${a}.,${b}.))/${(2 * s * s).toFixed(1)})`).join('')});
+  else if(min(${BOX_GLSL(NYC, 'q0')},${BOX_GLSL(BKN, 'q0')})<20.) p.y-=(${NYC.base.toFixed(1)});
+  else if(max(abs(p.x),abs(p.z))>${(CITY + 26).toFixed(1)}) return s;
+  if(p.y>30.||p.y<-5.) return s;
   for(int k=0;k<4;k++){
     vec2 o=k==0?vec2(11.,27.72):k==1?vec2(-11.,63.):k==2?vec2(27.72,-11.):vec2(63.,11.);
     vec2 id=floor((p.xz-o)/84.+.5), d=p.xz-id*84.-o; float q=dot(d,d)+(p.y-7.5)*(p.y-7.5)*.6;
     s+=(mod(id.x+id.y+30.,3.)>.5?vec3(1.,.3,.55):vec3(.15,.8,1.))/(1.+q*.022)*smoothstep(900.,100.,q);
   }
-  if(p.z>255.){ vec3 c=.5+.5*cos(vec3(0.,2.1,4.2)+p.x*.045+sin(p.z*.05)*1.2); s+=c*c*.6*smoothstep(30.,0.,p.y); } // neon spill on the Strip
+  if(p.z>255.&&abs(p.x)<500.){ vec3 c=.5+.5*cos(vec3(0.,2.1,4.2)+p.x*.045+sin(p.z*.05)*1.2); s+=c*c*.6*smoothstep(30.,0.,p.y); } // neon spill on the Strip
   return s*2.1;
 }`;
 {

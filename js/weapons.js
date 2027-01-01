@@ -23,7 +23,7 @@ function nautilusGeo() {
 }
 
 const _w1 = V(), _w2 = V(), _w3 = V(), _w4 = V(), _w5 = V(), _wq = new THREE.Quaternion(), _wm = new THREE.Matrix4(), _wz = V(0, 0, 1);
-const SHOPS = [[-84, 27, 84], [252, 27, -84], [0, 27, 336], [-336, 27, -252]];
+const SHOPS = [[-84, 27, 84], [252, 27, -84], [0, 27, 336], [-336, 27, -252], ...OUTER_SHOPS];
 
 const Arms = {
   cur: 'teeth', ammo: {}, cd: 0, held: false, swing: 0, kick: 0, aimT: 0, lock: null, pick: [], shots: [], arcs: [], geo: {}, icon: {}, wheel: null, hinted: 0,
@@ -164,7 +164,7 @@ const Arms = {
     if (play && this.gun) { this.look = (this.look || 0) - dt; if (this.look < 0 && this.cur !== 'blade') { this.look = .08; this.aim(this.muzzle(_w3)); } if (this.pull || this.held && this.w.auto) { if (this.cd <= 0) { this.pull = false; this.fire(); } else if (this.cd > .25) this.pull = false; } } else this.pull = false;
     this.pose(); this.fly(dt); this.pickups(dt); for (const s of this.shops) { s.m.position.y = s.p.y + Math.sin(G.t * .8 + s.p.x) * .5; s.m.children[0].rotation.y = .78 + Math.sin(G.t * .3) * .3; // the spiral can be seen from every street
       s.m.visible = near(s.p, G.cam.pos, 420); }
-    if (play && this.atShop()) ui.phoneOnce('ammu', 'Cousin Hammer', 'Ammu-Nautilus! If it is legal, they do not sell it.');
+    if (play && this.atShop() && !Market.dealing()) ui.phoneOnce('ammu', 'Cousin Hammer', 'Ammu-Nautilus! If it is legal, they do not sell it.');
   },
   pose() { // hang the weapon by the right fin and point it where Vinnie aims
     const m = this.hold, id = this.cur; m.visible = this.gun; if (!m.visible) return; if (m.geometry !== this.geo[id]) m.geometry = this.geo[id]; const thrown = id === 'grenade' && this.cd > .25; m.scale.setScalar(thrown ? .001 : id === 'grenade' ? .9 : 1.15);
@@ -201,8 +201,8 @@ const Arms = {
   },
 
   // --- the shop -----------------------------------------------------------------------------------------
-  atShop() { return this.shops.some(s => near(s.p, P.pos, 15)); },
-  openShop() { if (W.stars) { ui.note('Closed', 'Come back without the police'); Sound.tone(220, 160, .2, 'square', .1); return; } P.vel.set(0, 0, 0); this.trigger(false); setMode('shop'); this.stock(); },
+  atShop() { return Market.dealing() || this.shops.some(s => near(s.p, P.pos, 15)); },
+  openShop() { const dim = Market.dealing(); document.querySelector('#shop h2').textContent = dim ? DIM.name : 'Ammu-Nautilus'; if (W.stars && !dim) { ui.note('Closed', 'Come back without the police'); Sound.tone(220, 160, .2, 'square', .1); return; } P.vel.set(0, 0, 0); this.trigger(false); setMode('shop'); this.stock(); },
   stock(focus) {
     $('shopcash').textContent = money(P.cash); $('shelf').innerHTML = ''; for (const id of SLOTS) {
       const w = WEAPONS[id]; if (!w.price) continue; const own = this.has(id), full = own && (!w.max || this.ammo[id] >= w.max), cost = own ? w.refill : w.price, b = document.createElement('button'); b.className = 'gun'; b.disabled = full || P.cash < cost; b.dataset.id = id;

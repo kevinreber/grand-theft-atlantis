@@ -11,6 +11,7 @@ const VOICES = {
   'Officer Ray': { like: /samantha|ava|allison|microsoft (aria|zira|jenny)/i, pitch: .95, rate: 1.04 },
   'DJ Cal Amari': { like: /rishi|gordon|lee\b|microsoft (ryan|george)/i, pitch: 1.02, rate: 1.08 },
   'Davy Jones': { like: /arthur|daniel|oliver|microsoft (george|ryan)/i, pitch: .5, rate: .84 },
+  'The Lamplighter': { like: /oliver|daniel|arthur|microsoft (george|ryan)/i, pitch: .42, rate: .78 },
   'Mort the Undertaker': { like: /daniel|arthur|oliver|microsoft (george|david)/i, pitch: .62, rate: .8 },
 };
 // Toy voices that ship with macOS. They ruin the mood.

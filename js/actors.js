@@ -37,6 +37,8 @@ const FX = {
 // --- shared movement helpers --------------------------------------------------------------
 const _a = V(), _b = V(), _c = V(), _d = V(), _m4 = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'YXZ'), _qq = new THREE.Quaternion(), _one = V(1, 1, 1), _hide = new THREE.Matrix4().makeScale(0, 0, 0);
 const pose = (o, yaw, pitch, roll = 0) => o.rotation.set(-pitch, yaw, roll, 'YXZ');
+const inWorld = (x, z, pad = 0) => x > WORLD.x0 + pad && x < WORLD.x1 - pad && z > WORLD.z0 + pad && z < WORLD.z1 - pad;
+const nearest = L => L.reduce((a, b) => a.distanceToSquared(P.pos) <= b.distanceToSquared(P.pos) ? a : b);
 const near = (a, b, r) => a.distanceToSquared(b) < r * r;
 // a point near the player but out of view, for topping up the crowd
 function offscreen(r0, r1) { const a = rnd() * TAU, r = rnd(r0, r1), x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r; if (r < 170) { _a.set(x - G.cam.pos.x, 0, z - G.cam.pos.z).normalize(); if (_a.x * Math.sin(G.cam.yaw) + _a.z * Math.cos(G.cam.yaw) > .35) return null; } return [x, z]; }
@@ -53,22 +55,25 @@ function makeCar(type, c) {
   const v = { type, d, c, group, body, dome, drv, pos: group.position, vel: V(), yaw: 0, pitch: 0, roll: 0, hp: d.hp, ai: 'traffic', spd: 0, want: rnd(13, 20), cd: 0, sink: 0 }; cars.push(v); return v;
 }
 function setDriver(v, on) { v.dome.visible = on; v.drv.visible = on; }
+// every place with traffic: the crossings run from -nx to nx and -nz to nz, PITCH apart, around (x, z)
+const GRIDS = [{ x: 0, z: 0, nx: ROADS, nz: ROADS }];
+const onGrid = (g, i, j) => Math.abs(i) <= g.nx && Math.abs(j) <= g.nz;
 function routeCar(v, ni, nj, dir) { v.ni = ni; v.nj = nj; v.dir = dir; }
 function laneTarget(v, out) { // drive on the right, heading for the next crossing
-  const d = v.dir, x = (v.ni) * PITCH, z = (v.nj) * PITCH; return out.set(x - DZ[d] * LANE, laneY(d), z + DX[d] * LANE);
+  const d = v.dir, g = v.grid || GRIDS[0], x = g.x + v.ni * PITCH, z = g.z + v.nj * PITCH; return out.set(x - DZ[d] * LANE, laneY(d) + (g === GRIDS[0] ? 0 : groundAt(v.pos.x + DX[d] * 7, v.pos.z + DZ[d] * 7)), z + DX[d] * LANE);
 }
 function placeTraffic(v) {
-  const o = offscreen(130, 280); if (!o) return false; const i = Math.round(o[0] / PITCH), j = Math.round(o[1] / PITCH), dir = rnd() * 4 | 0;
-  if (Math.abs(i) > ROADS || Math.abs(j) > ROADS) return false; const ni = i + DX[dir], nj = j + DZ[dir]; if (Math.abs(ni) > ROADS || Math.abs(nj) > ROADS) return false;
-  routeCar(v, ni, nj, dir); laneTarget(v, v.pos); v.pos.x -= DX[dir] * PITCH * rnd(.3, .9); v.pos.z -= DZ[dir] * PITCH * rnd(.3, .9);
+  const o = offscreen(130, 280); if (!o) return false; const g = GRIDS.reduce((a, b) => boxD(a, P.pos.x, P.pos.z) <= boxD(b, P.pos.x, P.pos.z) ? a : b); if (boxD(g, P.pos.x, P.pos.z) > 290) return false; const i = Math.round((o[0] - g.x) / PITCH), j = Math.round((o[1] - g.z) / PITCH), dir = rnd() * 4 | 0;
+  if (!onGrid(g, i, j)) return false; const ni = i + DX[dir], nj = j + DZ[dir]; if (!onGrid(g, ni, nj)) return false;
+  v.grid = g; if (v.type === 'cab') v.body.geometry = carGeo('cab', g.cab || v.c); routeCar(v, ni, nj, dir); laneTarget(v, v.pos); v.pos.x -= DX[dir] * PITCH * rnd(.3, .9); v.pos.z -= DZ[dir] * PITCH * rnd(.3, .9); if (g !== GRIDS[0]) v.pos.y = laneY(dir) + groundAt(v.pos.x, v.pos.z);
   for (const w of cars) if (w !== v && near(w.pos, v.pos, 14)) return false;
   v.yaw = Math.atan2(DX[dir], DZ[dir]); v.spd = v.want; v.vel.set(0, 0, 0); v.hp = v.d.hp; v.ai = 'traffic'; v.panic = 0; setDriver(v, true); return true;
 }
 const TRAFFIC = ['cab', 'cab', 'wagon', 'wagon', 'cuda', 'truck', 'wagon', 'cuda', 'cruiser', 'cab'];
 function initTraffic() {
   for (let i = 0; i < 38; i++) { const t = TRAFFIC[i % TRAFFIC.length], v = makeCar(t, pick(CARS[t].paint)); v.pos.set(0, -500, 0); v.ai = 'pool'; }
-  for (const [x, z, yaw] of POI.parked) { const t = pick(['cuda', 'wagon', 'cuda', 'cab', 'truck']), v = makeCar(t, pick(CARS[t].paint)); v.ai = 'parked'; v.home = [x, z, yaw]; v.pos.set(x, groundAt(x, z) + 1.9, z); v.yaw = yaw; setDriver(v, false); }
-  for (const j of POI.jails) for (const s of [-12, 12]) { const v = makeCar('cruiser', '#10141b'); v.ai = 'parked'; v.home = [j.x + s, j.z - 6, 0]; v.pos.set(j.x + s, 1.9, j.z - 6); setDriver(v, false); }
+  for (const [x, z, yaw, kind] of POI.parked) { const t = kind || pick(['cuda', 'wagon', 'cuda', 'cab', 'truck']), v = makeCar(t, kind ? CAB : pick(CARS[t].paint)); v.ai = 'parked'; v.home = [x, z, yaw]; v.pos.set(x, groundAt(x, z) + 1.9, z); v.yaw = yaw; setDriver(v, false); }
+  for (const j of POI.jails) for (const s of [-12, 12]) { const v = makeCar('cruiser', '#10141b'); v.ai = 'parked'; v.home = [j.x + s, j.z - 6, 0]; v.pos.set(j.x + s, groundAt(j.x + s, j.z - 6) + 1.9, j.z - 6); setDriver(v, false); }
 }
 function damageCar(v, n, byPlayer) {
   if (v.sink) return; v.hp -= n; if (v.hp < v.d.hp * .35 && rnd() < .5) FX.puff(v.pos, 1, 1, .6, 2.6, [.05, .05, .07], .6, 1.3);
@@ -91,7 +96,7 @@ function updateCar(v, dt) {
   else if (v.ai === 'traffic') {
     laneTarget(v, _a); const d = v.dir, left = (_a.x - v.pos.x) * DX[d] + (_a.z - v.pos.z) * DZ[d];
     if (left < 9) { // pick a way through the crossing
-      const o = [d, d, (d + 1) % 4, (d + 3) % 4].filter(q => Math.abs(v.ni + DX[q]) <= ROADS && Math.abs(v.nj + DZ[q]) <= ROADS), q = o.length ? pick(o) : (d + 2) % 4; routeCar(v, v.ni + DX[q], v.nj + DZ[q], q); laneTarget(v, _a);
+      const o = [d, d, (d + 1) % 4, (d + 3) % 4].filter(q => onGrid(v.grid || GRIDS[0], v.ni + DX[q], v.nj + DZ[q])), q = o.length ? pick(o) : (d + 2) % 4; routeCar(v, v.ni + DX[q], v.nj + DZ[q], q); laneTarget(v, _a);
     }
     let want = v.want * (v.panic > 0 ? 1.9 : 1); v.panic = Math.max(0, (v.panic || 0) - dt);
     // brake for whatever is ahead
@@ -99,7 +104,7 @@ function updateCar(v, dt) {
     want *= v.block; v.spd = damp(v.spd, want, want < v.spd ? 5 : 1.5, dt);
     // aim a little way down the lane so turns are smooth
     const ahead = 13; let tx, tz; if (DX[d]) { tx = v.pos.x + DX[d] * ahead; tz = _a.z; } else { tz = v.pos.z + DZ[d] * ahead; tx = _a.x; }
-    v.yaw += clamp(angDiff(v.yaw, Math.atan2(tx - v.pos.x, tz - v.pos.z)), -2.2 * dt, 2.2 * dt); const vy = clamp((_a.y - v.pos.y) * 1.2, -7, 7);
+    v.yaw += clamp(angDiff(v.yaw, Math.atan2(tx - v.pos.x, tz - v.pos.z)), -2.2 * dt, 2.2 * dt); const hill = v.grid && v.grid !== GRIDS[0] ? 2.4 : 1, vy = clamp((_a.y - v.pos.y) * 1.2 * hill, -7 * hill, 7 * hill);
     v.vel.multiplyScalar(Math.exp(-2.5 * dt)); v.pos.x += (Math.sin(v.yaw) * v.spd + v.vel.x) * dt; v.pos.z += (Math.cos(v.yaw) * v.spd + v.vel.z) * dt; v.pos.y += (vy + v.vel.y) * dt; v.pitch = damp(v.pitch, vy / 22, 4, dt); if (v.vel.lengthSq() > 4) collide(v.pos, 2);
   } else { v.vel.multiplyScalar(Math.exp(-1.6 * dt)); v.pos.addScaledVector(v.vel, dt); if (v.vel.lengthSq() > .1) collide(v.pos, 2); else if (v.ai === 'left') { v.idle = (v.idle || 0) + dt; if (v.idle > 40 && far > 200 * 200) { v.idle = 0; if (v.home) { v.ai = 'parked'; v.pos.set(v.home[0], groundAt(v.home[0], v.home[1]) + 1.9, v.home[1]); v.yaw = v.home[2]; v.hp = v.d.hp; } else v.ai = 'pool'; } } v.pitch = damp(v.pitch, 0, 1, dt); }
   pose(v.group, v.yaw, v.pitch, v.roll); v.group.position.y += 0;
@@ -129,8 +134,8 @@ function initCits() {
   for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < (CITIZENS[k].mode === 1 ? 8 : CAP); i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
 }
 function sidewalk(x, z, out) { // nearest-ish spot on a pavement
-  if (Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), Kraken.top(x, z), -150) + rnd(3, 14), z);
-  const s = pick([-1, 1]) * rnd(10, 13); if (rnd() < .5) x = Math.round(x / PITCH) * PITCH + s; else z = Math.round(z / PITCH) * PITCH + s; return out.set(x, rnd() < .75 ? rnd(1.8, 6) : rnd(8, 40), z);
+  const sf = inTown(x, z, 10); if (!sf && Math.max(Math.abs(x), Math.abs(z)) > CITY + 10) return out.set(x, Math.max(groundAt(x, z), Kraken.top(x, z), -150) + rnd(3, 14), z);
+  const s = pick([-1, 1]) * rnd(10, 13); if (rnd() < .5) x = Math.round(x / PITCH) * PITCH + s; else z = Math.round(z / PITCH) * PITCH + s; return out.set(x, (sf ? groundAt(x, z) : 0) + (rnd() < .75 ? rnd(1.8, 6) : rnd(8, 40)), z);
 }
 function spawnCit(c, x, z) { sidewalk(x, z, c.pos); collide(c.pos, 1.2); c.on = true; c.scare = 0; c.vel.set(0, 0, 0); newGoal(c); }
 function newGoal(c) { sidewalk(c.pos.x + rnd(-50, 50), c.pos.z + rnd(-50, 50), c.goal); }
@@ -139,7 +144,7 @@ function chompCit(c, eaten = true) { if (!c.on) return; FX.bubbles(c.pos, 26, 6,
 function updateCits(dt) {
   for (const m of citMesh) { m.count = 0; if (m.farBatch) m.farBatch.count = 0; }
   for (const c of cits) {
-    if (!c.on) { c.cd -= dt; if (c.cd < 0) { c.cd = rnd(.2, 1.2); const o = offscreen(60, 200); if (o && Math.max(Math.abs(o[0]), Math.abs(o[1])) < 860) spawnCit(c, o[0], o[1]); } continue; }
+    if (!c.on) { c.cd -= dt; if (c.cd < 0) { c.cd = rnd(.2, 1.2); const o = offscreen(60, 200); if (o && inWorld(o[0], o[1], 40)) spawnCit(c, o[0], o[1]); } continue; }
     const d2 = c.pos.distanceToSquared(P.pos); if (d2 > 250 * 250) { c.on = false; c.batch = null; continue; }
     let sp = c.k === 5 ? 2.6 : 4.2; c.scare -= dt;
     if (c.scare > 0) { _a.copy(c.pos).sub(c.from || P.pos); _a.y = Math.abs(_a.y) * .4 + 3; _a.normalize(); sp = 14; }
@@ -204,14 +209,14 @@ function spawnCop(type, x, y, z) {
 function removeCop(c) { const i = cops.indexOf(c); if (i < 0) return; cops.splice(i, 1); G.scene.remove(c.mesh); c.mesh.material.dispose(); if (c.cone) { G.scene.remove(c.cone); c.cone.material.dispose(); } for (const t of P.tethers) if (t.c === c) t.t = 0; }
 function hurtCop(c, n, shot) { c.hp -= n; c.stun = .7; FX.bubbles(c.pos, 18, 6, .4); FX.puff(c.pos, 3, 2, .6, 2.5, [.95, .4, .5], .5, .6); c.state = 'chase'; if (c.hp <= 0) { FX.bubbles(c.pos, 60, 10, .6); FX.flash(c.pos, 7, [.5, .8, 1]); drop(c.pos, 80); if ((c.type === 'mer' || c.type === 'orca') && rnd() < .4) Arms.drop('harpoon', c.pos, 4); crime(1.6, shot ? 'Shooting down an officer' : 'Eating an officer', true); removeCop(c); } else crime(shot ? Math.min(.95, n * .024) : .95, shot ? 'Shooting an officer' : 'Biting an officer', true); }
 function copWaypoint(c) { // where should this cop swim right now?
-  if (c.state === 'patrol') { if (near(c.pos, c.goal, 10) || rnd() < .02) { const a = rnd() * TAU; c.goal.set(clamp(c.pos.x + Math.sin(a) * 90, -820, 820), 0, clamp(c.pos.z + Math.cos(a) * 90, -820, 820)); c.goal.y = groundAt(c.goal.x, c.goal.z) + rnd(6, 26); } return c.goal; }
+  if (c.state === 'patrol') { if (near(c.pos, c.goal, 10) || rnd() < .02) { const a = rnd() * TAU; c.goal.set(clamp(c.pos.x + Math.sin(a) * 90, WORLD.x0 + 80, WORLD.x1 - 80), 0, clamp(c.pos.z + Math.cos(a) * 90, WORLD.z0 + 80, WORLD.z1 - 80)); c.goal.y = groundAt(c.goal.x, c.goal.z) + rnd(6, 26); } return c.goal; }
   if (c.sees) { if (c.type === 'manta') return _c.set(W.last.x, Math.min(W.last.y + 34, SURF - 12), W.last.z); if (c.type === 'sword') return c.cd < 1.4 ? _c.copy(P.pos).addScaledVector(P.vel, .35) : _c.copy(P.pos).add(_d.set(Math.sin(c.phase) * 38, 9, Math.cos(c.phase) * 38)); const a = Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) + .35, r = c.type === 'orca' ? 11 : 19; return _c.set(P.pos.x + Math.sin(a) * r, P.pos.y + Math.sin(c.phase * .1) * 3, P.pos.z + Math.cos(a) * r); }
   if (near(c.pos, c.goal, 9) || c.search !== W.sid) { c.search = W.sid; const r = Math.min(12 + W.evade * 5, 95), a = rnd() * TAU; c.goal.set(W.last.x + Math.sin(a) * r * rnd(.2, 1), 0, W.last.z + Math.cos(a) * r * rnd(.2, 1)); c.goal.y = Math.max(groundAt(c.goal.x, c.goal.z) + 4, W.last.y + rnd(-8, 14)); if (c.type === 'manta') c.goal.y = Math.min(W.last.y + 38, SURF - 12); }
   return c.goal;
 }
 function updateCops(dt) {
   rosterT -= dt; if (rosterT < 0) { // keep the right number of units in the area
-    rosterT = W.stars ? 1.1 : 3; const want = ROSTER[W.stars]; for (const k in COP) { const n = cops.filter(c => c.type === k).length; if (n < (want[k] || 0)) { const o = offscreen(W.stars ? 95 : 120, 190); if (o && Math.max(Math.abs(o[0]), Math.abs(o[1])) < 850) { const y = clamp(P.pos.y + rnd(0, 25), Math.max(groundAt(o[0], o[1]), Kraken.top(o[0], o[1])) + 6, SURF - 10); const c = spawnCop(k, o[0], y, o[1]); collide(c.pos, c.d.r); if (W.stars) c.state = 'chase'; } } else if (n > (want[k] || 0)) { const f = cops.find(c => c.type === k && !near(c.pos, P.pos, 130)); if (f) removeCop(f); } }
+    rosterT = W.stars ? 1.1 : 3; const want = ROSTER[W.stars]; for (const k in COP) { const n = cops.filter(c => c.type === k).length; if (n < (want[k] || 0)) { const o = offscreen(W.stars ? 95 : 120, 190); if (o && inWorld(o[0], o[1], 50)) { const y = clamp(P.pos.y + rnd(0, 25), Math.max(groundAt(o[0], o[1]), Kraken.top(o[0], o[1])) + 6, SURF - 10); const c = spawnCop(k, o[0], y, o[1]); collide(c.pos, c.d.r); if (W.stars) c.state = 'chase'; } } else if (n > (want[k] || 0)) { const f = cops.find(c => c.type === k && !near(c.pos, P.pos, 130)); if (f) removeCop(f); } }
     for (const c of [...cops]) if (!near(c.pos, P.pos, 330)) removeCop(c);
   }
   // how well hidden are we?
@@ -302,10 +307,10 @@ function initAmbient() {
   amb.j = new THREE.InstancedMesh(jellyGeo(), jellyMat(), 46); amb.j.frustumCulled = false; amb.j.renderOrder = 3; amb.jl = [...Array(46)].map((_, i) => { const x = sr(-780, 780), z = sr(-780, 780); amb.j.setColorAt(i, col(spick(['#e8b6c4', '#b9d3e6', '#cdb8de', '#dfe6d8']))); return [x, Math.max(groundAt(x, z), 0) + sr(35, 90), z, sr(1.5, 4.5), srand() * 6]; }); G.scene.add(amb.j);
   amb.sailback = sailbackMesh(); G.scene.add(amb.sailback);
   const wm = Real.mat(1); wm.uB.value.y = 0; amb.w = new THREE.Mesh(whaleGeo(), wm); amb.w.scale.setScalar(1.7); amb.w.frustumCulled = false; G.scene.add(amb.w);
-  Deep.init();
+  Deep.init(); Rift.init();
 }
 function updateAmbient(dt) {
-  Deep.update(dt);
+  Deep.update(dt); Rift.update(dt);
   for (const s of amb.s) { s.a += s.w * dt; const x = s.x + Math.sin(s.a) * s.r, z = s.z + Math.cos(s.a) * s.r; s.v = Math.atan2(Math.cos(s.a) * s.w, -Math.sin(s.a) * s.w); s.c.set(x, s.y + Math.sin(s.a * 2.3) * 7, z); }
   amb.f.forEach((f, i) => { _a.copy(f.s.c).add(f.o); _a.y += Math.sin(G.t + f.k); const d = f.p.distanceTo(P.pos); if (d < 13) _a.add(_b.copy(f.p).sub(P.pos).normalize().multiplyScalar(26 - d)); f.p.lerp(_a, 1 - Math.exp(-(d < 14 ? 5 : 2) * dt)); amb.m.setMatrixAt(i, _m4.compose(f.p, _qq.setFromEuler(_eu.set(0, f.s.v + Math.sin(G.t * 1.5 + f.k) * .25, 0)), _one)); }); amb.m.instanceMatrix.needsUpdate = true;
   amb.jl.forEach((j, i) => { const b = Math.sin(G.t * 1.4 + j[4]); amb.j.setMatrixAt(i, _m4.compose(_a.set(j[0] + Math.sin(G.t * .06 + j[4]) * 20, j[1] + b * 1.4 + Math.sin(G.t * .05 + j[4]) * 12, j[2]), _qq.identity(), _b.set(j[3] * (1 + b * .1), j[3] * (1 - b * .12), j[3] * (1 + b * .1)))); }); amb.j.instanceMatrix.needsUpdate = true;
@@ -322,7 +327,7 @@ function updateAmbient(dt) {
 // --- the player -----------------------------------------------------------------------------------------------------------
 let hero, seat;
 function initPlayer() { hero = HEROES.shark.make(); G.scene.add(hero.group); }
-function hurt(n, why) { if (G.mode !== 'play') return; P.hp -= n; P.hurtT = 0; ui.flash(); G.shake = Math.max(G.shake, .25); if (P.hp <= 0) lose('FILLETED', '#ff4a5e', 'You wake up at Mercy Reef. They kept some cash for stitches.', POI.hospitals[0], .15); }
+function hurt(n, why) { if (G.mode !== 'play') return; P.hp -= n; P.hurtT = 0; ui.flash(); G.shake = Math.max(G.shake, .25); if (P.hp > 0) return; const ward = nearest(POI.hospitals); lose('FILLETED', '#ff4a5e', `You wake up at ${ward.name || 'Mercy Reef'}. They kept some cash for stitches.`, ward, .15); }
 function hurtRide(n, why) { if (P.veh) damageCar(P.veh, n * 1.6); else hurt(n, why); }
 function lose(title, c, sub, at, fee) {
   if (G.mode !== 'play') return; G.mode = 'down'; G.slow = .3; War.fail(); Arms.down(title === 'NETTED'); W.seen = false; if (P.veh) leaveCar(true); ui.big(title, c, sub, 4.2); Sound.lose();
@@ -330,7 +335,7 @@ function lose(title, c, sub, at, fee) {
 }
 function findCar() { let b = null, bd = 9.5; for (const v of cars) { if (v.sink || v.ai === 'pool') continue; const d = v.pos.distanceTo(P.pos) - v.d.r * .5; if (d < bd) { bd = d; b = v; } } return b; }
 function useKey() {
-  if (Gladys.riding && Gladys.use()) return; if (SideJobs.accept() || Yard.accept() || Gladys.use()) return;
+  if (Gladys.riding && Gladys.use()) return; if (SideJobs.accept() || Yard.accept() || Market.accept() || Gladys.use()) return;
   if (Arms.atShop()) { Arms.openShop(); return; }
   if (P.veh) { leaveCar(false); return; } const v = findCar(); if (!v) return;
   const driven = v.drv.visible; setDriver(v, false); P.veh = v; const owned = v.owned; v.owned = true; v.ai = 'player'; v.vel.set(Math.sin(v.yaw) * v.spd * .5, 0, Math.cos(v.yaw) * v.spd * .5); P.vel.copy(v.vel); P.pos.copy(v.pos); P.yaw = v.yaw; P.pitch = 0; P.tethers = []; Sound.door(); FX.bubbles(v.pos, 24, 6, .4); G.stats.boosted++;
@@ -382,9 +387,16 @@ function updatePlayer(dt) {
   }
   for (const t of P.tethers) if (P.pos.distanceTo(t.c.pos) > 14) { _a.copy(t.c.pos).sub(P.pos).normalize(); _a.y *= .2; P.vel.addScaledVector(_a, dt * 20); }
   // the Expressway
-  P.stream = 0; { let bi = 0, bd = 1e9; for (let i = 0; i < 360; i += 3) { const d = STREAM_PTS[i].distanceToSquared(P.pos); if (d < bd) { bd = d; bi = i; } } if (bd < 700) { for (let i = bi - 3; i <= bi + 3; i++) { const j = (i + 360) % 360, d = STREAM_PTS[j].distanceToSquared(P.pos); if (d < bd) { bd = d; bi = j; } } if (bd < 110) { P.stream = 1; const T = STREAM_TAN[bi]; P.vel.addScaledVector(T, dt * 120); P.vel.addScaledVector(_a.copy(STREAM_PTS[bi]).sub(P.pos), dt * 3.2); if (P.vel.length() > 92) P.vel.setLength(92); if (!mag) { P.yaw += angDiff(P.yaw, Math.atan2(T.x, T.z)) * dt * 3; } ui.phoneOnce('stream', 'Cousin Hammer', "That's the Gulf Stream Expressway. Ride it and you can cross the whole map in no time."); } } }
+  P.stream = 0; for (const L of STREAMS) {
+    const n = L.pts.length; let bi = 0, bd = 1e9; for (let i = 0; i < n; i += 3) { const d = L.pts[i].distanceToSquared(P.pos); if (d < bd) { bd = d; bi = i; } } if (bd > 700) continue;
+    for (let i = bi - 3, e = bi + 3; i <= e; i++) { const j = (i + n) % n, d = L.pts[j].distanceToSquared(P.pos); if (d < bd) { bd = d; bi = j; } } if (bd > 110) continue;
+    P.stream = 1; const T = L.tan[bi]; _a.copy(L.pts[bi]).sub(P.pos);
+    if (L.long && !(mag && want.dot(T) < .6)) P.vel.lerp(_a.multiplyScalar(6).addScaledVector(T, L.top), 1 - Math.exp(-2.6 * dt)); // the Conveyor holds on round the bends, unless you swim across it
+    else { P.vel.addScaledVector(T, dt * L.push); P.vel.addScaledVector(_a, dt * 3.2); } if (P.vel.length() > L.top) P.vel.setLength(L.top); if (!mag) { P.yaw += angDiff(P.yaw, Math.atan2(T.x, T.z)) * dt * 3; }
+    if (L.long) Outer.ride(L, bi); else ui.phoneOnce('stream', 'Cousin Hammer', "That's the Gulf Stream Expressway. Ride it and you can cross the whole map in no time."); break;
+  }
   // the edge of the world is a strong current
-  const e = Math.max(Math.abs(P.pos.x), Math.abs(P.pos.z)); if (e > 845) { const k = (e - 845) * 2.4 * dt; if (Math.abs(P.pos.x) > 845) P.vel.x -= Math.sign(P.pos.x) * k; if (Math.abs(P.pos.z) > 845) P.vel.z -= Math.sign(P.pos.z) * k; if (e > 860) ui.noteOnce('edge', 'The current out here is too strong', 'Atlantis is behind you'); P.pos.x = clamp(P.pos.x, -888, 888); P.pos.z = clamp(P.pos.z, -888, 888); }
+  { const ex = Math.max(WORLD.x0 + 55 - P.pos.x, 0) - Math.max(P.pos.x - WORLD.x1 + 55, 0), ez = Math.max(WORLD.z0 + 55 - P.pos.z, 0) - Math.max(P.pos.z - WORLD.z1 + 55, 0); P.vel.x += ex * 2.4 * dt; P.vel.z += ez * 2.4 * dt; if (Math.max(Math.abs(ex), Math.abs(ez)) > 15) ui.noteOnce('edge', 'The current out here is too strong', 'There is nothing but open ocean beyond'); P.pos.x = clamp(P.pos.x, WORLD.x0 + 12, WORLD.x1 - 12); P.pos.z = clamp(P.pos.z, WORLD.z0 + 12, WORLD.z1 - 12); }
   const pre = P.vel.length(); P.pos.addScaledVector(P.vel, dt); const n = collide(P.pos, v ? v.d.r * .8 : 1.45);
   if (n) { const into = -P.vel.dot(n); if (into > 0) { P.vel.addScaledVector(n, into * (v ? 1.25 : 1)); if (v && into > 17) { damageCar(v, (into - 14) * .8); G.shake = Math.max(G.shake, into / 60); Sound.hit(); FX.bubbles(P.pos, 12, 5, .3); } } }
   // hitting residents, cops and other cars with a car
@@ -393,9 +405,9 @@ function updatePlayer(dt) {
     for (const w of cars) if (w !== v && w.ai !== 'pool' && near(w.pos, P.pos, v.d.r + w.d.r * .8)) { _a.copy(w.pos).sub(P.pos).normalize(); const f = P.vel.dot(_a) - w.vel.dot(_a); w.pos.addScaledVector(_a, .15); if (f > 3) { w.vel.addScaledVector(_a, f * .9); P.vel.addScaledVector(_a, -f * .55); Sound.hit(); G.shake = Math.max(G.shake, f / 70); FX.bubbles(_b.copy(P.pos).lerp(w.pos, .5), 14, 6, .35); damageCar(w, f * 1.1, true); damageCar(v, f * .5); if (w.ai === 'traffic') w.panic = 5; if (w.d.cop && !w.sink) crime(.6, 'Ramming a cruiser'); } }
   }
   // busted: roped up and nearly still with a cop on top of you
-  if (playing && !v && grabber && grabber.type !== 'sword' && grabber.type !== 'manta' && P.vel.length() < 9 && W.stars && (P.tethers.length > 1 || P.vel.length() < 4)) { P.net += dt; if (P.net > 2.4) lose('NETTED', '#5aa0ff', 'A night in the tank. The A.P.D. thanks you for your donation.', POI.jails[0], .1); } else P.net = Math.max(0, P.net - dt * 1.5);
+  if (playing && !v && grabber && grabber.type !== 'sword' && grabber.type !== 'manta' && P.vel.length() < 9 && W.stars && (P.tethers.length > 1 || P.vel.length() < 4)) { P.net += dt; if (P.net > 2.4) lose('NETTED', '#5aa0ff', 'A night in the tank. The A.P.D. thanks you for your donation.', nearest(POI.jails), .1); } else P.net = Math.max(0, P.net - dt * 1.5);
   // respray shops
-  for (const s of POI.sprays) if (v && near(s, P.pos, 7) && !G.sprayCd) { G.sprayCd = 1; if (P.cash < 100) { ui.note("Inky's Respray", 'Come back with S$100'); setTimeout(() => G.sprayCd = 0, 4000); } else { G.mode = 'down'; P.vel.set(0, 0, 0); ui.fade(() => { P.cash -= 100; v.c = v.d.cop ? pick(CARS.cuda.paint) : pick(['#ff3d5a', '#ffd23d', '#22d3c5', '#7a4dff', '#ff7a2e', '#f4f6f2', '#2f9bff', '#ff5fc0']); v.body.geometry = carGeo(v.type, v.c); v.hp = v.d.hp; P.pos.set(s.x, 5, s.z + 15); P.yaw = G.cam.yaw = 0; if (W.stars) clearWanted('FRESH PAINT'); else ui.note("Inky's Respray", 'Good as new, S$100'); FX.puff(P.pos, 12, 5, 1, 6, [1, .35, .85], .5, 1.6); G.mode = 'play'; ui.stats(); setTimeout(() => G.sprayCd = 0, 9000); }); } }
+  for (const s of POI.sprays) if (v && near(s, P.pos, 7) && !G.sprayCd) { G.sprayCd = 1; if (P.cash < 100) { ui.note("Inky's Respray", 'Come back with S$100'); setTimeout(() => G.sprayCd = 0, 4000); } else { G.mode = 'down'; P.vel.set(0, 0, 0); ui.fade(() => { P.cash -= 100; v.c = v.d.cop ? pick(CARS.cuda.paint) : pick(['#ff3d5a', '#ffd23d', '#22d3c5', '#7a4dff', '#ff7a2e', '#f4f6f2', '#2f9bff', '#ff5fc0']); v.body.geometry = carGeo(v.type, v.c); v.hp = v.d.hp; P.pos.set(s.x, s.y, s.z + 15); P.yaw = G.cam.yaw = 0; if (W.stars) clearWanted('FRESH PAINT'); else ui.note("Inky's Respray", 'Good as new, S$100'); FX.puff(P.pos, 12, 5, 1, 6, [1, .35, .85], .5, 1.6); G.mode = 'play'; ui.stats(); setTimeout(() => G.sprayCd = 0, 9000); }); } }
   // bite follow-through
   P.biteCd = Math.max(0, P.biteCd - dt); P.inkCd = Math.max(0, P.inkCd - dt); P.bite = Math.max(0, P.bite - dt * 2.6); if (P.lock) { P.lock.t -= dt; if (resolveBite(P.lock) || P.lock.t < 0) P.lock = null; }
   // pose the model
