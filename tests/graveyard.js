@@ -10,6 +10,7 @@
     const z = { 'SHIP HAPPENS': .24, 'SHIP HAPPENS ': -.25 }[name] || 0;
     const start = V(0, h.mid ? 0 : h.H * .5, z * h.L).applyMatrix4(h.m);
     start.y = Math.max(start.y, groundAt(start.x, start.z) + 2.2);
+    ok(moved(start, 1.5) < 3, name + ' has no room inside'); collide(start, 1.5); // a clam may sit in the middle, and it is solid
     ok(coverAt(start) === 'wreck', name + ' does not hide you');
     const free = (i, j, k) => moved(probe.set(start.x + i * S, start.y + j * S, start.z + k * S), 1.5) < .35;
     const seen = new Set(['0,0,0']), queue = [[0, 0, 0]]; let out = false;

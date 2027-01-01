@@ -6,6 +6,7 @@
 // Leave out fixes and code changes that nobody would notice in the game.
 const NEWS = [
   { day: '2027-01-01', items: [
+    ['Solid as a rock', 'You can no longer swim through buildings, rocks, coral, cars or other creatures. Shipwrecks, the temple, kelp and your other hiding places are still open.'],
     ['Look in the windows', 'Flats, offices, bars and shops now have furnished rooms behind the glass, and some have residents at home. Swim past at night to see who left the lights on.'],
     ['A richer sea bed', 'Sand, rock, stone, steel and wood have far more detail up close, and natural corals replace the candy-coloured ones.'],
     ["Barnaclysm's blue beam", 'The walking volcano has a new attack. When the blue glow climbs from tail to neck, boost sideways or take cover.'],
