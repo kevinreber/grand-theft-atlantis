@@ -2,7 +2,7 @@
 // A drowned harbour pilot. Reuse the adult mesh for the face, cropping
 // at the collar before adding the salt beard, watch cap and pea coat.
 function lockerCaptain() {
-  const coat='#18323c', trim='#52696b', brass='#bc965e', boot='#241e20', g=[];
+  const coat='#18323c', trim='#52696b', brass='#bc965e', boot='#241e20', g=[], leather=[.35,.35,0,0], metal=[0,0,1,.6], on=(m,q)=>Real.as(m,q)[0];
   const face=merBody(3,[]).scale(2,2,2).translate(0,1.59-.947*2.5,-3.15);
   const p=face.attributes.position, colors=face.attributes.color, keep=[];
   for(let i=0;i<p.count;i++){
@@ -14,42 +14,42 @@ function lockerCaptain() {
     if(tri.every(j=>p.getY(j)>1.09 && p.getZ(j)>-.539 && Math.abs(p.getX(j))<.46)) keep.push(...tri);
   }
   face.setIndex(keep);
-  g.push(face.toNonIndexed());
+  g.push(on([.6,0,0,0],face.toNonIndexed()));
   const wool=(z,a,x)=>col(coat).lerp(col(trim),.12+.08*Math.cos(27*x+z*3));
-  g.push(solidLoft([[-1.24,.78,.54],[-.8,.71,.49],[-.28,.59,.43],[.5,.79,.48],[.82,.81,.41],[1,.44,.34]],30,36,wool).rotateX(-Math.PI/2),
-    cyl(.64,.67,.18,32,boot,mat(0,-.27,0,0,0,0,1,1,.75)),
-    box(.23,.14,.054,brass,mat(0,-.27,.495)),
-    cyl(.48,.42,.39,32,coat,mat(0,1.05,-.09)),
-    ball(1,coat,mat(0,1.97,-.07,-.13,0,0,.437,.31,.525),32),
-    cyl(.44,.45,.155,40,'#293c44',mat(0,1.898,-.041,-.12,0,0,1,1,1.19)),
-    ball(1,boot,mat(0,1.849,.45,.08,0,0,.42,.034,.27),28),
-    ball(.09,brass,mat(0,1.978,.485,0,0,0,1,1,.33),16));
+  g.push(on(M_CLOTH,solidLoft([[-1.24,.78,.54],[-.8,.71,.49],[-.28,.59,.43],[.5,.79,.48],[.82,.81,.41],[1,.44,.34]],30,36,wool).rotateX(-Math.PI/2)),
+    on(leather,cyl(.64,.67,.18,32,boot,mat(0,-.27,0,0,0,0,1,1,.75))),
+    on(metal,box(.23,.14,.054,brass,mat(0,-.27,.495))),
+    on(M_CLOTH,cyl(.48,.42,.39,32,coat,mat(0,1.05,-.09))),
+    on(M_CLOTH,ball(1,coat,mat(0,1.97,-.07,-.13,0,0,.437,.31,.525),32)),
+    on(M_CLOTH,cyl(.44,.45,.155,40,'#293c44',mat(0,1.898,-.041,-.12,0,0,1,1,1.19))),
+    on(leather,ball(1,boot,mat(0,1.849,.45,.08,0,0,.42,.034,.27),28)),
+    on(metal,ball(.09,brass,mat(0,1.978,.485,0,0,0,1,1,.33),16)));
   for(const s of [-1,1]){
     const x=s*.141;
-    g.push(ball(.072,'#233e40',mat(x,1.59,.3),16),
-      ball(.032,lit('#73fadb',2),mat(x,1.59,.368),12),
-      taper([[s*.045,1.656,.37],[s*.16,1.683,.354],[s*.256,1.66,.29]],.032,.008,trim),
-      taper([[s*.31,1.06,.22],[s*.5,.83,.342],[s*.16,.1,.463]],.129,.015,trim),
-      taper([[s*.68,.71,0],[s*.886,.19,.044],[s*.93,-.29,.21]],.236,.16,coat,20,14),
-      cyl(.185,.168,.24,18,boot,mat(s*.93,-.34,.23,-.41)),
-      cyl(.19,.19,.039,18,brass,mat(s*.93,-.29,.213,-.41)),
-      ball(1,boot,mat(s*.93,-.586,.313,-.28,0,0,.13,.215,.13)),
-      taper([[s*.34,-.85,0],[s*.38,-1.55,.06],[s*.44,-2.45,0]],.245,.167,'#202736'),
-      cyl(.218,.17,.75,20,boot,mat(s*.435,-2.15,0)),
-      ball(1,boot,mat(s*.44,-2.54,.128,0,s*.12,0,.207,.185,.39),18));
-    for(let i=0;i<5;i++) g.push(ball(.043,brass,mat(s*.25,.61-i*.36,i===2?.463:.477),10));
+    g.push(on(M_HIDE,ball(.072,'#233e40',mat(x,1.59,.3),16)),
+      on(M_SMOOTH,ball(.026,lit('#73fadb',2),mat(x,1.59,.368),12)),
+      on(M_CLOTH,taper([[s*.045,1.656,.37],[s*.16,1.683,.354],[s*.256,1.66,.29]],.032,.008,trim)),
+      on(M_CLOTH,taper([[s*.31,1.06,.22],[s*.5,.83,.342],[s*.16,.1,.463]],.129,.015,trim)),
+      on(M_CLOTH,taper([[s*.68,.71,0],[s*.886,.19,.044],[s*.93,-.29,.21]],.236,.16,coat,20,14)),
+      on(leather,cyl(.185,.168,.24,18,boot,mat(s*.93,-.34,.23,-.41))),
+      on(metal,cyl(.19,.19,.039,18,brass,mat(s*.93,-.29,.213,-.41))),
+      on(leather,ball(1,boot,mat(s*.93,-.586,.313,-.28,0,0,.13,.215,.13))),
+      on(M_CLOTH,taper([[s*.34,-.85,0],[s*.38,-1.55,.06],[s*.44,-2.45,0]],.245,.167,'#202736')),
+      on(leather,cyl(.218,.17,.75,20,boot,mat(s*.435,-2.15,0))),
+      on(leather,ball(1,boot,mat(s*.44,-2.54,.128,0,s*.12,0,.207,.185,.39),18)));
+    for(let i=0;i<5;i++) g.push(on(metal,ball(.043,brass,mat(s*.25,.61-i*.36,i===2?.463:.477),10)));
     for(let i=0;i<32;i++){
       const t=i/32, a=.03+.28*t, z=.425-.254*t*t;
-      g.push(taper([[s*a,1.35+.181*t,z-.09],[s*a,1.29,z+.042],[s*a*.86,1.09,z+.094],
+      g.push(on(M_HIDE,taper([[s*a,1.35+.181*t,z-.09],[s*a,1.29,z+.042],[s*a*.86,1.09,z+.094],
         [s*(a*.64+.04*Math.sin(i)),.82+.27*t+.09*Math.sin(i*4),.53-.18*t]],.049,.005,
-        ['#74968c','#476969','#73968a','#597976'][i%4],12,5));
+        ['#74968c','#476969','#73968a','#597976'][i%4],12,5)));
     }
   }
-  return merge(g);
+  return Real.weld(g);
 }
 
 function whiteWhale() {
-  const ivory=col('#eee6d4'), grey=col('#788893');
+  const ivory=col('#d6cdb9'), grey=col('#788893');
   const hide=(z,a,x,y)=>{
     const fold=Math.sin(z*7+2*Math.sin(y*2)+x)*smooth(5,-3,z);
     const scars=smooth(.84,.99,Math.cos(5*y+2*z+.5*Math.cos(z)))*smooth(8,12,z);
@@ -67,11 +67,10 @@ function whiteWhale() {
       solidLoft([[-4,.08,.05],[-3,.67,.22],[-1,1,.36],[1,.71,.27]],22,14,hide)
         .rotateY(-s*.57).rotateZ(-s*.46).translate(s*3,-1.8,5.6),
       ball(1,'#697379',mat(s*3.796,-1.31,7.3,0,0,-s*.32,.21,.34,.57),22),
-      ball(.207,BLACK,mat(s*3.948,-1.34,7.3),18),
-      ball(.048,ivory,mat(s*4.115,-1.25,7.34)),
+      ball(.15,'#120d0a',mat(s*3.97,-1.34,7.3),18),
       taper([[s*3.65,-1.64,8],[s*2.46,-2.52,10],[s*1.53,-2.55,13],[s*.82,-2.53,15.64]],.082,.038,'#514949'));
   }
-  return merge(g);
+  Real.as(M_HIDE,g); return Real.weld(g);
 }
 
 // A coral lunch counter and a pineapple garden float beside the old pier.
@@ -112,8 +111,8 @@ const Locker = {
     this.pier = place(bellPier(), pier);
     colCyl(pier.x,pier.z,18,pier.y-1,pier.y);
     colCyl(pier.x-8,pier.z-3,5,pier.y,pier.y+7);
-    this.jones = place(lockerCaptain(),pier.clone().add(V(0,3,5)));
-    this.whale = place(whiteWhale(),whale,bodyMat(1)); this.whale.material.uB.value.y = .38;
+    this.jones = place(lockerCaptain(),pier.clone().add(V(0,3,5)),Real.mat());
+    this.whale = place(whiteWhale(),whale,Real.mat(1)); this.whale.material.uB.value.y = .38;
     this.nodes = [this.jones.position,whale.clone().add(V(-6,0,7)),
       kPt(-185,0,122),kPt(150,0,-20),kPt(KEYE.s-14,-KEYE.w-38,KEYE.y+26),this.jones.position]; // over its back, in front of its arms, then eye to eye
     const ring = new THREE.TorusGeometry(3,.24,8,40);

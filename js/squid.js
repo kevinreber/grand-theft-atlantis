@@ -5,19 +5,19 @@
 // ---------------------------------------------------------------------------
 const SQ = { size: 1.25, hp: 700, reach: 38, prize: 1500 };
 function squidGeo() {
-  const red = col('#ac4c3e'), dark = col('#43182d'), pale = col('#f0b8a8');
-  const hide = (z, a, x, y) => red.clone().lerp(dark, .4 * noise(z * .9 + 40, a * 3) + .31 * noise(x * 6 + z * 3, y * 6) + .25 * smooth(1, 0, a)).lerp(pale, .6 * smooth(1.9, 3, a));
+  const red = col('#b85240'), dark = col('#4f2229'), pale = col('#d3a692');
+  const hide = (z, a, x, y) => red.clone().lerp(dark, .55 * smooth(.35, .8, noise(z * 2.6 + 40, a * 7 + 9)) + .3 * noise(z * .9 + 40, a * 3) + .31 * noise(x * 6 + z * 3, y * 6) + .25 * smooth(1, 0, a)).lerp(pale, .6 * smooth(1.9, 3, a));
   const g = [solidLoft([[-22, .05, .05], [-20.5, .55, .5], [-15, 2, 1.8], [-8, 3, 2.75], [-3, 2.95, 2.75], [-.6, 2.5, 2.3], [0, 2, 1.8]], 115, 56, hide), solidLoft([[-1.5, 1.5, 1.4], [0, 1.75, 1.6], [1.4, 2, 1.7], [2.8, 1.7, 1.5], [3.6, 1.1, 1]], 24, 28, hide),
     ball(1, dark, mat(0, 0, 3.5, 0, 0, 0, .8, .8, .7), 12), cyl(.45, .8, 2.4, 12, pale, mat(0, -1.9, 1, Math.PI / 2 + .2))];
   const wing=solidLoft([[-22.23,.01,.02],[-21,2.65,.22],[-18.9,5.47,.42],[-17.6,5.87,.32],[-15.8,4.1,.28],[-13,1.12,.2]],40,18,hide);
   g.push(wing);
   for (const s of [-1, 1]) {
-    g.push(ball(1.23, dark, mat(s*1.69,.28,1.4,0,0,0,.59,1,1),28),
-      ball(1.05,'#a78864',mat(s*1.926,.29,1.46,0,0,0,.54,1,1),28),
+    g.push(...Real.as(M_SMOOTH, ball(1.23, dark, mat(s*1.69,.28,1.4,0,0,0,.59,1,1),28),
+      ball(1.05,'#8b7440',mat(s*1.926,.29,1.46,0,0,0,.54,1,1),28),
       ball(.87,BLACK,mat(s*2.12,.29,1.47,0,0,0,.53,1,1),26),
-      ball(.108,lit('#acf4ff',2.3),mat(s*2.53,.6,1.69),10));
+      ball(.06,lit('#acf4ff',2),mat(s*2.53,.6,1.69),8)));
   }
-  for (let i = 0; i < 90; i++) { const z = -1.5 - hash2(i, 2) * 18, a = hash2(i, 7) * TAU, r = z > -8 ? 2.97 : 2.97 * Math.pow(clamp((z + 22) / 14, 0, 1), .62); g.push(ball(.09 + hash2(i, 4) * .1, lit(i % 3 ? '#4fe0ff' : '#ff6ad0', 4), mat(Math.sin(a) * r, Math.cos(a) * r * .92, z), 5)); }
+  for (let i = 0; i < 90; i++) { const z = -1.5 - hash2(i, 2) * 18, a = hash2(i, 7) * TAU, r = z > -8 ? 2.97 : 2.97 * Math.pow(clamp((z + 22) / 14, 0, 1), .62); g.push(...Real.as(M_SMOOTH, ball(.06 + hash2(i, 4) * .07, lit(i % 3 ? '#4fe0ff' : '#ff6ad0', 3.4), mat(Math.sin(a) * r, Math.cos(a) * r * .92, z), 5))); }
   for (let i = 0; i < 8; i++) {
     const a = (i + .5) / 8 * TAU, x = Math.sin(a), y = Math.cos(a), at = (r, z) => [x * r, y * r, z], L = 13 + (i % 3) * 1.5;
     const path=[at(1,3),at(1.7,5),at(1.8,9),at(1.25,3+L*.8),at(.9,3+L)];
@@ -33,13 +33,13 @@ function squidGeo() {
       }
     }
   }
-  return merge(g);
+  for (const p of g) if (!p.userData.m) Real.as(M_HIDE, p); return Real.weld(g);
 }
 // uS = sway phase, how far the arms spread, how bright the lights are, warning flash
 function squidMat() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.uS = { value: { x: 0, y: 0, z: 1, w: 0 } };
-  m.onBeforeCompile = s => {
-    s.uniforms.uS = m.uS; s.vertexShader = 'uniform vec4 uS; varying float vZ;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  const m = Real.mat(), skin = m.onBeforeCompile; m.uS = { value: { x: 0, y: 0, z: 1, w: 0 } };
+  m.onBeforeCompile = (s, r) => {
+    skin(s, r); s.uniforms.uS = m.uS; s.vertexShader = 'uniform vec4 uS; varying float vZ;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vZ=position.z; float q=clamp((position.z-3.2)/13.,0.,1.3), ar=atan(position.x,position.y); vec2 od=normalize(position.xy+vec2(.0001));
       transformed.xy+=od*(uS.y*7.*q*(1.35-q)+sin(uS.x-q*5.+ar*3.)*.8*q); transformed.xy+=vec2(cos(uS.x*.7-q*3.),sin(uS.x*.6-q*3.))*.9*q*q;
       float br=smoothstep(-1.,-9.,position.z)*smoothstep(-21.,-14.,position.z); transformed.xy*=1.+br*.09*sin(uS.x*1.3);
@@ -55,7 +55,7 @@ const Squid = {
   init(root) {
     this.root = root; const m = this.mesh = new THREE.Mesh(squidGeo(), squidMat()); m.frustumCulled = false; m.scale.setScalar(SQ.size); m.userData.nocast = true; root.add(m); this.u = m.material.uS.value; this.pos = m.position.set(ABYSS.x, -290, ABYSS.z); this.roam();
     // the two long tentacles are strings of short pieces, laid out every frame
-    const M = this.tents = new THREE.InstancedMesh(merge([cyl(1, 1, 1, 9, '#ac4c3e', mat(0, 0, 0, Math.PI / 2)), ball(1, '#ac4c3e', mat(0, 0, .45, 0, 0, 0, .99, .99, .7), 10), ball(1, '#ac4c3e', mat(0, 0, -.45, 0, 0, 0, .99, .99, .7), 10), ball(.42, lit('#5ff0ff', 2.6), mat(0, -.85, 0), 6)]), new THREE.MeshLambertMaterial({ vertexColors: true }), this.N * 2); M.frustumCulled = false; M.userData.nocast = true; root.add(M);
+    const M = this.tents = new THREE.InstancedMesh(Real.weld([Real.as(M_HIDE, cyl(1, 1, 1, 9, '#b85240', mat(0, 0, 0, Math.PI / 2)), ball(1, '#b85240', mat(0, 0, .45, 0, 0, 0, .99, .99, .7), 10), ball(1, '#b85240', mat(0, 0, -.45, 0, 0, 0, .99, .99, .7), 10)), Real.as(M_SMOOTH, ball(.25, lit('#5ff0ff', 2.6), mat(0, -.92, 0), 6))]), Real.mat(), this.N * 2); M.frustumCulled = false; M.userData.nocast = true; root.add(M);
     // what bites and shots can land on: the mantle, the middle and the head
     this.parts = [-14, -6, 2].map((z, i) => ({ squid: 1, z, r: [2.6, 3.8, 3][i] * SQ.size, pos: V(), vel: this.vel, get hp() { return Squid.hp; } })); this.place();
   },

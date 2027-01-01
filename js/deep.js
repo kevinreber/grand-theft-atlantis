@@ -71,67 +71,12 @@ const lit = (c, k = 3) => col(c).multiplyScalar(k); // vertex colours above 1 gl
 }
 
 // --- the animals -------------------------------------------------------------------------
-// forward is +z
-function anglerGeo() {
-  const skin = col('#4a3040'), dark = col('#201520'), tooth = lit('#d9fff2', 1.25), blue = lit('#39e6ff', 3.4);
-  const g = [solidLoft([[-3, .1, .5], [-2.2, .4, .72], [-.9, 1.35, 1.5], [.4, 1.75, 1.85], [1.4, 1.6, 1.55, .28], [2, 1.3, .95, .75], [2.25, .8, .4, .95]], 40, 28, (z, a) => skin.clone().lerp(dark, smooth(1, 2.6, a) * .7 + noise(z * 3, a * 4) * .35)),
-    solidLoft([[-.4, 1.1, .5, -1], [.8, 1.55, .6, -1.15], [1.9, 1.45, .45, -1.05], [2.65, .9, .28, -.85], [2.85, .3, .1, -.8]], 24, 24, () => skin.clone().lerp(dark, .35)),
-    ball(1, '#2a0712', mat(0, -.25, 1.35, 0, 0, 0, 1.35, .85, .95), 14),
-    fin([-1.4, 0, .5, 0, -.2, 1.1, -1.5, .7], .1, 'yz', dark, mat(0, 1.35, -.9)), fin([0, .3, -1.5, 1.35, -1.2, 0, -1.5, -1.35, 0, -.3], .1, 'yz', dark, mat(0, 0, -2.7)),
-    taper([[0, 1.75, .7], [0, 3, 1.3], [0, 3.55, 2.7], [0, 3, 3.9], [0, 2.4, 4.3]], .13, .05, skin, 16, 6), ball(.36, lit('#8dfff0', 6), mat(0, 2.15, 4.35), 12)];
-  for (let i = 0; i < 6; i++) g.push(taper([[0, 2.15, 4.35], [Math.sin(i) * .35, 1.75, 4.35 + Math.cos(i) * .35], [Math.sin(i) * .5, 1.35, 4.35 + Math.cos(i) * .5]], .04, .015, blue, 5, 4));
-  for (let i = -4; i <= 4; i++) { const a = i * .27, l = .55 + (i & 1) * .4; g.push(cyl(.09, .01, l, 5, tooth, mat(Math.sin(a) * 1.15, .42 - l / 2 + Math.abs(i) * -.03, 1.35 + Math.cos(a) * .9, -.12)), cyl(.01, .09, l * 1.15, 5, tooth, mat(Math.sin(a) * 1.25, -.72 + l / 2, 1.5 + Math.cos(a) * 1.2, .14))); }
-  for (const s of [-1, 1]) { g.push(ball(.27, lit('#d6ffe9', 1.5), mat(s * 1.2, 1.05, 1.5), 10), ball(.13, BLACK, mat(s * 1.33, 1.08, 1.7), 8), fin([0, .3, s * 1.2, .1, s * 1.3, -.7, 0, -.4], .08, 'xz', dark, mat(s * 1.55, -.35, .1, 0, 0, -s * .4)));
-    for (let i = 0; i < 6; i++) g.push(ball(.07, blue, mat(s * (1.62 - Math.abs(i - 3) * .2), -.2 + Math.sin(i) * .15, .9 - i * .6), 5)); }
-  return merge(g);
-}
-// a long dragonfish with rows of lights, and a gulper eel that is mostly mouth
-function viperGeo() {
-  const b = col('#23364e'), g = [solidLoft([[-4.2, .03, .06], [-2.5, .16, .24], [0, .27, .4], [1.6, .32, .46], [2.4, .24, .3], [2.7, .06, .08]], 40, 14, (z, a) => b.clone().lerp(col('#6fa9c9'), .35 * (1 + Math.cos(a)) * .5)), fin([0, 0, -.9, .6, -.6, 0, -.9, -.6], .05, 'yz', b, mat(0, 0, -4)), fin([0, 0, -.7, 1.2, -.9, 0], .05, 'yz', b, mat(0, .35, 1))];
-  g.push(taper([[0, -.4, 2.2], [0, -1.2, 2.5], [0, -1.7, 3.1]], .04, .02, b, 8, 4), ball(.13, lit('#ff3d6e', 6), mat(0, -1.72, 3.12), 7));
-  for (const s of [-1, 1]) { g.push(ball(.11, lit('#ff4058', 4), mat(s * .24, .14, 2.1), 7)); for (let i = 0; i < 17; i++) g.push(ball(.055, lit('#36c8ff', 5), mat(s * .2 * (1 - i * .035), -.27 + i * .008, 1.9 - i * .34), 4)); for (let i = 0; i < 3; i++) g.push(cyl(.035, .005, .5, 4, lit('#e8fff8', 1.3), mat(s * (.1 + i * .05), -.12, 2.55 - i * .14))); }
-  return merge(g);
-}
-function gulperGeo() {
-  const b = col('#2a1f3d'), g = [solidLoft([[-8, .02, .03], [-5, .09, .1], [-1.6, .22, .26], [0, .5, .55], [1, .95, .7, .1], [2.2, 1.05, .3, .55], [2.8, .4, .12, .7]], 50, 16, () => b), solidLoft([[-.4, .4, .4, -.3], [.8, 1.15, .95, -.85], [2, 1.25, .8, -1.1], [2.9, .7, .2, -.75]], 20, 18, (z, a) => col('#3d2850').lerp(col('#a04a78'), smooth(1.6, 0, a) * .6))];
-  g.push(ball(.22, lit('#ff4fa8', 6), mat(0, 0, -8), 8)); for (let i = 0; i < 12; i++) g.push(ball(.05, lit('#ff7ac0', 4), mat(0, .22 - i * .012, -1.6 - i * .5), 4)); for (const s of [-1, 1]) g.push(ball(.1, lit('#dffcff', 2), mat(s * .5, .82, 2.35), 6));
-  return merge(g);
-}
-function lanternGeo() {
-  const b = col('#5d7f96'), g = [solidLoft([[-.75, .03, .08], [-.25, .13, .22], [.3, .16, .26], [.68, .06, .1]], 10, 8, (z, a) => b.clone().lerp(col('#c6e4ee'), smooth(1, 2.4, a))), fin([0, 0, -.4, .3, -.25, 0, -.4, -.3], .02, 'yz', b, mat(0, 0, -.65))];
-  for (const s of [-1, 1]) { g.push(ball(.07, lit('#d8fff4', 2.5), mat(s * .12, .06, .45), 4)); for (let i = 0; i < 4; i++) g.push(ball(.045, lit('#3fd8ff', 6), mat(s * .12, -.12, .35 - i * .25), 4)); }
-  return merge(g);
-}
-// crown jellyfish: a skirted bell, a ring of lights and long arms
-function deepJellyGeo() {
-  const g = [paint(new THREE.SphereGeometry(1, 26, 12, 0, TAU, 0, 1.75), (x, y) => col('#fff').multiplyScalar(.28 + .5 * smooth(.6, -.2, y))), paint(new THREE.SphereGeometry(.45, 12, 8), lit('#fff', 1.6), mat(0, .2, 0, 0, 0, 0, 1, .8, 1))];
-  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, x = Math.sin(a), z = Math.cos(a); g.push(ball(.065, lit('#fff', 4), mat(x, -.2, z), 5)); if (i % 3 === 0) for (let k = 1; k < 6; k++) { const e = k * .24; g.push(ball(.03, lit('#fff', 3.2), mat(x * Math.sin(e) * 1.01, Math.cos(e) * 1.01, z * Math.sin(e) * 1.01), 4)); }
-    if (i % 2) g.push(taper([[x * .95, -.2, z * .95], [x * 1.05, -1.4, z * 1.05], [x * .8, -3, z * .8], [x * .95, -4.6, z * .95]], .028, .008, (p, y) => lit('#fff', 1.1 + .9 * Math.max(0, Math.sin(y * 5))), 14, 4)); }
-  for (let i = 0; i < 4; i++) { const a = i * 1.57; g.push(taper([[Math.sin(a) * .2, 0, Math.cos(a) * .2], [Math.sin(a) * .35, -1, Math.cos(a) * .35], [Math.sin(a + .6) * .3, -2.4, Math.cos(a + .6) * .3]], .13, .03, col('#fff').multiplyScalar(.7), 10, 5)); }
-  return merge(g);
-}
-function isopodGeo() {
-  const g = [], c = col('#8b93b8'), d = col('#4a4f74'); for (let i = 0; i < 9; i++) { const w = [.55, .8, .95, 1, 1, .95, .85, .7, .5][i]; g.push(ball(1, i % 2 ? c : c.clone().lerp(d, .35), mat(0, .1, 1.3 - i * .33, 0, 0, 0, w, .52, .3), 12)); for (const s of [-1, 1]) { g.push(ball(.06, lit(i % 2 ? '#4dffb0' : '#39d0ff', 5), mat(s * w * .93, .2, 1.3 - i * .33), 5)); if (i > 0 && i < 8) g.push(taper([[s * w * .8, 0, 1.3 - i * .33], [s * (w + .35), -.05, 1.35 - i * .36], [s * (w + .5), -.5, 1.35 - i * .4]], .06, .02, d, 5, 4)); } }
-  for (const s of [-1, 1]) g.push(ball(.14, lit('#ffe08a', 2.4), mat(s * .35, .28, 1.5), 7), taper([[s * .2, .1, 1.5], [s * .7, .4, 2.2], [s * 1.2, .2, 2.7]], .04, .012, c, 7, 4)); return merge(g);
-}
-function spiderCrabGeo() {
-  const shell = col('#c0543a'), pale = col('#e8a98a'), g = [ball(1.3, (x, y) => shell.clone().lerp(pale, smooth(.1, -.6, y)), mat(0, 3, 0, 0, 0, 0, 1, .6, 1.15), 16)];
-  for (let i = 0; i < 12; i++) g.push(ball(.1, lit('#5dffd6', 4.5), mat(Math.sin(i * 2.4) * .8 * Math.sqrt(i / 12) * 1.3, 3.72 - i * .02, Math.cos(i * 2.4) * Math.sqrt(i / 12) * 1.1), 5));
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 4; i++) { const z = .8 - i * .55, k = z * 2.4; g.push(taper([[s * 1, 3, z], [s * 3, 4.6, k * .7], [s * 5.2, 3, k], [s * 6.2, .05, k * 1.15]], .22, .05, shell, 14, 6), ball(.17, lit('#39e6ff', 4), mat(s * 3, 4.62, k * .7), 6), ball(.13, lit('#39e6ff', 4), mat(s * 5.2, 3.05, k), 6)); }
-    g.push(taper([[s * .8, 3, 1], [s * 2, 3.7, 2.6], [s * 1.5, 2.4, 4.2]], .24, .2, shell, 12, 6), fin([0, 0, .32, .7, .1, 1.5, 0, .8, -.2, 1.4, -.34, .6], .2, 'xz', pale, mat(s * 1.5, 2.35, 4.1)), ball(.13, lit('#fff3b0', 3), mat(s * .4, 3.25, 1.45), 6));
-  }
-  return merge(g);
-}
-function deepShrimpGeo() {
-  const c = col('#e0523f'), g = [solidLoft([[-.8, .03, .04, -.35], [-.45, .12, .13, -.12], [.1, .17, .2, 0], [.6, .1, .12, 0], [.95, .01, .01, .12]], 14, 8, () => c), fin([0, 0, .2, -.35, -.2, -.35], .03, 'xz', c, mat(0, -.35, -.75))];
-  for (const s of [-1, 1]) g.push(taper([[s * .05, .05, .8], [s * .4, .4, 1.4], [s * .7, .1, 2.2]], .015, .006, '#ff9a7a', 6, 3), ball(.05, lit('#ffe08a', 4), mat(s * .1, .1, .7), 4)); for (let i = 0; i < 5; i++) g.push(ball(.045, lit('#5dc8ff', 6), mat(0, -.16 - i * .03, .3 - i * .2), 4), box(.02, .3, .02, c, mat(0, -.3, .3 - i * .18, .3))); return merge(g);
-}
-
+// Their shapes are in wildlife.js.
 // animals that swim in place of the swim wave: jellies pulse, crabs walk
 function deepMat(kind) {
-  const jelly = kind === 'jelly', m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: jelly, opacity: jelly ? .8 : 1, depthWrite: !jelly, side: jelly ? THREE.DoubleSide : THREE.FrontSide });
-  m.onBeforeCompile = s => {
+  const jelly = kind === 'jelly', m = jelly ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide }) : Real.mat(), skin = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    skin(s, r);
     s.vertexShader = 'varying float vY; varying float vId;\n' + s.vertexShader.replace('#include <begoververtex>', '#include <begoververtex>\nvY=position.y; vId=float(gl_InstanceID);\n' + (jelly
       ? 'float pu=sin(oT.x*1.5+vId*2.1), dn=max(0.,-position.y-.2); transformed.xz*=1.+pu*.13*smoothstep(.9,-.3,position.y)*(dn>0.?exp(-dn*.5):1.); transformed.x+=sin(position.y*1.3+oT.x*1.2+vId)*.1*dn; transformed.z+=cos(position.y*1.1+oT.x*.9+vId)*.1*dn;'
       : 'float lg=max(0.,abs(position.x)-1.1); float st=sin(oT.x*3.+position.z*2.6+sign(position.x)*1.57+vId); transformed.y+=max(0.,st)*min(lg,3.)*.13; transformed.z+=cos(oT.x*3.+position.z*2.6+sign(position.x)*1.57+vId)*min(lg,4.)*.08;'));
@@ -161,7 +106,7 @@ const Deep = {
 
   init() {
     const root = this.root = new THREE.Group(); G.scene.add(root); const flock = (geo, m, n) => { const M = new THREE.InstancedMesh(geo, m, n); M.frustumCulled = false; M.userData.nocast = true; root.add(M); return M; };
-    const fishM = a => { const m = bodyMat(0); m.uB.value.y = a; return m; }, at = (r, lo, hi) => { const [x, z] = abyssPt(rnd(0, TAU), Math.sqrt(rnd()) * r); return V(x, groundAt(x, z) + rnd(lo, hi), z); };
+    const fishM = a => { const m = Real.mat(0); m.uB.value.y = a; return m; }, at = (r, lo, hi) => { const [x, z] = abyssPt(rnd(0, TAU), Math.sqrt(rnd()) * r); return V(x, groundAt(x, z) + rnd(lo, hi), z); };
     for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(this.ag ??= anglerGeo(), fishM(.12)), p = i < 5 ? at(.5, 6, 70) : at(.5, 80, 180); m.frustumCulled = false; root.add(m); this.anglers.push({ name: 'angler', mesh: m, uB: m.material.uB.value, pos: m.position.copy(p), vel: V(), goal: p.clone(), yaw: rnd(0, TAU), pitch: 0, r: 1.9 * 1.25, hp: 70, cd: rnd(1, 3), lunge: 0, phase: rnd(0, 6), size: rnd(.95, 1.45), off: 0 }); }
     // drifters follow wide loops: [mesh, how many, loop radius, height, speed, scatter]
     const loop = (geo, amp, n, groups, r, lo, hi, sp, sc) => { const M = flock(geo, fishM(amp), n), S = [...Array(groups)].map((_, i) => ({ r: rnd(r * .45, r), y: lerp(lo, hi, (i + .5) / groups), w: sp / 70 * (i % 2 ? 1 : -1), a: rnd(0, TAU), e: rnd(.7, 1), c: V() })); return { M, S, F: [...Array(n)].map((_, i) => ({ s: S[i % groups], o: V(rnd(-sc, sc), rnd(-sc, sc) * .5, rnd(-sc, sc)), p: V(0, -999, 0), k: rnd(0, 6), z: rnd(.8, 1.3) })) }; };
