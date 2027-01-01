@@ -42,19 +42,18 @@ function leviathanGeo() {
     for(let i=0;i<12;i++){
       const u=i/11, z=lerp(13.4,32.3,u), x=lerp(6.48,2.5,u);
       const fang=i===3 || i===10;
-      const length=fang ? 11.8 : (i%2?4.1:5.9)*(.88+.21*hash2(i,2));
+      const length=fang ? 9.85 : (i%2?3.55:5.08)*(.88+.21*hash2(i,2));
       const reach=x+(fang?3.2:1.28);
       g.push([spike([[s*x,.46,z],[s*reach,-2,z+.47],
         [s*(reach+.21),-length*.76,z-.1],[s*reach,-length,z-length*.32]],
         fang?1.22:.79,root,enamel,13),0,[0,0,0,1]]);
-      const w=x-.81, h=i%3===1?5.6:3.94;
+      const w=x-.81, h=i%3===1?4.82:3.4;
       g.push([spike([[s*w,-4.1,z-1],[s*(w+.37),-2.35,z-.72],
         [s*w,h-3.66,z-2]],.72,root,bone,11),0,[1,0,0,1]]);
     }
     // Swept brow blades and a flared fan of torn gill membranes.
     g.push([spike([[s*5,5.1,24],[s*7.55,5.52,14],[s*9.4,9.2,2],
-      [s*12,13,-11],[s*16,14,-24]],2.3,back,'#839ba4',22)],
-      [spike([[s*5,-6,24],[s*6,-9,26],[s*7,-13,25],[s*7,-16,21]],1.4,side,bone,15),0,[1,0,0,1]]);
+      [s*12,13,-11],[s*16,14,-24]],2.3,back,'#839ba4',22)]);
     const fan=[];
     merFan(fan,9,u=>[s*7.8,6-11*u,9-5*u],
       u=>[s*(14+7*Math.sin(u*3.14)),15-27*u,-30+17*u+4*Math.cos(19*u)],

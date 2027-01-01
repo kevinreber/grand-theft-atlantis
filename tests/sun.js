@@ -10,15 +10,26 @@
     g.hurt(m, 1000, m.pos);
   }
   check(g.war?.t === t, 'pirate turf war');
+  const heights = new Map();
   for (let wave = 1; wave <= 3; wave++) {
     g.updateWar(4);
     const pirates = g.mem.filter(m => m.role === 'war');
     check(g.war.wave === wave && pirates.length, 'wave ' + wave);
     check(pirates.some(m => m.boss) === (wave === 3), 'captain timing');
-    for (const m of pirates) g.hurt(m, 1000, m.pos);
+    for (const m of pirates) {
+      const geo = m.mesh.geometry, scale = m.mesh.scale.y;
+      heights.set(geo, geo.userData.bodyHeight * scale);
+      if (m.boss) {
+        const box = geo.boundingBox;
+        check(Math.abs((box.max.y - box.min.y) * scale - 5.207) < .001, 'captain stands 17 feet 1 inch');
+      }
+      g.hurt(m, 1000, m.pos);
+    }
   }
   const models = [0, 1, 2, 3, 4, 5].map(i => g.geo["sun" + i]);
   check(new Set(models).size === 6 && models.every(m => m?.boundingSphere.radius > 0), "six pirate builds");
+  const ordered = [...heights.values()].sort((a,b) => a-b);
+  check(ordered.length === 6 && ordered.every((v,i) => !i || v-ordered[i-1] > .15), 'distinct heights');
   const cash = P.cash;
   g.updateWar(4);
   check(!g.war && P.cash === cash + 800, 'capture reward');

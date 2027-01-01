@@ -24,6 +24,13 @@ function sunBrand(color) {
 }
 
 const SUN_CREW=[0,1,3,4,5], SUN_CAPTAIN=2;
+// Standing heights in metres (incl. crest and sandals). The eel's trident
+// rises above his head, so use his body bounds alone to set his scale.
+const SUN_HEIGHT=[2.63,3.46,(17*12+1)*.0254,2.2,2.95,3.12];
+function corsairScale(rank,geometry){
+  return SUN_HEIGHT[rank]/geometry.userData.bodyHeight;
+}
+
 function corsairMaterial(_,rank){
   const m=new THREE.MeshLambertMaterial({vertexColors:true});
   m.clock={value:0};
@@ -64,6 +71,7 @@ function corsairGeo(rank) {
   const hair=oct?'#a63d12':'#17161d', bone='#eee2bf', gold='#d69e46', ink='#151523';
   const cloth=['#ffb627','#dbd5ac','#762222','#a6432a','#20222d','#1c2c4b'][rank];
   const skin=(x,y,z)=>flesh.clone().multiplyScalar(.74+.42*noise(x*38+y*17,z*21+y*9));
+  const gear=[];
   const g=[], oval=(x,y,z,w,h,d,c,tilt=0,n=12)=>g.push(ball(1,c,mat(x,y,z,0,0,tilt,w,h,d),n));
   const line=(c,r,t,...pts)=>g.push(taper(pts,r,t,c,9,7));
   const upright=(keys,c,n=20)=>solidLoft(keys,n,32,c).rotateX(-Math.PI/2);
@@ -143,19 +151,27 @@ function corsairGeo(rank) {
     if(ray) g.push(fin([.796,.459,1.376,-.173,1.129,-.058,.893,-.082],
       .057,'xz','#8c9a9f',mat(0,0,-.053,-Math.PI/2,0,0,s,s,1)));
     for(let j=0;j<(oct?3:1);j++){
-      const y=.59-j*.314, r=oct?.103:blue?.145:cap?.207:.168;
+      const y=.59-j*.314, r=oct?.091:blue?.139:cap?.179:saw?.138:.158;
       const elbow=oct?[s*(1.16-j*.086),y+.21-j*.24,.041]:[s*.9,y-.394,-.068];
       const hand=oct?[s*(1.41+j*.07),[1.225,.467,-.539][j],.237]:[s*(blue?.883:.964),cap?-.422:-.31,.29];
       const start=[s*(oct&&j?.478:.634),y,0];
-      line(skin,r,r*.65,start,elbow,hand);
-      oval(...elbow,r*.88,r*.96,r*.88,skin);
+      // A continuous contour from shoulder to wrist avoids overlapping joint spheres.
+      const curve=new THREE.CatmullRomCurve3([V(...start),V(...elbow),V(...hand)]);
+      const arm=new THREE.TubeGeometry(curve,24,1,10), points=arm.attributes.position;
+      const radii=oct?[1,.94,.88,.8,.72,.67,.59]:[1.08,1.07,1,.73,.86,.66,.48];
+      for(let i=0;i<=24;i++){
+        const centre=curve.getPointAt(i/24), k=Math.min(5,Math.floor(i/4));
+        const size=r*lerp(radii[k],radii[k+1],smooth(k,k+1,i/4));
+        for(let j=0;j<=10;j++){
+          const idx=i*11+j, v=V().fromBufferAttribute(points,idx).lerp(centre,1-size);
+          points.setXYZ(idx,v.x,v.y,v.z);
+        }
+      }
+      arm.computeVertexNormals();
+      g.push(paint(arm,skin));
       if(oct) oval(...start,r,r,r,skin);
       const up=oct&&j===0?1:-1;
       const [hx,hy,hz]=hand;
-      if(!oct){
-        oval(s*.81,.378,-.017,r,.251,r,skin,s*.49);
-        oval(s*.932,.04,.101,r*.91,.211,r*.944,skin);
-      }
       oval(hx,hy,hz,r*.72,r*.85,r*.59,skin);
       for(let f=-1.5;f<=1.5;f++) {
         const x=hx+f*r*.273;
@@ -170,7 +186,7 @@ function corsairGeo(rank) {
     }
     if(eel) continue;
     const pants=saw?'#384833':oct?print:ray?cloth:ink;
-    if(!blue) line(pants,.234,.155,[s*.215,-.392,0],[s*.277,-.763,.072],[s*.304,-1.147,0]);
+    if(!blue) line(pants,.221,.139,[s*.215,-.392,0],[s*.277,-.763,.072],[s*.304,-1.147,0]);
     line(cap?ink:skin,.143,.078,[s*.304,-1.104,0],[s*.322,-1.343,-.048],[s*.333,-1.727,-.144]);
     oval(s*.332,-1.738,-.014,.136,.1,.244,skin);
     oval(s*.332,-1.81,-.014,.152,.049,.266,'#43291b');
@@ -187,10 +203,12 @@ function corsairGeo(rank) {
       const v=path.getPointAt(.18+.817*i/18);
       oval(v.x-.048,v.y+.287-.011*i,v.z*.82-.071,.079,.173,.176,'#b37935',-.37);
     }
+    const start=g.length;
     // Lash a three-tined spear behind the right shoulder.
     line('#754129',.036,.036,[-.81,-1.49,-.48],[.74,1.497,-.48]);
     for(let i=-1;i<=1;i++) line('#b1bec1',.043,.004,[.708,1.41,-.48],
       [.824+.178*i,1.65-.089*i,-.48],[1.037+.19*i,2.07-.103*i-.129*Math.abs(i),-.48]);
+    gear.push(...g.splice(start));
     line(hair,.121,.01,[0,1.438,-.09],[.463,1.54,-.437],[.641,.912,-.811],[.951,.268,-.934]);
   }
   if(ray) for(const s of [-1,1]) line(ink,.059,.027,[s*.168,1.418,0],[s*.207,1.753,.085]);
@@ -211,7 +229,7 @@ function corsairGeo(rank) {
   if(blue) oval(0,1.643,-.064,.153,.157,.149,hair);
   if(oct) g.push(sunBrand('#91291a').scale(.093,.093,.093).translate(0,1.399,.308));
   if(oct) for(let j=-5;j<=5;j++) line('#c8c1bc',.107,.003,[j*.044,1.39,0],[j*.151,1.962-.019*j*j,-.077]);
-  const mesh=merge(g);
+  const mesh=merge(g.concat(gear));
   // Broaden the helmsman's lower face and draw out the sawshark's snout.
   const pos=mesh.attributes.position;
   for(let i=0;i<pos.count;i++){
@@ -221,14 +239,31 @@ function corsairGeo(rank) {
     const chest=smooth(-.36,.59,y)*smooth(1.06,.75,y);
     const face=smooth(.808,1.05,y)*smooth(.56,.34,Math.abs(x));
     const jaw=smooth(.86,.99,y)*smooth(1.31,1.05,y);
-    const width=1+chest*(cap?.242:ray?.19:saw?.109:0)-face*(blue?.174:cap?.149:.058);
+    const waist=smooth(-.58,-.21,y)*smooth(.46,-.12,y);
+    const width=1+chest*(cap?.125:ray?.108:saw?.071:0)-face*(blue?.153:cap?.17:.105)
+      -waist*(blue?.025:oct?.143:.091)*smooth(.79,.47,Math.abs(x));
     pos.setX(i,x*width*(1+jaw*(blue?.33:cap?.14:saw?-.13:0)));
     if(y<-.43 && (cap||saw)) pos.setX(i,x*(1+.253*smooth(-.43,-1.68,y)));
     if(saw) pos.setZ(i,z+.088*jaw*smooth(.06,.3,z));
-    if(cap||blue) pos.setY(i,y-(cap?.111:.181)*face*(y-.83));
+    // Raise the hips relative to the knee and reduce the head-to-body ratio.
+    const leg=Math.min(0,y+.36)*(eel?0:blue?.053:saw?.221:.146);
+    const head=face*(y-.83)*(cap?.224:blue?.17:.147);
+    pos.setY(i,y+leg-head);
   }
+  const breadth=[.689,.973,.828,.715,.796,.825][rank];
+  const depth=[.809,.984,.93,.793,.867,.897][rank];
+  mesh.scale(breadth,1,depth);
+  mesh.computeBoundingBox();
+  const body=mesh.boundingBox;
+  if(gear.length){
+    const count=pos.count-gear.reduce((n,part)=>n+part.attributes.position.count,0);
+    const bounds=new THREE.Box3(), point=V();
+    for(let i=0;i<count;i++) bounds.expandByPoint(point.fromBufferAttribute(pos,i));
+    mesh.userData.bodyHeight=bounds.max.y-bounds.min.y;
+  } else mesh.userData.bodyHeight=body.max.y-body.min.y;
+  mesh.userData.beltDepth=depth;
   mesh.computeBoundingSphere();
-  return mesh.scale(blue?1.13:oct?.827:saw?.88:1,blue?.887:oct?.85:cap?1.09:1,blue?1.12:1);
+  return mesh;
 }
 
 function corsairFlag(){
