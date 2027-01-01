@@ -17,6 +17,7 @@ Open `index.html` in a browser.
 - `js/actors.js` player, residents, traffic, cops, harpoons, items
 - `js/deep.js` Rock Bottom, the 600 m shaft at the end of Midnight Trench: digging it, its scenery and its glowing animals
 - `js/rift.js` the bottom of Midnight Trench, a kilometre down under the Kraken: digging it, what lies there, the darkness and the light overhead
+- `js/wreck.js` lifelike models for the trench floor: the old ship, the stalls and goods, lanterns, anchors and boulders, lit by every market lamp
 - `js/market.js` the Dim Market on the trench floor: the stalls and lamps, the Lamplighter and the Dead Drop job
 - `js/squid.js` Big Squidney, the giant squid that hunts in Rock Bottom
 - `js/beasts.js` tools for colossal monsters: smooth sculpted bodies, scaled skin, health bar. Add a monster to `Beasts.L`

@@ -8,7 +8,7 @@
 // map moves. `Rift` holds the darkness, the light overhead and the sounds.
 // ---------------------------------------------------------------------------
 // s runs along the trench towards Rock Bottom and w across it, measured from the Kraken (see kraken.js)
-const RIFT = { s0: -345, s1: 102, b: 134, floor: -830, market: { s: -135, y: -826 } };
+const RIFT = { s0: -345, s1: 102, b: 134, floor: -830, market: { s: -135, y: -826 }, rocks: [], anchors: [], links: [] }; // wreck.js models the last three
 const riftPt = (s, w) => [KRAKEN.x - .687 * s + .726 * w, KRAKEN.z + .726 * s + .687 * w];
 const riftSW = (x, z, a = 1, b = 1) => [((x - KRAKEN.x) * -.687 + (z - KRAKEN.z) * .726 - RIFT.market.s) / a, ((x - KRAKEN.x) * .726 + (z - KRAKEN.z) * .687) / b]; // measured from the market
 // 0 along the middle of the hole, 1 at the rim
@@ -39,14 +39,11 @@ for (let s = -310; s <= 90; s += 50) { const [x, z] = riftPt(s, 0); COVER.push({
 // --- what lies down there: a thousand years of things the Kraken has dropped ---------------
 {
   let sd = 977; const R = (a = 0, b = 1) => { sd = (sd * 16807) % 2147483647; return a + (b - a) * sd / 2147483647; }, g = groundAt;
-  const iron = () => col('#4b3a30').lerp(col('#7c4a30'), R()), ring = new THREE.TorusGeometry(1, .24, 5, 12).toNonIndexed();
   // boulders on the floor and the shelves
-  for (let i = 0; i < 170; i++) { const [x, z] = riftPt(R(-335, 92), R(-118, 118)), q = Math.pow(R(), 2) * 5 + .8, y = g(x, z); if (riftAt(x, z) > .9 || Math.hypot(...riftSW(x, z, 102, 42)) < 1) continue; ROCK.push([x, z, q]); if (q > 3) colCyl(x, z, q * .85, y - q, y + q * .7); }
+  for (let i = 0; i < 170; i++) { const [x, z] = riftPt(R(-335, 92), R(-118, 118)), q = Math.pow(R(), 2) * 5 + .8, y = g(x, z); if (riftAt(x, z) > .9 || Math.hypot(...riftSW(x, z, 102, 42)) < 1) continue; RIFT.rocks.push([x, z, q]); if (q > 3) colCyl(x, z, q * .85, y - q, y + q * .7); }
   // stolen anchors, the big ones taller than a house
   const anchor = (x, z, k, lean, ry) => {
-    const y = g(x, z) + k * 5, M = mat(x, y, z, lean, ry, .2 - R(0, .4), k), c = iron(), part = (geo, m) => put(geo, M.clone().multiply(m), c);
-    part(unitCyl(1, 10, false), mat(0, 0, 0, 0, 0, 0, .55, 15, .55)); part(unitCyl(1, 8, false), mat(0, 5.6, 0, 0, 0, Math.PI / 2, .36, 9, .36)); part(ring, mat(0, 8.8, 0, 0, 0, 0, 1.6));
-    for (const s of [-1, 1]) { part(unitCyl(.8, 8, false), mat(s * 2.2, -6.9, 0, 0, 0, s * 1.15, .6, 5.2, .6)); part(unitCyl(.8, 8, false), mat(s * 5.1, -4.6, 0, 0, 0, s * .5, .5, 4, .5)); part(unitCyl(.05, 4, false), mat(s * 5.9, -2.6, 0, 0, 0, s * .2, 1.3, 2.6, .5)); }
+    const y = g(x, z) + k * 5; RIFT.anchors.push(mat(x, y, z, lean, ry, .2 - R(0, .4), k));
     colCyl(x, z, k * 1.6, y - k * 9, y + k * 7);
   };
   for (const [s, w, k] of [[-232, 26, 2.6], [-215, -44, 1.5], [-118, 68, 2], [-165, -66, 3], [-45, 52, 1.6], [-45, -44, 2.3], [2, 18, 2.1]]) { const [x, z] = riftPt(s, w); anchor(x, z, k, R(-.5, .5), R(0, TAU)); }
@@ -54,7 +51,7 @@ for (let s = -310; s <= 90; s += 50) { const [x, z] = riftPt(s, 0); COVER.push({
   const [ax, az] = riftPt(-238, -14), [bx, bz] = riftPt(-352, -20), ay = g(ax, az) + 2, by = g(bx, bz) + 3, way = [], up = V(0, 1, 0), q = new THREE.Quaternion(), spin = new THREE.Quaternion();
   for (let i = 0; i <= 60; i++) { const t = i / 60, u = Math.pow(t, 1.6), x = lerp(ax, bx, u), z = lerp(az, bz, u); way.push(V(x, Math.max(lerp(ay, by, t), g(x, z) + 1), z)); }
   const line = new THREE.CatmullRomCurve3(way), links = Math.round(line.getLength() / 5.4);
-  for (let i = 0; i <= links; i++) { q.setFromUnitVectors(up, line.getTangentAt(i / links)).multiply(spin.setFromAxisAngle(up, (i % 2) * Math.PI / 2 + i * .04)); put(ring, new THREE.Matrix4().compose(line.getPointAt(i / links), q, V(2, 3.4, 2)), col('#8a7f70').multiplyScalar(R(.6, 1))); }
+  for (let i = 0; i <= links; i++) { q.setFromUnitVectors(up, line.getTangentAt(i / links)).multiply(spin.setFromAxisAngle(up, (i % 2) * Math.PI / 2 + i * .04)); RIFT.links.push(new THREE.Matrix4().compose(line.getPointAt(i / links), q, V(1, 1, 1))); }
   RIFT.chain = V(ax, ay, az);
   const clam = riftPt(-30, -58), shell = riftPt(-5, 24); POI.clams.push(V(clam[0], g(...clam), clam[1])); POI.conches.push(V(shell[0], g(...shell) + 5, shell[1]));
 }
@@ -80,6 +77,7 @@ const Rift = {
     if (k) { this.u.value = k * (.3 + .7 * day); for (let i = 0; i < 4; i++) for (let c = 0; c < 3; c++) rows[i][c] = lerp(rows[i][c], i === 1 ? RIFT_UP[c] * (.3 + .7 * day) : rows[i][c] * .03, k); } return 1 - k;
   },
   update(dt) {
+    const near = G.cam.pos.y < 60 && riftAt(G.cam.pos.x, G.cam.pos.z) < 1.5; if (near) Wreck.build(5); Wreck.show(near);
     if (G.mode !== 'play' || !this.inside(P.pos.x, P.pos.z)) return; const y = P.pos.y;
     if (y < -330) ui.phoneOnce('rift', 'Cousin Hammer', 'Vinnie? You are breaking up. If you lose your way down there, look up. The light is the way out.');
     if (y < groundAt(P.pos.x, P.pos.z) + 14 && y < -740 && !save.rift) { save.rift = 1; P.cash += 1000; ui.big('THE BOTTOM', '#7fb8d8', `${Math.round(SURF - y)} m down, S$1,000`, 4); store(); }

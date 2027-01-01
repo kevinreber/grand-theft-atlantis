@@ -5,7 +5,7 @@
  // the lamps are small: from 300 m up the market throws no light, and daylight still does not reach it
  check(DIM_STALLS.every(s=>Math.abs(groundAt(s.p.x,s.p.z)-DIM.y)<2.5),'level ground');check(!M.boss,'built too early');
  at(dimPt(-135,0,300),2);check(copL.every(l=>!l.intensity),'light from far above');
- at(dimPt(-76,0,7),4);check(M.boss&&Gangs.mem.filter(m=>m.role==='stall').length===6,'nobody home');check(save.dimMet===1&&Rift.k>.95&&copL[0].intensity>20,'stall lamps');
+ at(dimPt(-76,0,7),4);check(M.boss&&Wreck.done&&Wreck.parts.every(o=>o.visible)&&Gangs.mem.filter(m=>m.role==='stall').length===6,'nobody home');check(save.dimMet===1&&Rift.k>.95&&copL[0].intensity>20,'stall lamps');
  check(Gangs.mem.filter(m=>m.role==='stall').every(m=>m.hp>0&&!Gangs.hostile(m)),'hostile traders');
  // you can swim down the aisle to the Lamplighter
  still();P.pos.copy(dimPt(-60,0,7));for(let i=0;i<260&&!M.offer();i++){P.hp=100;P.yaw=G.cam.yaw=Math.atan2(M.home.x-P.pos.x,M.home.z-P.pos.z);G.cam.pitch=0;G.cam.idle=0;keys.KeyW=true;step(.04)}check(M.offer(),'could not reach him');still();

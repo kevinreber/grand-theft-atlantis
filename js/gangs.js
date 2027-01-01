@@ -62,7 +62,7 @@ const Gangs = {
 
   // --- members ---------------------------------------------------------------------
   // sculpting a model takes up to half a second, so do it while the title screen is up
-  warm(names = Object.keys(GANGS).filter(g => g !== 'sun')) { const g = names.pop(); if (!g) return; this.geo[g] ??= GANGSTER[GANGS[g].model](GANGS[g].c); setTimeout(() => this.warm(names), 60); },
+  warm(names = Object.keys(GANGS).filter(g => g !== 'sun')) { const g = names.pop(); if (!g) { Market.model(); return; } this.geo[g] ??= GANGSTER[GANGS[g].model](GANGS[g].c); setTimeout(() => this.warm(names), 60); },
   spawn(g, x, y, z, o = {}) {
     const d = GANGS[g], T = GTIER[d.tier];
     const rank=g==='sun' ? (o.boss?SUN_CAPTAIN:SUN_CREW[this.mem.length%SUN_CREW.length]) : null;
