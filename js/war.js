@@ -69,7 +69,7 @@ const War = {
     this.initJobs();
     this.ham = new THREE.Mesh(hammerGeo(), bodyMat(0)); this.ham.material.uB.value.y = .13; this.ham.frustumCulled = false;
     const bm = new THREE.MeshBasicMaterial({ color: '#ffc93d', transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); bm.defines = { GLOW: 1 };
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 90, 28, 1, true), bm); this.beam.frustumCulled = false; G.scene.add(this.ham, this.beam); this.place();
+    hammerFit(this.ham); this.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 90, 28, 1, true), bm); this.beam.frustumCulled = false; G.scene.add(this.ham, this.beam); this.place();
   },
   get next() { return MISSIONS[save.war]; },
   place() { // put Hammer and the yellow marker at the next mission

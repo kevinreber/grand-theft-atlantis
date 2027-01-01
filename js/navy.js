@@ -149,11 +149,49 @@ function torpGeo() {
 const chargeGeo = () => Real.weld([drum(.6, 1.4, mat()), metal(cyl(.2, .22, .14, 14, PAINT.bronze, mat(0, .78, 0)), cyl(.08, .08, .2, 10, PAINT.dark, mat(0, .84, 0)), cyl(.2, .22, .14, 14, PAINT.dark, mat(0, -.78, 0))), plain(ball(.045, lamp('#ff3a2e', 2.6), mat(.3, .74, 0), 8))]);
 const tracerGeo = () => Real.weld([plain(cyl(.1, .1, 2.6, 5, lamp('#ffd27a', 3), mat(0, 0, 0, Math.PI / 2)))]);
 
-// Cousin Hammer: a hammerhead in a tracksuit
+// Cousin Hammer: an old great hammerhead. He wears what is left of his green
+// tracksuit as a scarf, and his chain.
+const HAMMER = [[-3.4, .06, .08, .1], [-2.9, .12, .14, .09], [-2.2, .24, .27, .06], [-1.3, .45, .5, .02], [-.4, .65, .69], [.4, .71, .74], [1, .67, .69], [1.3, .5, .5]];
 function hammerGeo() {
-  const top = col('#7a7466'), bel = col('#eee6d6'), suit = col('#1f7a5c'), stripe = col('#f7f3e4');
-  const g = [loft([[-3.4, .07, .13, .12], [-2.6, .15, .2, .1], [-1.6, .42, .48, .04], [-.4, .82, .9], [.7, .95, 1], [1.5, .8, .78, .04], [2.3, .5, .36, .1], [2.7, .2, .16, .12]], 60, 36, (z, a) => z < 1.3 && z > -1.5 ? (a > 1.2 && a < 1.42 || z > 1.18 || Math.abs(a) < .05 ? stripe : suit) : a > 1.8 ? bel : top)];
-  g.push(paint(new THREE.SphereGeometry(1, 20, 10), (x, y) => y < -.08 ? bel : top, mat(0, .12, 2.6, 0, 0, 0, 1.9, .24, .5)), fin([-.55, 0, .7, 0, .1, .8, -.4, 1.6, -.6, 1.6, -.5, .7], .1, 'yz', top, mat(0, .85, 0)), fin([.35, 0, -.05, .1, -.75, 1.4, -1.1, 1.6, -.72, .55, -.42, .05, -.62, -.4, -.85, -.95, -.1, -.35], .08, 'yz', top, mat(0, .12, -3.2)));
-  for (const s of [-1, 1]) g.push(ball(.17, WHITE, mat(s * 1.82, .16, 2.66), 8), ball(.1, BLACK, mat(s * 1.9, .17, 2.78), 6), fin([0, .45, 0, -.35, s * 1.05, -.78, s * 1.75, -1.05, s * 1.5, -.55, s * .7, .1], .1, 'xz', top, mat(s * .7, -.4, .6, 0, 0, -s * .38)));
-  g.push(paint(new THREE.TorusGeometry(.9, .08, 6, 28), '#ffd23d', mat(0, -.02, 1.42, .16)), box(.42, .5, .08, '#ffd23d', mat(0, -.98, 1.6, .2))); return merge(g);
+  const { egg, rod, pair } = Sculpt, { as, foil, clay, eye } = Real, back = col('#4a4940'), side = col('#787361'), pale = col('#d5cfbd'), scar = col('#b9ab98'), gum = col('#5a1f22'), fin = '#4f4e45';
+  const scars = [[.55, .3, .35, .5], [.3, .42, .2, .42], [.05, .5, .05, .36], [-1.5, .1, -.9, .34], [2.35, .28, 2.05, .14]]; // from z, y to z, y
+  const skin = (x, y, z, nx, ny) => {
+    const n = noise(x * 3 + z * 2 + 20, y * 3 + z * 3 + 20), C = back.clone().lerp(side, smooth(.55, -.05, ny + (n - .5) * .5)).lerp(pale, smooth(-.1, -.5, ny + (n - .5) * .3));
+    C.multiplyScalar(.86 + .28 * noise(z * 7 + 5, x * 7 + y * 6 + 9));
+    for (let i = 0; i < 5; i++) { const t = (z - (1.42 - i * .115) - (y + .1) * .12) / .016, h = Math.abs(y + .03) / (.27 - i * .015); if (Math.abs(x) > .3 && h < 1) C.multiplyScalar(1 - .8 * Math.exp(-t * t) * smooth(1, .8, h)); } // gill slits
+    for (const [z0, y0, z1, y1] of scars) { const t = clamp(((z - z0) * (z1 - z0) + (y - y0) * (y1 - y0)) / ((z1 - z0) ** 2 + (y1 - y0) ** 2), 0, 1), d = Math.hypot(z - z0 - t * (z1 - z0), y - y0 - t * (y1 - y0)); if (x > 0) C.lerp(scar, .75 * smooth(.022, .006, d)); }
+    if (z > 2.3 && Math.abs(Math.abs(x) - .8) < .11 && Math.abs(y - .05 - (Math.abs(x) - .8) * .2) < .02) C.multiplyScalar(.15); // nostrils
+    return C.lerp(gum, smooth(.36, .3, Math.hypot(x / .95, (z - 1.98) * 1.02, (y + .33) * 1.5)));
+  };
+  const g = [as(M_HIDE, Real.body(HAMMER, 150, 64, (z, a, x, y) => skin(x, y, z, Math.sin(a), Math.cos(a))), clay([
+    rod([0, 0, 8.5], [0, .1, 19], 7.05, 3.8, 3),
+    egg([0, .7, 23], [5.5, 2.1, 4.6], 3), ...pair(egg([6.3, .6, 23.3], [5.2, 1.25, 2.7], 2)), ...pair(egg([10.6, .6, 22.9], [1.5, 1.15, 2.3], 1.2)),
+    { ...egg([0, .6, 28.4], [.9, 2.5, 1], 1), cut: 1 }, ...pair({ ...egg([5, .6, 27], [1, 2.5, .7], 1), cut: 1 }), { ...egg([0, -3.5, 19.9], [2.6, 2.3, 2.8], .7), cut: 1 },
+  ], .42, skin))];
+  g.push(as(M_HIDE, foil({ a: [0, .68, .42], b: [0, .6, -.7], c: [0, 2.15, -1.3], d: [0, 2.08, -1.35], bow: [0, .3, .16], cut: [0, -.28, .3], th: .075, colour: fin, nu: 24, nv: 14 }), foil({ a: [0, .3, -1.75], b: [0, .24, -2.2], c: [0, .78, -2.4], d: [0, .6, -2.62], bow: [0, .06, .08], cut: [0, -.1, .12], th: .035, colour: fin }),
+    foil({ a: [0, .18, -2.75], b: [0, .02, -3.3], c: [0, 1.7, -4.35], d: [0, 1.6, -4.4], bow: [0, .1, .25], cut: [0, -.3, .36], th: .06, colour: fin, nu: 24 }), foil({ a: [0, .1, -3.25], b: [0, 0, -2.75], c: [0, -.72, -3.5], d: [0, -.75, -3.35], bow: [0, .12, .14], cut: [0, -.12, .1], th: .05, colour: fin }),
+    Real.pair({ a: [.55, -.32, .95], b: [.5, -.4, .3], c: [1.62, -.98, -.3], d: [1.52, -.97, -.38], bow: [.22, .04, .2], cut: [.02, .04, .22], th: .07, colour: fin, nu: 18 }), Real.pair({ a: [.22, -.28, -1.2], b: [.16, -.24, -1.65], c: [.6, -.55, -1.8], d: [.45, -.52, -1.95], bow: [.05, 0, .06], cut: [0, 0, .1], th: .035, colour: fin }), foil({ a: [0, -.22, -1.85], b: [0, -.16, -2.25], c: [0, -.62, -2.45], d: [0, -.5, -2.6], cut: [0, .08, .12], th: .03, colour: fin })));
+  for (const s of [-1, 1]) g.push(eye(s * 1.18, .07, 2.33, .082, '#c79a3a', '#6a675a', [s, .03, .75]));
+  g.push(hammerTeeth(1), Real.band(.98, .715, .715, 0, '#1fb07a', .15, .03));
+  for (const z of [.93, 1.03]) g.push(as(M_CLOTH, Real.grid(36, 6, (u, v) => { const a = u * TAU, b = v * TAU, r = 1.034 + .004 * Math.cos(b); return [Math.sin(a) * .715 * r, Math.cos(a) * .715 * r, z + Math.sin(b) * .018 + Math.cos(a) * .03]; }, () => col('#9d9884'), true)));
+  const N = 58, R = a => V(Math.sin(a) * .628, Math.cos(a) * .628 - .05 * smooth(.2, -1, Math.cos(a)), 1.19 + .1 * smooth(0, -1, Math.cos(a))); // a real chain: every second link is turned
+  for (let i = 0; i < N; i++) { const a = i / N * TAU, p = R(a), t = R(a + .02).sub(p).normalize(), o = V(Math.sin(a), Math.cos(a), 0), q = new THREE.Matrix4().makeBasis(t, o, V().crossVectors(t, o)); q.setPosition(p); g.push(as(M_CLEAN, paint(new THREE.TorusGeometry(.036, .0125, 6, 12), '#a8843a', q.multiply(mat(0, 0, 0, i % 2 * 1.57, 0, 0, 1.35, .85, 1))))); }
+  return Real.weld(g);
+}
+// Two rows of saw-edged triangles round the front of the mouth. up = 1 for the upper jaw.
+function hammerTeeth(up) {
+  const L = []; for (let r = 0; r < 2; r++) for (let i = 0; i <= 12; i++) { const a = (i / 12 - .5) * 2.7 + r * .1, q = 1 - r * .13, s = .5 + .5 * Math.cos(a * .8), l = (.05 + .04 * s) * (1 - r * .25);
+    L.push(paint(new THREE.ConeGeometry(.027 + .008 * s, l, 4), (x, y) => col('#d9d2bd').lerp(col('#8d7a5c'), smooth(.1, -.5, y / l)), mat(Math.sin(a) * .225 * q, up ? -.235 - l / 2 : l / 2, (up ? 1.95 : .5) + Math.cos(a) * .235 * q, up ? Math.PI : 0, a, 0, 1, 1, .45))); }
+  return Real.as(M_SMOOTH, L);
+}
+// The lower jaw hinges at the back of the mouth, so it can move when he talks.
+function hammerJaw() {
+  const { egg, rod, pair } = Sculpt, pale = col('#d5cfbd'), gum = col('#8a4546');
+  const g = Real.as(M_HIDE, Real.clay([egg([0, -.5, 4.3], [2.75, 1.05, 3.25], .8), ...pair(rod([2.1, -.35, 0], [2.2, -.3, 4], .7, .55, .8)), { ...egg([0, .7, 4.4], [2.3, 1.25, 2.75], .3), cut: 1 }], .3, (x, y, z, nx, ny) => pale.clone().multiplyScalar(.8 + .3 * noise(x * 8 + 9, z * 8 + 9)).lerp(gum, smooth(.3, .75, ny))));
+  g.push(...Real.as(M_HIDE, ball(1, '#8a4a4c', mat(0, -.045, .42, 0, 0, 0, .13, .04, .2), 16)), ...hammerTeeth(0)); return Real.weld(g);
+}
+// gives a mesh of hammerGeo() its skin and its jaw
+function hammerFit(ham) {
+  const swim = ham.material.uB.value; ham.material = Real.mat(0); ham.material.uB.value.copy?.(swim) ?? Object.assign(ham.material.uB.value, swim);
+  ham.clear(); ham.jaw = new THREE.Mesh(hammerJaw(), Real.mat()); ham.jaw.position.set(0, -.27, 1.45); ham.jaw.rotation.x = .04; ham.jaw.frustumCulled = false; ham.add(ham.jaw);
 }
