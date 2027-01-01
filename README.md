@@ -28,6 +28,7 @@ Open `index.html` in a browser.
 - `js/arsenal.js` weapon models: real sea animals fitted with steel, wood and leather, and the surface they are drawn with (`gunMat()`)
 - `js/audio.js` sound effects and radio stations, all synthesised
 - `js/ui.js` HUD, radar, map, saved progress
+- `js/vinnie.js` Vinnie, the shark you play: body, skin, jaw, shirt, sunglasses and chain
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
 - `js/talk.js` the conversation before every job: cameras, subtitles and speech. Start one with `Talk.start()`, and add a speaker in `VOICES`. Story lines are the `brief` of each mission in `js/war.js`
