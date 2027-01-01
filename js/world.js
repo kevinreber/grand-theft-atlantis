@@ -353,7 +353,7 @@ function buildWorld(scene) {
   const P = g.attributes.position, C = new Float32Array(P.count * 3), c = col(0), t = col(0);
   for (let i = 0; i < P.count; i++) P.setY(i, HM[i]);
   g.computeVertexNormals(); const N = g.attributes.normal;
-  const K = { sand: col('#c9ae78'), sand2: col('#a88f62'), rock: col('#4c5f72'), pave: col('#82959b'), dock: col('#6d7a7c'), coral: col('#d99a86'), lava: col('#2f2a33'), deep: col('#1c2742'), marble: col('#c4b99f'), moss: col('#6f9a72') };
+  const K = { sand: col('#c9ae78'), sand2: col('#a88f62'), rock: col('#4c5f72'), pave: col('#82959b'), dock: col('#6d7a7c'), coral: col('#d99a86'), lava: col('#2f2a33'), deep: col('#1c2742'), marble: col('#c4b99f'), silt: col('#3b3a38'), moss: col('#6f9a72') };
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     c.copy(K.sand).lerp(K.sand2, noise(x * .05, z * .05));
@@ -361,7 +361,7 @@ function buildWorld(scene) {
     if (z > 450) c.lerp(K.moss, .6 * smooth(450, 520, z));
     c.lerp(K.marble, 1 - smooth(90, 150, Math.hypot(x - TEMPLE.x, z - TEMPLE.z)));
     c.lerp(K.lava, 1 - smooth(150, 230, Math.hypot(x - VOLC.x, z - VOLC.z)));
-    c.lerp(K.rock, smooth(.93, .72, N.getY(i))); c.lerp(K.deep, smooth(-12, -60, y));
+    c.lerp(K.rock, smooth(.93, .72, N.getY(i))); c.lerp(K.deep, smooth(-12, -60, y)); c.lerp(K.silt, smooth(-470, -640, y));
     if (!isWild(x, z)) c.copy(x > CITY + 14 ? K.dock : K.pave);
     c.multiplyScalar(.88 + .24 * noise(x * .3, z * .3)); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b;
   }

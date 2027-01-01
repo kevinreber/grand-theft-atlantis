@@ -150,7 +150,7 @@ const Yard = {
     for (const p of PLATES) { const i = names.indexOf(p.text.trim()), g = new THREE.PlaneGeometry(p.w, p.w * 72 / 512), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setY(k, 1 - (i + 1 - u.getY(k)) / n); const o = new THREE.Mesh(g, M); o.applyMatrix4(p.m); o.userData.nocast = true; G.scene.add(o); }
   },
   busy() { return this.on; },
-  otherJob() { return SideJobs.busy(); },
+  otherJob() { return SideJobs.busy() || Market.busy(); },
   offer() { return G.mode === 'play' && !this.on && !War.on && !Gangs.war && !P.veh && !this.otherJob() && near(P.pos, this.mort.position, 11) ? `${MORT}: Lost Souls` : ''; },
   accept() {
     if (!this.offer()) return false; if (W.stars) { ui.note('Lose the cops first', 'Mort runs a quiet place'); return !findCar(); }
