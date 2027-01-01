@@ -45,12 +45,12 @@ function offscreen(r0, r1) { const a = rnd() * TAU, r = rnd(r0, r1), x = P.pos.x
 
 // --- traffic -------------------------------------------------------------------------------
 const cars = [], CAR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
-let DOME_G, DOME_M, DRV_G;
+let DOME_G, DOME_M, DRV_G, DRV_FAR, DRV_M;
 const LANE = 5, laneY = d => d % 2 ? 9.5 : 3.6;         // east-west traffic flies above north-south
 const DX = [0, 1, 0, -1], DZ = [1, 0, -1, 0];           // 0 = +z, 1 = +x, 2 = -z, 3 = -x
 function makeCar(type, c) {
-  DOME_G ??= new THREE.SphereGeometry(1.05, 14, 9); DOME_M ??= new THREE.MeshLambertMaterial({ color: '#c9f6ff', transparent: true, opacity: .28, depthWrite: false }); DRV_G ??= driverGeo();
-  const d = CARS[type], group = new THREE.Group(), body = new THREE.Mesh(carGeo(type, c), CAR_MAT), dome = new THREE.Mesh(DOME_G, DOME_M), drv = new THREE.Mesh(DRV_G, CAR_MAT);
+  DOME_G ??= new THREE.SphereGeometry(1.05, 14, 9); DOME_M ??= new THREE.MeshLambertMaterial({ color: '#c9f6ff', transparent: true, opacity: .28, depthWrite: false }); DRV_G ??= driverGeo(); DRV_FAR ??= distantSwimmer(DRV_G); DRV_M ??= Real.mat();
+  const d = CARS[type], group = new THREE.Group(), body = new THREE.Mesh(carGeo(type, c), CAR_MAT), dome = new THREE.Mesh(DOME_G, DOME_M), drv = new THREE.LOD().addLevel(new THREE.Mesh(DRV_G, DRV_M), 0).addLevel(new THREE.Mesh(DRV_FAR, DRV_M), 20);
   dome.position.set(...d.seat); drv.position.set(...d.seat); if (type === 'truck') dome.scale.setScalar(1.1); group.add(body, dome, drv); G.scene.add(group);
   const v = { type, d, c, group, body, dome, drv, pos: group.position, vel: V(), yaw: 0, pitch: 0, roll: 0, hp: d.hp, ai: 'traffic', spd: 0, want: rnd(13, 20), cd: 0, sink: 0 }; cars.push(v); return v;
 }
@@ -116,7 +116,7 @@ const cits = []; const CAP = 13; let citMesh = [];
 const LINES = { scared: ['SHARK!', 'My tail!', 'Not again!', 'Swim for it!', 'Call the A.P.D.!', 'I taste terrible!', 'Aaaagh!', 'He has a SHIRT!'], jack: ['Hey! My ride!', 'I just had it waxed!', 'That was a lease!', 'Somebody stop that fish!'], idle: ['Nice shirt.', 'Lovely current today.', 'Rent in Pearl Heights is criminal.', 'Did you see the game?', 'Is that Vinnie Mako?', 'Water you looking at?'] };
 function initCits() {
   citMesh = CITIZENS.map(c => {
-    const g = c.make(), mer = !!g.attributes.stroke, m = bodyMat(c.mode, {mer, swim:c.swim});
+    const g = c.make(), mer = !!g.attributes.stroke, m = wildMat(g, c.mode, {mer, swim:c.swim});
     m.uB.value.y = c.mode === 2 ? .12 : .16;
     function batch(geometry) {
       if(mer) geometry.setAttribute('mood',new THREE.InstancedBufferAttribute(new Float32Array(CAP*2),2));
@@ -301,12 +301,12 @@ function updateItems(dt) {
 // --- school fish, jellyfish and the old whale -----------------------------------------------------------------------
 const amb = {};
 function initAmbient() {
-  const n = 480; amb.m = new THREE.InstancedMesh(minnowGeo(), bodyMat(0), n); amb.m.material.uB.value.y = .08; amb.m.frustumCulled = false; amb.f = [];
-  const S = amb.s = [...Array(14)].map((_, i) => ({ x: sr(-500, 500), z: sr(-500, 500), y: sr(18, 80), r: sr(30, 90), w: sr(.06, .16) * (i % 2 ? 1 : -1), a: srand() * 6, c: V(), col: spick(['#ffd23d', '#5fd4ff', '#ff7f6b', '#c9d6df', '#8affc1']) }));
+  const n = 480; amb.m = new THREE.InstancedMesh(minnowGeo(), Real.mat(0), n); amb.m.material.uB.value.y = .08; amb.m.frustumCulled = false; amb.f = [];
+  const S = amb.s = [...Array(14)].map((_, i) => ({ x: sr(-500, 500), z: sr(-500, 500), y: sr(18, 80), r: sr(30, 90), w: sr(.06, .16) * (i % 2 ? 1 : -1), a: srand() * 6, c: V(), col: spick(['#d9c27a', '#8fb4c9', '#c99a86', '#c9d6df', '#a3bfae']) }));
   for (let i = 0; i < n; i++) { amb.f.push({ s: S[i % 14], o: V(sr(-7, 7), sr(-3.5, 3.5), sr(-7, 7)), p: V(0, -99, 0), k: srand() * 6 }); amb.m.setColorAt(i, col(S[i % 14].col)); } G.scene.add(amb.m);
-  amb.j = new THREE.InstancedMesh(jellyGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .62, emissive: '#6a3a7a' }), 46); amb.j.frustumCulled = false; amb.jl = [...Array(46)].map((_, i) => { const x = sr(-780, 780), z = sr(-780, 780); amb.j.setColorAt(i, col(spick(['#ff9ed2', '#9ed8ff', '#d2a0ff', '#a8ffe0']))); return [x, Math.max(groundAt(x, z), 0) + sr(35, 90), z, sr(1.5, 4.5), srand() * 6]; }); G.scene.add(amb.j);
+  amb.j = new THREE.InstancedMesh(jellyGeo(), jellyMat(), 46); amb.j.frustumCulled = false; amb.j.renderOrder = 3; amb.jl = [...Array(46)].map((_, i) => { const x = sr(-780, 780), z = sr(-780, 780); amb.j.setColorAt(i, col(spick(['#e8b6c4', '#b9d3e6', '#cdb8de', '#dfe6d8']))); return [x, Math.max(groundAt(x, z), 0) + sr(35, 90), z, sr(1.5, 4.5), srand() * 6]; }); G.scene.add(amb.j);
   amb.sailback = sailbackMesh(); G.scene.add(amb.sailback);
-  const wm = bodyMat(1); wm.uB.value.y = 0; amb.w = new THREE.Mesh(whaleGeo(), wm); amb.w.scale.setScalar(1.7); amb.w.frustumCulled = false; G.scene.add(amb.w);
+  const wm = Real.mat(1); wm.uB.value.y = 0; amb.w = new THREE.Mesh(whaleGeo(), wm); amb.w.scale.setScalar(1.7); amb.w.frustumCulled = false; G.scene.add(amb.w);
   Deep.init(); Rift.init();
 }
 function updateAmbient(dt) {

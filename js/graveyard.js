@@ -114,11 +114,6 @@ function ghostShipGeo() { // the Flying Dutchfish
   for (const [z, h] of [[-13, 34], [4, 42], [19, 30]]) { g.push(cyl(.4, .7, h, 6, c, mat(0, 7 + h / 2, z))); for (const [k, w] of [[.48, 22], [.86, 15]]) { g.push(cyl(.3, .3, w, 5, c, mat(0, 7 + h * k, z, 0, 0, Math.PI / 2))); for (let i = 0; i < 7; i++) { const l = h * .33 * (.35 + .65 * hash2(i, z + k)); g.push(box(w / 7.4, l, .15, c, mat((i - 3) * w / 7, 7 + h * k - l / 2, z + 1 + Math.cos(i - 3)))); } } }
   return merge(g);
 }
-function ghostGeo() { // a drowned sailor, mostly bedsheet
-  const c = col('#a8ffe4'), g = [ball(.8, c, mat(0, 1.2, 0), 14), cyl(.75, 1.15, 2.4, 14, (x, y) => c.clone().multiplyScalar(clamp(.6 + y * .35, .15, 1)), mat(0, 0, -.1)), cyl(.72, .72, .26, 14, WHITE, mat(0, 1.75, 0)), cyl(.86, .86, .1, 14, WHITE, mat(0, 1.62, 0))];
-  for (const s of [-1, 1]) g.push(ball(.17, BLACK, mat(s * .3, 1.25, .7), 8), cyl(.12, .3, 1.6, 7, c, mat(s * 1, .45, .5, 1.1, 0, s * .35))); g.push(ball(.2, BLACK, mat(0, .85, .72, 0, 0, 0, .8, 1.3, .6), 8)); return merge(g);
-}
-const mortGeo = () => merge([CITIZENS.find(c => c.say === 'turtle').make(), ...hatGeo(0, .42, 1.62, .95, '#1a1c22', '#7dffcf', -.1), cyl(.3, .3, .5, 14, '#1a1c22', mat(0, .95, 1.56, -.1)), cyl(.05, .05, 1.5, 5, '#5a4030', mat(.95, .1, 1.3, 1.1)), cyl(.05, .05, .5, 5, '#3a3f44', mat(.95, .2, 1.98)), ball(.24, soulCol.clone().multiplyScalar(2.6), mat(.95, -.14, 1.98), 9)]);
 
 // --- the residents and the Lost Souls job ---------------------------------------------------------
 const MORT = 'Mort the Undertaker', MARROW = 'Captain Marrow';
@@ -131,14 +126,14 @@ const Yard = {
   },
   init() {
     save.souls ||= 0; const add = (g, m, p, k) => { const o = new THREE.Mesh(g, m); o.position.copy(p); o.scale.setScalar(k); G.scene.add(o); return o; };
-    const tm = bodyMat(2); tm.uB.value.y = .05; this.mort = add(mortGeo(), tm, YARD.mort, 1.9);
+    const tm = Real.mat(2); tm.uB.value.y = .05; this.mort = add(mortGeo(), tm, YARD.mort, 1.9);
     const c = HULLS['THE CODFATHER II'], b = V(-c.W * .85, c.H * .62, -c.L * .06).applyMatrix4(c.m); b.y = Math.max(b.y, groundAt(b.x, b.z) + 3.5); const bm = bodyMat(1, {mer:true}); bm.uB.value.y = .12;
     this.bess = add(merGeo({ id: 2, silver: true, tail: '#8a5a7a', hat: 'bag' }), bm, b, 1.15); this.bessYaw = Math.atan2(b.x - c.m.elements[12], b.z - c.m.elements[14]);
     // things that glow and are not really there
     const gm = o => { const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, ...o }); m.defines = { GLOW: 1 }; return m; };
     this.ship = add(ghostShipGeo(), this.shipM = gm(), V(560, 85, -640), 1); this.ship.userData.nocast = true;
     this.gm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0 }); const gg = ghostGeo(), names = Object.keys(HULLS); for (let i = 0; i < 9; i++) { const h = HULLS[names[i % names.length]], o = add(gg, this.gm, V(), 1.2); o.userData.nocast = true; this.ghosts.push({ o, x: h.m.elements[12], z: h.m.elements[14], r: 16 + hash2(i, 3) * 26, a: i * 2.4, v: (i % 2 ? 1 : -1) * (.05 + hash2(i, 6) * .06) }); }
-    const sm = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), am = gm({ opacity: .4 }), aura = ball(1.7, soulCol, null, 28), sg = merge([ball(.8, soulCol.clone().multiplyScalar(1.6), null, 14), cyl(0, .7, 2.6, 10, soulCol.clone().multiplyScalar(.6), mat(0, 0, -1.7, -Math.PI / 2)), ...[-1, 1].map(s => ball(.17, '#04201a', mat(s * .3, .15, .75), 7))]);
+    const sm = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), am = gm({ opacity: .4 }), aura = ball(1.7, soulCol, null, 28), sg = merge([ball(.8, soulCol.clone().multiplyScalar(1.6), null, 14), cyl(0, .7, 2.6, 10, soulCol.clone().multiplyScalar(.6), mat(0, 0, -1.7, -Math.PI / 2))]);
     for (const k of ['THE MARY NOSE', 'HMS SINKY', 'U-BOAT 4-2', 'SHIP HAPPENS', 'BOATY McBITEFACE', 'LUSI-TUNA']) { const o = add(sg, sm, V(), 1.2); o.add(new THREE.Mesh(aura, am)); o.children[0].userData.nocast = true; o.visible = false; o.userData.nocast = true; this.souls.push({ o, h: HULLS[k], a: 0, got: false, tail: V() }); }
     this.plates(); this.mistK = 0;
   },

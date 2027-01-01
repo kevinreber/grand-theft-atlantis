@@ -6,102 +6,8 @@ const WHITE = col('#ffffff'), BLACK = col('#0b0d12');
 
 const solidLoft = (keys, rings, seg, colour) => loft(keys, rings, seg, colour, true);
 
-// Draw one repeating panel of the holiday shirt. The white margin leaves skin
-// and accessories unchanged when they sample the corner of the texture.
-let shirtMap;
-function holidayPrint() {
-  if (shirtMap) return shirtMap;
-  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1024, 512);
-  ctx.fillStyle = '#e6386a'; ctx.fillRect(0, 64, 1024, 384);
-  for (let row = 0; row < 3; row++) for (let i = -1; i <= 8; i++) {
-    ctx.save(); ctx.translate(128 * i + (row % 2 ? 64 : 0), 146 + row * 110);
-    ctx.rotate((i % 2 ? .45 : -.45) + row);
-    for (let j = 0; j < 3; j++) {
-      ctx.rotate(TAU / 3); ctx.fillStyle = '#087971'; ctx.beginPath();
-      ctx.ellipse(38, 0, 30, 12, -.31, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#70d4ad'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(19, 6); ctx.lineTo(60, -7); ctx.stroke();
-    }
-    for (let j = 0; j < 5; j++) {
-      ctx.rotate(TAU / 5); ctx.fillStyle = '#fff2d8'; ctx.beginPath();
-      ctx.ellipse(19, 0, 21, 14, .22, 0, TAU); ctx.fill();
-    }
-    ctx.fillStyle = '#ffad29'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill(); ctx.restore();
-  }
-  for (const y of [82, 430]) {
-    ctx.fillStyle = '#fff1cf'; ctx.fillRect(0, y - 11, 1024, 22);
-    ctx.fillStyle = '#11776c'; ctx.fillRect(0, y - 5, 1024, 10);
-    for (let x = 0; x < 1024; x += 8) ctx.fillRect(x, y + 14, 5, 2);
-  }
-  shirtMap = new THREE.CanvasTexture(canvas); shirtMap.colorSpace = THREE.SRGBColorSpace;
-  shirtMap.wrapS = THREE.RepeatWrapping; shirtMap.anisotropy = 4;
-  return shirtMap;
-}
-
-function sharkGeo() {
-  const top = col('#5f7f95'), bel = col('#eef3f1'), petal = col('#fff4e2'), gum = col('#7d2436');
-  const sections = [[-3.1, .07, .13, .12], [-2.5, .13, .19, .1], [-1.6, .36, .42, .04], [-.6, .68, .74, 0], [.4, .85, .9, 0], [1.2, .82, .84, .02], [1.9, .66, .62, .08], [2.5, .42, .36, .14], [2.84, .22, .16, .16], [2.98, .065, .05, .17], [3, .002, .002, .17]];
-  const body = solidLoft(sections, 150, 64, (z, a) => {
-    if (z < 1.12 && z > -1.15) return WHITE;
-    if (z > 1.2 && z < 1.62 && a > .85 && a < 2.05 && (z * 7.5) % 1 < .3) return col('#2f4658'); // gills
-    const line = 1.72 + Math.sin(z * 3) * .08; return a > line ? bel : a > line - .16 ? top.clone().lerp(bel, .5) : top;
-  });
-  // shirt hems stand a little proud of the skin
-  const p = body.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z < 1.12 && z > -1.15) { const k = 1.05 + (z > 1.0 || z < -1.04 ? .05 : 0); p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } }
-  const g = [body];
-  g.push(fin([-.55, 0, .75, 0, .1, .75, -.35, 1.35, -.62, 1.4, -.5, .7], .09, 'yz', top, mat(0, .78, .1)));
-  g.push(fin([-.3, 0, .2, 0, -.15, .3, -.35, .33], .05, 'yz', top, mat(0, .36, -1.75)));
-  g.push(fin([.35, 0, -.05, .1, -.75, 1.35, -1.1, 1.5, -.72, .55, -.42, .05, -.62, -.4, -.85, -.95, -.6, -.92, -.1, -.35, .3, -.12], .07, 'yz', top, mat(0, .12, -2.95)));
-  for (const s of [-1, 1]) {
-    g.push(fin([0, .45, 0, -.35, s * 1.05, -.78, s * 1.75, -1.05, s * 1.5, -.55, s * .7, .1], .09, 'xz', top, mat(s * .62, -.38, .62, 0, 0, -s * .38)));
-    g.push(fin([0, .3, 0, -.25, s * .5, -.3, s * .42, 0], .16, 'xz', petal, mat(s * .66, -.4, .66, 0, 0, -s * .38)));
-    g.push(fin([0, .2, 0, -.2, s * .5, -.42, s * .3, 0], .05, 'xz', top, mat(s * .28, -.24, -1.55, 0, 0, -s * .5)));
-    g.push(ball(.031, BLACK, mat(s * .16, .105, 2.88, 0, 0, 0, 1, .55, 1), 8));
-  }
-  // Flat aviators. The rear edge of the straight bridge clears the highest
-  // point of the snout under it. Short angled stays join it to the rims.
-  const brass = '#efbc49';
-  const barZ = 2.22;
-  let crest = 0;
-  for (let i = 0; i < p.count; i++) {
-    if (Math.abs(p.getZ(i) - barZ) < .06) crest = Math.max(crest, p.getY(i));
-  }
-  const barY = crest + .027;
-  g.push(box(.89, .039, .05, brass, mat(0, barY, barZ)));
-  for (const side of [-1, 1]) {
-    const frame = mat(side * .62, .31, 2.12, 0, -side * .42, side * .24);
-    const outline = [-.26, .14, .24, .16, .22, -.09, .03, -.25, -.21, -.15];
-    g.push(fin(outline, .026, 'yz', brass, frame));
-    const inset = frame.clone().multiply(mat(side * .027, 0, 0));
-    g.push(fin(outline.map(v => v * .89), .012, 'yz', '#101a28', inset));
-    const link = (a, b) => g.push(paint(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, .021, 8), brass));
-    link(V(side * .43, barY, barZ), V(0, .15, .14).applyMatrix4(frame));
-    link(V(0, .12, -.25).applyMatrix4(frame), V(side * .79, .39, 1.23));
-  }
-  g.push(paint(new THREE.TorusGeometry(.93, .06, 6, 30), '#ffd23d', mat(0, -.03, 1.2, .16, 0, 0, .93, .93, 1)));
-  g.push(cyl(.2, .2, .07, 14, '#ffd23d', mat(0, -.96, 1.33, 1.75))); g.push(cyl(.12, .12, .1, 3, '#fff3b0', mat(0, -.98, 1.34, 1.75)));
-  g.push(paint(new THREE.SphereGeometry(1, 16, 8), gum, mat(0, -.13, 2.02, 0, 0, 0, .52, .2, .62)));
-  for (let i = 0; i <= 14; i++) { const a = (i / 14 - .5) * 2.7; g.push(cyl(0, .055, .19, 4, WHITE, mat(Math.sin(a) * .5, -.24, 1.98 + Math.cos(a) * .6, Math.PI))); }
-  const mesh = merge(g), uv = new THREE.BufferAttribute(new Float32Array(mesh.attributes.position.count * 2), 2);
-  // Unwrap each body triangle across the belly seam, keeping every other
-  // triangle at (0,0). The pattern follows the swimming deformation.
-  for (let i = 0; i < p.count; i += 3) {
-    const z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
-    if (z < -1.15 || z > 1.12) continue;
-    const u = j => Math.atan2(p.getX(j), p.getY(j)) / TAU;
-    for (let j = i; j < i + 3; j++) uv.setXY(j, u(j) + Math.round(u(i) - u(j)), .5 + (p.getZ(j) + .015) * .32);
-  }
-  mesh.setAttribute('uv', uv);
-  return mesh;
-}
-function sharkJaw() {
-  const g = [paint(new THREE.SphereGeometry(1, 18, 10, 0, TAU, Math.PI / 2, Math.PI / 2), '#eef3f1', mat(0, 0, .42, 0, 0, 0, .52, .26, .72)), cyl(1, 1, .03, 18, '#8d2c40', mat(0, 0, .42, 0, 0, 0, .5, 1, .7)), paint(new THREE.SphereGeometry(1, 10, 6), '#ff7d8e', mat(0, .03, .45, 0, 0, 0, .24, .07, .45))];
-  for (let i = 0; i <= 12; i++) { const a = (i / 12 - .5) * 2.7; g.push(cyl(0, .05, .17, 4, WHITE, mat(Math.sin(a) * .46, .07, .4 + Math.cos(a) * .64))); }
-  return merge(g);
-}
 const HEROES = {
-  shark: { name: 'Vinnie "The Fin" Mako', make() { const g = new THREE.Group(), m = bodyMat(0), b = new THREE.Mesh(sharkGeo(), m), j = new THREE.Mesh(sharkJaw(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.map = holidayPrint(); j.position.set(0, -.3, 1.58); g.add(b, j); g.traverse(o => o.frustumCulled = false); return { group: g, uB: m.uB.value, jaw: j }; } },
+  shark: { name: 'Vinnie "The Fin" Mako', make: () => vinnie() }, // js/vinnie.js
 };
 
 // Sweep a continuous taper along a swimming limb or lock of hair.
@@ -544,63 +450,72 @@ function merGeo({id, tail, cop, hat, silver, species}) {
 // The copper sailback is a grazing marine reptile. Four hydrofoils
 // drive the stroke in pairs while its neck stays clear of the wake.
 function sailbackGeo() {
-  const blue=col('#367aaa'), cream=col('#ffebc9'), shell=col('#94715c');
+  const blue=col('#48616a'), cream=col('#c9bd9f'), shell=col('#7d4f35'), patina=col('#4f8574'), horn=col('#6b5c4a'), scaly=[.7,0,0,.07], horny=[.5,0,0,.12];
   const hide=(z,a,x,y)=>{
     const spots=noise(2*x+z,2.6*y-z);
-    return blue.clone().lerp(col('#163c58'),.75*smooth(.68,.81,spots))
-      .lerp(cream,.92*smooth(1.58,2.19,a)).multiplyScalar(.77+.47*noise(x*4,z*6));
+    return blue.clone().lerp(col('#1b2b31'),.8*smooth(.5,.78,spots)+.45*smooth(1,0,a))
+      .lerp(cream,.85*smooth(1.7,2.5,a+.5*(spots-.5))).multiplyScalar(.7+.55*noise(x*4,z*6));
   };
-  const g=[solidLoft([[-8,.06,.08,.23],[-6,.94,.68],[-4,2.51,1.74],
+  const g=[...Real.as(scaly,solidLoft([[-8,.06,.08,.23],[-6,.94,.68],[-4,2.51,1.74],
     [-1,3.13,2.24],[1,3,2.17],[3,2.04,1.88,.48],[4.3,1.46,1.65,1.66],
     [5.1,1.15,1.79,3.38],[5.54,.96,1.86,5.1],[6.15,1.01,1.16,6.53],
     [7,1.35,1.39,6.98],[7.96,1.31,1.15,6.89],[8.9,.93,.68,6.65],
-    [9.54,.52,.33,6.51],[9.72,.05,.06,6.47]],125,56,hide)];
+    [9.54,.52,.33,6.51],[9.72,.05,.06,6.47]],150,64,hide))];
   // Domed mantle with a scalloped edge and mineral accretions.
-  const mantle=(x,y,z)=>shell.clone().lerp(cream,.12+.42*noise(x*2,z*2));
-  g.push(ball(1,mantle,mat(0,1.45,-1.24,0,0,0,3.11,1.69,4.43),48));
-  for(const [r,h,c] of [[.23,0,'#d2ac86'],[.052,.24,'#684638']]){
+  // Horny plates grow in rings, and the old copper has gone green in the seams.
+  const mantle=(x,y,z)=>{
+    const [d,id]=plates(x*.72+40,z*.72+40);
+    return shell.clone().lerp(cream,.1+.3*noise(x*2+9,z*2+9)*id).multiplyScalar(.6+.5*id+.14*Math.sin(d*34))
+      .lerp(patina,.75*smooth(.3,.02,d)+.3*smooth(.55,.8,noise(x+20,z+20))).multiplyScalar(.35+.65*smooth(.0,.1,d));
+  };
+  g.push(...Real.as(horny,Real.grid(64,128,(u,v)=>{
+    const a=v*TAU,q=u*Math.PI*.6,x=3.11*Math.sin(q)*Math.sin(a),z=4.43*Math.sin(q)*Math.cos(a)-1.24,d=plates(x*.72+40,z*.72+40)[0];
+    return [x,1.45+1.69*Math.cos(q)-.09*smooth(.16,0,d)+.1*noise(x*1.5+9,z*1.5+9),z];
+  },(u,v,x,y,z)=>mantle(x,y,z),true)));
+  for(const [r,h,c] of [[.23,0,'#8d7b62'],[.052,.24,'#3f2c22']]){
     const edge=[];
     for(let j=0;j<=64;j++){
       const a=j*TAU/64;
       edge.push([3.05*Math.cos(a),1.32+h+.22*Math.cos(6*a),4.38*Math.sin(a)-1.24]);
     }
-    g.push(taper(edge,r,r,c,100,9));
+    g.push(...Real.as(horny,taper(edge,r,r,(x,y,z)=>col(c).lerp(patina,.5*noise(x*3+9,z*3+9)),100,9)));
   }
   for(const [x,z,h] of [[0,1.26,1.17],[0,-1.34,1.49],[0,-3.86,1.1],
     ...[-1,1].flatMap(s=>[[s*1.91,.19,1],[s*2.06,-2.62,.93],[s*1.5,-4.45,.58]])]){
     const y=1.45+1.69*Math.sqrt(1-(x/3.11)**2-((z+1.24)/4.43)**2);
-    g.push(solidLoft([[-.36,.8,.8],[.14,.49,.49],[h,.25,.25],[h+.08,.02,.02]],16,16,
-      (v,a)=>shell.clone().lerp(cream,.26+.33*v+.12*Math.cos(7*a))).rotateX(-1.82).rotateZ(-x*.2).translate(x,y,z));
+    g.push(...Real.as(horny,solidLoft([[-.36,.8,.8],[.14,.49,.49],[h,.25,.25],[h+.08,.02,.02]],16,16,
+      (v,a)=>shell.clone().lerp(cream,.1+.3*v+.14*Math.cos(7*a)).multiplyScalar(.75+.3*Math.sin(v*26))).rotateX(-1.82).rotateZ(-x*.2).translate(x,y,z)));
   }
-  g.push(taper([[0,7.65,8.14],[0,8.11,8.29],[0,8.67,8.54]],.34,.028,blue,16,12));
+  const keratin=f=>(x,y,z)=>horn.clone().multiplyScalar(.6+.5*Math.abs(Math.sin(f(x,y,z))));
+  g.push(...Real.as(horny,taper([[0,7.55,8.1],[0,7.98,8.22],[0,8.35,8.2]],.24,.02,keratin((x,y)=>y*14),16,12)));
   for(const s of [-1,1]){
     for(const rear of [true,false]){
       const blade=solidLoft([[0,.73,.34],[1.84,1.12,.37],[3.7,.81,.25],[5.38,.32,.1],[6,.014,.02]],28,16,hide);
       blade.rotateY(s*2.14).rotateZ(-s*.21);
       blade.scale(rear?.81:1,1,1).translate(s*1.82,-.38,rear?-3.24:1.66);
-      g.push(blade);
+      g.push(...Real.as(scaly,blade));
     }
     const spiral=[];
     for(let i=0;i<=38;i++){
       const a=i*.273,r=.8-.019*i;
       spiral.push([s*(1.25+.48*i/38),7.63+r*Math.cos(a),6.57+r*Math.sin(a)]);
     }
-    g.push(ball(1,'#214e72',mat(s*1.19,7.62,6.61,0,0,0,.54,.83,.83),28),
-      taper(spiral,.277,.084,'#518bad',50,12),
-      ball(1,'#214258',mat(s*1.2,7.02,8.04,0,-s*.43,0,.15,.32,.44),28),
-      ball(1,'#100f15',mat(s*1.29,7.04,8.11,0,-s*.43,0,.13,.22,.28),24),
-      ball(.051,cream,mat(s*1.419,7.13,8.17)),
-      taper([[s*1.19,7.16,7.59],[s*1.23,7.39,8],[s*1.02,7.23,8.58]],.098,.056,blue),
-      ball(.08,'#14334a',mat(s*.446,6.75,9.39)),
-      taper([[s*1.25,6.63,8.04],[s*1.09,6.4,8.5],[s*.83,6.39,9.1],[s*.49,6.41,9.57],[0,6.43,9.72]],.039,.021,'#20232c'));
+    // Ridged horns curl over the ears, and the eyes are small and set deep.
+    g.push(...Real.as(horny,taper(spiral,.25,.05,(x,y,z)=>horn.clone().multiplyScalar(.5+.55*Math.abs(Math.sin(9*Math.atan2(y-7.63,z-6.57)))),80,12),
+      ball(1,'#33464d',mat(s*1.12,7.6,6.62,0,0,0,.42,.6,.6),20)),
+      ...Real.eye(s*1.17,7.13,8.08,.17,'#a9782c','#27363c',[s,.12,.42],.35),
+      ...Real.as(M_HIDE,taper([[s*1.1,7.24,7.5],[s*1.27,7.4,8],[s*1.0,7.3,8.62]],.17,.05,'#3b5058',14,8)),
+      ...Real.as(M_SMOOTH,ball(.055,'#0d1214',mat(s*.4,6.74,9.4))),
+      ...Real.as(M_HIDE,taper([[s*1.3,6.72,7.6],[s*1.2,6.56,8.2],[s*.93,6.5,8.9],[s*.5,6.48,9.5],[0,6.48,9.73]],.03,.018,'#12181b')));
   }
-  return merge(g);
+  return Real.weld(g);
 }
 
 function sailbackMesh(){
-  const m=new THREE.MeshLambertMaterial({vertexColors:true});
+  const m=Real.mat(), skin=m.onBeforeCompile;
   m.clock={value:0};
-  m.onBeforeCompile=shader=>{
+  m.onBeforeCompile=(shader,r)=>{
+    skin(shader,r);
     shader.uniforms.sailTime=m.clock;
     shader.vertexShader='uniform float sailTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       float paddle=max(0.,abs(position.x)-2.36);
@@ -611,61 +526,11 @@ function sailbackMesh(){
       transformed.x+=smoothstep(5.,12.,-position.z)*1.22*sin(sailTime+position.z*.56);
       transformed.y+=smoothstep(1.,6.,position.y)*.34*sin(sailTime*.75);`);
   };
+  m.customProgramCacheKey=()=>'sailback';
   const mesh=new THREE.Mesh(sailbackGeo(),m);
   mesh.geometry.boundingSphere.radius+=3;
   mesh.name='Copper Sailback';
   return mesh;
-}
-
-function octopusGeo() {
-  const skin=(x,y,z)=>col('#78352c').lerp(col('#da9561'),.61*noise(8*x+z,8*y)+.21*noise(x*36,y*36)).lerp(col('#ffce9d'),.38*smooth(.24,-.42,y));
-  const g=[ball(.63,skin,mat(0,.49,-.23,-.86,0,0,1,1.52,1),32),
-    ball(.54,skin,mat(0,.14,.32,0,0,0,1.1,.87,1),24)];
-  for (let i = 0; i < 8; i++) {
-    const a = TAU * i / 8, curl = i % 2 ? .44 : -.36;
-    const path = Array.from({length: 9}, (_, j) => {
-      const t = j / 8, r = .35 + .95 * Math.sin(t * 2);
-      return [r * Math.cos(a + t * curl), -.1 + .63 * r * Math.sin(a + t * curl) - .45 * Math.sin(t * 3),
-        .32 - (2.05 + .22 * Math.cos(3 * a)) * t + .12 * Math.sin(8 * t)];
-    });
-    g.push(taper(path, .19, .012, skin, 24, 9));
-    for (let j = 1; j <= 6; j++) {
-      const [x,y,z] = path[j], r = .18 - j * .021;
-      for (const side of [-1,1]) g.push(paint(new THREE.TorusGeometry(.32*r,.13*r,4,7),'#edb583',mat(x+side*r*.4,y-.85*r,z,1.57)));
-    }
-  }
-  for (const s of [-1,1]) {
-    g.push(ball(.158, skin, mat(s * .415, .35, .62)),
-      ball(.114, '#dfb15e', mat(s * .446, .356, .687)),
-      ball(.088, BLACK, mat(s * .488, .36, .789, 0, s * .4, 0, 1, .31, .32)));
-  }
-  for(let i=0;i<48;i++){
-    const a=i*2.4, y=.12+.86*hash2(i,32), r=Math.sqrt(1-y*y);
-    const v=V(.63*r*Math.sin(a),.956*y,.63*r*Math.cos(a)).applyAxisAngle(V(1,0,0),-.86);
-    g.push(ball(.024+.035*hash2(i,3),skin,mat(v.x,.49+v.y,v.z-.23),6));
-  }
-  return merge(g);
-}
-
-function seahorseGeo() {
-  const c = '#ce8536', d = '#99522c';
-  const path = [[0, 1.05, .17], [0, .84, -.18], [0, .4, 0], [0, -.13, -.08]];
-  for (let i = 0; i <= 16; i++) {
-    const a = i * .365, r = .55 - i * .028;
-    path.push([0, -.68 - r * Math.sin(a), .29 - r * Math.cos(a)]);
-  }
-  const g = [taper(path, .218, .009, c, 48, 10),
-    ball(.365, '#e7a448', mat(0, .26, .04, 0, 0, 0, .66, 1.36, .94)),
-    ball(.285, c, mat(0, 1.04, .12, .25, 0, 0, .79, 1, 1.2)),
-    cyl(.059, .12, .53, 10, c, mat(0, .91, .55, 1.88)),
-    cyl(.075, .074, .055, 10, d, mat(0, .83, .806, 1.88)),
-    fin([0, -.35, -.24, -.18, -.27, .18, .06, .31], .018, 'yz', '#d19a59', mat(0, .34, -.27))];
-  for (const s of [-1,1]) {
-    g.push(ball(.075, '#f3cc78', mat(s * .18, 1.08, .28)), ball(.046, BLACK, mat(s * .22, 1.08, .31)));
-    for (let i = 0; i < 7; i++) g.push(ball(.031, '#ffe2a0', mat(s * .22, .54 - i * .08, .09 + .05 * Math.sin(i)), 6));
-  }
-  for (let i = 0; i < 5; i++) g.push(cyl(0, .07, .23, 6, d, mat(0, 1.33 - i * .106, .01 - i * .083, -.48 - i * .24)));
-  return merge(g);
 }
 
 const CITIZENS = [
@@ -674,22 +539,10 @@ const CITIZENS = [
   { say: 'mermaid', mode: 1, make: () => merGeo({ id: 2, tail: '#5a6bff' }) },
   { say: 'merman', mode: 1, make: () => merGeo({ id: 3, tail: '#2f6fd0', hat: 'bowler' }) },
   { say: 'merman', mode: 1, make: () => merGeo({ id: 4, tail: '#7bc043', hat: 'bag' }) },
-  { say: 'turtle', mode: 2, make() { const g = []; const sh = paint(new THREE.SphereGeometry(1, 48, 24), (x, y, z) => y < -.05 ? col('#e9d9a0') : col('#493c25').lerp(col('#907538'), .3 + .34 * y + .21 * Math.cos(16 * z + 2 * Math.cos(x * 10))), mat(0, 0, 0, 0, 0, 0, 1, .5, 1.25)); for (let i = 0; i < 12; i++) {
-    const a = TAU * i / 12;
-    g.push(taper(Array.from({length: 5}, (_, j) => {
-      const t = .56 + j * .25;
-      return [Math.sin(t) * Math.cos(a), .51 * Math.cos(t), 1.25 * Math.sin(t) * Math.sin(a)];
-    }), .012, .018, '#473b25', 6, 4));
-  }
-  for (const t of [.56, 1.07, 1.49]) g.push(paint(new THREE.TorusGeometry(Math.sin(t), .014, 4, 36), '#473b25', mat(0, .5 * Math.cos(t), 0, Math.PI / 2, 0, 0, 1, 1.25, 1)));
-  g.push(sh, ball(.36, '#8fae5c', mat(0, .1, 1.5, 0, 0, 0, .9, .85, 1.2)), cyl(.18, .2, .5, 8, '#8fae5c', mat(0, .05, 1.2, 1.5))); for (const s of [-1, 1]) { g.push(fin([0, .3, s * .8, .08, s * 1.48, -.85, s * 1.25, -.81, s * .64, -.45, 0, -.2], .08, 'xz', '#7d9a50', mat(s * .7, 0, .7))); g.push(fin([0, .2, s * .7, -.4, s * .2, -.4], .07, 'xz', '#7d9a50', mat(s * .5, 0, -.9))); g.push(ball(.06, BLACK, mat(s * .25, .22, 1.72), 6));  } return merge(g); } },
-  { say: 'octopus', mode: 0, make: octopusGeo },
-  { say: 'seahorse', mode: 0, make: seahorseGeo },
-  { say: 'commuter fish', mode: 0, make() { const o = col('#ff8a2a'), w = col('#fff6e8'), g = [solidLoft([[-1.3, .05, .16], [-.9, .16, .3], [-.2, .34, .62], [.4, .34, .58], [.85, .2, .32], [1.05, .06, .1]], 60, 20, (z, a) => {
-    const band = Math.min(Math.abs(z - .43), Math.abs(z + .32 - .1 * Math.cos(a)), Math.abs(z + 1.04));
-    return band < .105 ? w : band < .164 ? col('#352e2b') : o.clone().multiplyScalar(.61 + .39 * Math.sin(a));
-  }), fin([0, 0, -.6, .55, -.45, 0, -.6, -.55], .05, 'yz', o, mat(0, 0, -1.2)), fin([-.5, 0, .4, 0, 0, .35, -.4, .3], .05, 'yz', o, mat(0, .55, 0)), cyl(.36, .36, .04, 12, '#2a2d38', mat(0, .56, .5, .2)), ball(.25, '#2a2d38', mat(0, .62, .5), 9), box(.14, .4, .55, '#6b4423', mat(.45, -.35, .3))]; for (const s of [-1, 1]) { g.push(ball(.082, '#d8a759', mat(s * .26, .12, .72), 8), ball(.048, BLACK, mat(s * .32, .12, .77), 6), fin([0, 0, s * .4, -.35, 0, -.35], .04, 'xz', o, mat(s * .3, -.1, .3))); } return merge(g); } },
-  ...REEF_FOLK.map(species=>({ say:species.name, swim:species.swim, mode:1, make:()=>merGeo({id:species.id,species}) })),
+  { say: 'turtle', mode: 2, make: () => turtleGeo() },
+  { say: 'octopus', mode: 0, make: () => octopusGeo() },
+  { say: 'seahorse', mode: 0, make: () => seahorseGeo() },
+  { say: 'commuter fish', mode: 0, make: () => clownfishGeo() },
 ];
 
 // --- police animals. Their harness carries a strobe bar and the unit's weapon ---
@@ -723,11 +576,6 @@ function mantaGeo() {
   g.push(as([.4, 0, 0, 0], taper([[0, .05, -1.8], [0, .07, -3], [.05, .1, -4.4], [0, .02, -5.8]], .09, .012, '#10161d', 20, 8), Real.foil({ a: [0, .2, -1.35], b: [0, .15, -1.9], c: [0, .55, -1.95], d: [0, .5, -2.05], th: .04, colour: '#10161d' })), plain(paint(new THREE.SphereGeometry(1, 20, 8), '#080606', mat(0, -.02, 1.69, 0, 0, 0, .55, .1, .09))));
   g.push(metal(cyl(.34, .42, .3, 22, '#20262b', mat(0, -.58, .5)), cyl(.47, .47, .1, 24, '#3c4449', mat(0, -.76, .5)), box(.9, .05, .3, '#07090c', mat(0, -.44, .5))), plain(cyl(.4, .4, .03, 22, lamp('#fff0cc', 2.6), mat(0, -.815, .5))), strobes(.66, .1, .3)); return Real.weld(g);
 }
-const whaleGeo = () => { const b = col('#3f6f8f'), l = col('#9fc3cf'); const g = [solidLoft([[-13, .4, .3, .5], [-9, 1.2, 1.2, .3], [-3, 3, 3], [4, 3.6, 3.5], [9, 3, 2.7, -.2], [12.5, 1.4, 1.1, -.3], [13.4, .2, .2, -.3]], 50, 28, (z, a) => a > 1.9 ? (z > 0 && Math.floor(a * 14) % 2 ? b.clone().lerp(l, .5) : l) : b), fin([-.5, 0, .7, 0, -.4, .8], .2, 'yz', b, mat(0, 2, -6))]; for (const s of [-1, 1]) g.push(fin([0, 1, s * 4, -2, s * 4.6, -3.4, 0, -1], .3, 'xz', b, mat(s * 2.6, -1.6, 5, 0, 0, -s * .3)), fin([0, 1, s * 3, -.8, s * 3.8, -2.4, 0, -.8], .25, 'xz', b, mat(0, .5, -12.6))); return merge(g); };
-const minnowGeo = () => merge([solidLoft([[-.6, .02, .06], [-.2, .1, .17], [.3, .1, .16], [.6, .02, .03]], 8, 8, (z, a) => col('#344d61').lerp(WHITE, smooth(.45, 2.1, a))), fin([0, 0, -.35, .25, -.2, 0, -.35, -.25], .02, 'yz', '#dfe8f0', mat(0, 0, -.5)),
-  fin([-.24, 0, .09, 0, -.18, .14], .012, 'yz', '#697e85', mat(0, .14, 0)),
-  ...[-1, 1].map(s => ball(.025, BLACK, mat(s * .074, .033, .4), 5))]);
-const jellyGeo = () => { const g = [paint(new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, 1.7), '#fff')]; for (let i = 0; i < 9; i++) { const a = i * .7; for (let k = 0; k < 5; k++) g.push(box(.06, .7, .06, '#fff', mat(Math.sin(a) * .6 + Math.sin(k + i) * .1, -.3 - k * .65, Math.cos(a) * .6))); } return merge(g); };
 
 // --- vehicles -------------------------------------------------------------------------------
 // speed in metres per second, hp, price when sold later, seat position
@@ -778,7 +626,6 @@ function carGeo(type, c) {
   if (type === 'wagon') g.push(box(2.2, .12, 2, chrome, mat(0, 1.45, -2.1)), box(1.4, .5, .9, '#a8703a', mat(-.2, 1.75, -2.2)), box(.7, .4, .7, '#c94f4f', mat(.6, 1.7, -1.7)));
   return _cars[k] = merge(g);
 }
-const driverGeo = () => merge([cyl(.2, .34, .7, 8, '#3f6fa8', mat(0, .1, 0)), ball(.27, '#e2a582', mat(0, .62, .05), 9), paint(new THREE.SphereGeometry(.31, 10, 6, 0, TAU, 0, 1.6), '#7a2f2a', mat(0, .66, 0, -.5)), ball(.04, BLACK, mat(.1, .64, .3), 5), ball(.04, BLACK, mat(-.1, .64, .3), 5)]);
 const harpoonGeo = () => merge([cyl(.035, .035, 2.5, 8, '#7d878c', mat(0, 0, 0, Math.PI / 2)), ...barb(0, 0, 1.15), ...[0, 1, 2].map(i => box(.16, .012, .3, '#5b2018', mat(Math.sin(i * 2.09) * .09, Math.cos(i * 2.09) * .09, -1.1, 0, 0, Math.PI / 2 - i * 2.09)))]);
 const conchGeo = () => merge([...Array(6)].map((_, i) => ball(.55 - i * .08, i % 2 ? '#ffe28a' : '#ffbe2e', mat(0, 0, -.5 + i * .27), 10)).concat(fin([0, 0, .9, .2, .8, .9, 0, .5], .12, 'yz', '#ffd35a', mat(0, .1, -.5))));
 const clamGeo = up => merge([paint(new THREE.SphereGeometry(1, 20, 6, 0, TAU, 0, Math.PI / 2), (x, y, z) => Math.floor((Math.atan2(x, z) + 4) * 4) % 2 ? col('#9a6fc0') : col('#c9a6e0'), mat(0, 0, 2.2, up ? 0 : Math.PI, 0, 0, 2.2, 1, 2.2)), cyl(2, 2, .1, 18, '#ffd9e8', mat(0, up ? .02 : -.02, 2.2))]);

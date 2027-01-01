@@ -13,7 +13,7 @@ const crLeg = (K, i) => { const s = i < 4 ? 1 : -1, k = i % 4, L = K.leg, a = le
 const CR_TAIL = [...Array(6)].map((_, i) => [0, 0, -11 - i * 5.6]);
 function crustaceanGeo(kind) {
   const K = CR_KINDS[kind], crab = kind === 'crab', { rod, egg, pair } = Sculpt, g = [];
-  const dark = col(crab ? '#4a1d14' : '#101d2e'), main = col(crab ? '#8d3a22' : '#26435e'), warm = col(crab ? '#c4713f' : '#a4562f'), pale = col('#cdb894'), weed = col('#3e4a2a'), black = col('#0d0b0a');
+  const dark = col(crab ? '#4a1d14' : '#101d2e'), main = col(crab ? '#8d3a22' : '#26435e'), warm = col(crab ? '#a9653f' : '#8a4f33'), pale = col('#cdb894'), weed = col('#3e4a2a'), black = col('#0d0b0a');
   const skin = (x, y, z, nx, ny) => { const a = noise(x * .16 + 5, z * .16 + y * .1), b = noise(x * .55 + 2, z * .55 - y * .4); return dark.clone().lerp(main, smooth(.3, .65, a)).lerp(warm, .6 * smooth(.6, .82, b)).lerp(pale, .75 * smooth(.1, -.7, ny)).lerp(weed, .7 * smooth(.6, .95, ny) * smooth(.5, .7, noise(x * .09, z * .09 + 7))); };
   const S = (list, cell, ao) => g.push([sculpt(list, { cell, ao, bones: 1, soft: .5, colour: skin })]);
   if (crab) S([egg([0, 0, 0], [16.5, 6, 11.5], 3), egg([0, 2.5, -2], [12, 5.5, 8.5], 3), ...pair(egg([6, 5.4, 1], [4.6, 2.6, 4.2], 2.5)), egg([0, 5.8, -5], [4, 2.4, 3.6], 2.5), ...pair(egg([11.5, 2.8, -1], [3.6, 2.6, 4], 2)), egg([0, -3, -1], [11, 4, 9], 2), ...pair(egg([2.4, -2.4, 10], [2.1, 2.7, 1.9], .7)), ...pair(rod([3, 1.5, 10], [4.2, 4.2, 13], 1.1, .9, 1))], .62, 1.8);
@@ -38,7 +38,7 @@ const crIK = (h, t, l1, l2, up, knee) => { const d = V().copy(t).sub(h), L = cla
 class Crustacean {
   constructor(kind, x, z, yaw) { const K = this.K = CR_KINDS[kind]; Object.assign(this, { kind, name: K.name, icon: 'X', tint: K.tint, blood: [.12, .2, .32], beaten: ['CRACKED', K.beaten], hp: K.hp, max: K.hp, prize: K.prize, quiet: true, on: false, home: V(x, 0, z), pos: V(x, 0, z), vel: V(), yaw, state: 'hide', t: 0, deep: 1, open: [0, 0], hit: [0, 0], curl: 0, hop: 0, vy: 0, lost: 0, flip: 0 }); }
   init(scene) {
-    const K = this.K, A = K.arm, geo = Crustacean[this.kind] ||= crustaceanGeo(this.kind), mt = Crustacean[this.kind + 'M'] = beastMat({ key: 'shell', size: .3, deep: .07, gloss: .7, lift: .06 });
+    const K = this.K, A = K.arm, geo = Crustacean[this.kind] ||= crustaceanGeo(this.kind), mt = Crustacean[this.kind + 'M'] = beastMat({ key: 'shell', size: .3, deep: .07, gloss: .45, lift: .06 });
     this.legs = [...Array(8)].map((_, i) => { const l = crLeg(K, i), h = V(...l.h), n = V(...l.n), f = V(...l.f); return { h, n, f, l1: h.distanceTo(n), l2: n.distanceTo(f), d1: n.clone().sub(h).normalize(), d2: f.clone().sub(n).normalize(), p: V(), from: V(), k: 1, grp: (i + (i > 3)) % 2 }; });
     this.arms = [1, -1].map(s => { const v = p => V(s * p[0], p[1], p[2]), a = v(A.s), e = v(A.e), w = v(A.w); return { s, a, e, w, h: v(A.h), tip: v(A.tip), l1: a.distanceTo(e), l2: e.distanceTo(w), d1: e.clone().sub(a).normalize(), d2: w.clone().sub(e).normalize(), end: V() }; });
     const R = [V()]; for (const l of this.legs) R.push(l.h, l.n); for (const a of this.arms) R.push(a.a, a.e, a.h); for (const p of CR_TAIL) R.push(V(...p));
