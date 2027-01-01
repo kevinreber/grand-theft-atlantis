@@ -18,7 +18,7 @@ const STONE = ['#b8ab92', '#a58672', '#9ba39c', '#935f4e', '#c2baa8', '#8d959c',
 const TRIM = '#b9b1a0', COPPER = '#5f8f80', DARK = '#33434e', BRASS = '#a88a54', LAMP = '#ffdca0';
 const aged = (c, k = .5) => col(c).lerp(col('#9a8d78'), k);   // paint and shell that have been under water for years
 const own = (x, z) => { let i = 0; const f = (a = 0, b = 1) => a + (b - a) * hash2(x * .37 + ++i * 7.13, z * .53 + i * 3.31); f.of = L => L[Math.floor(f() * L.length)]; return f; };
-const finRoof = fin([-1, 0, 1, 0, .75, .5, .72, 1.3, .1, 1, -.5, .5], .16, 'yz', '#fff');
+const finRoof = fin([-1, 0, 1, 0, .75, .5, .72, 1.3, .1, 1, -.5, .5], .16, 'yz', '#fff'); finRoof.solid = { k: 'box', x: .08, y: .5, z: .8, up: .5 };
 
 // One wall of a building. side 0 faces +z, 1 +x, 2 -z, 3 -x. The function it returns
 // places a box by distance along the wall, height, and how far it stands out.
@@ -164,7 +164,7 @@ function shellGeo(owner, name, nu, nv, at, shade, tube) { // a smooth sheet with
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j, b = a + w; tube ? ix.push(a, a + 1, b, b, a + 1, b + 1) : ix.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3)); g.setIndex(ix); g.computeVertexNormals();
   const N = g.attributes.normal; for (let i = 0; i <= nu; i++) { const a = i * w, b = a + nv, v = V(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z); } // no seam where it closes
-  const out = g.toNonIndexed(); Object.defineProperty(owner, name, { value: out }); return out;
+  const out = g.toNonIndexed(); out.solid = { turret: { cyl: { top: .28, seg: 12 }, x: .97, y: .95, up: .9 }, scallop: { k: 'dome', x: 1, y: .5, z: 1, up: .5 }, limpet: { cyl: { top: .25, seg: 12 }, x: 1, y: .52, up: .5 } }[name]; Object.defineProperty(owner, name, { value: out }); return out;
 }
 
 function shellHouse(x, z, r) {

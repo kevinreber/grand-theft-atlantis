@@ -206,13 +206,13 @@ const Kraken = {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), em), top = new THREE.Mesh(lid, skin), low = new THREE.Mesh(lid, skin); g.add(ball, top, low); for (const o of [ball, top, low]) o.userData.nocast = true;
       this.eyes.push({ g, ball, top, low, home: g.quaternion.clone(), side: q });
       // the horns of skin above each eye
-      for (const [ds, h, k] of [[-9, 20, 3.4], [3, 27, 4.2], [14, 15, 2.8]]) { const b = kPt(KEYE.s + ds, q * (KEYE.w - 14), KEYE.y + 17), M = new THREE.Mesh(still(taper([[0, -5, 0], [q * 1.5, h * .4, 1], [q * 4, h * .8, -2], [q * 3, h, -4]], k, .3, tone, 18, 14)), skin); M.position.copy(b); G.scene.add(M); }
+      for (const [ds, h, k] of [[-9, 20, 3.4], [3, 27, 4.2], [14, 15, 2.8]]) { const b = kPt(KEYE.s + ds, q * (KEYE.w - 14), KEYE.y + 17), M = new THREE.Mesh(still(taper([[0, -5, 0], [q * 1.5, h * .4, 1], [q * 4, h * .8, -2], [q * 3, h, -4]], k, .3, tone, 18, 14)), skin); M.position.copy(b); G.scene.add(M); Solids.ball(b.x + q * 2, b.y + h * .42, b.z - 1, k * .95, h * .62, k * .95); }
     }
     // the siphon it breathes out of, on the city side
     const a = kPt(-28, -48, -34), b = kPt(-14, -70, -30), c = kPt(4, -84, -16), d = kPt(16, -92, -4); this.siphon = d; this.blow = d.clone().sub(c).normalize();
     const cv = new THREE.CatmullRomCurve3([a, b, c, d]), T = cv.getTangentAt(1), n = 40, m = 28, U = V(0, 1, 0).cross(T).normalize(), W = T.clone().cross(U);
     const tube = kGrid(n, m, true, (i, j) => { const inside = i > 32, u = inside ? 1 - (i - 32) * .02 : i / 32, ang = j / m * TAU, rr = inside ? 7.2 - (i - 32) * .25 : lerp(17, 8.6, Math.pow(u, .7)) * (1 + .03 * Math.sin(i * 1.7)); const p = cv.getPointAt(u).addScaledVector(U, Math.cos(ang) * rr).addScaledVector(W, Math.sin(ang) * rr); return { p, c: inside ? col('#1a0a0a') : tone.clone().lerp(KSKIN.under, .25), k: [0, 0] }; }, false);
-    const M = new THREE.Mesh(tube, skin); G.scene.add(M);
+    const M = new THREE.Mesh(tube, skin); G.scene.add(M); for (let i = 0; i < 9; i++) { const u = i / 8, p = cv.getPointAt(u), rr = lerp(16, 8, Math.pow(u, .7)); Solids.ball(p.x, p.y, p.z, rr, rr, rr); }
   },
   // Things that have stuck to it over the centuries: barnacles, harpoons and stolen anchors.
   wreckage() {
@@ -220,7 +220,7 @@ const Kraken = {
     const M = new THREE.Matrix4(), spin = new THREE.Quaternion();
     for (let c = 0; c < 26; c++) { const s0 = -270 + hash2(c, 1) * 240, a0 = (hash2(c, 2) - .5) * 3.4; for (let k = 0; k < 13; k++) { const r = Math.sqrt(k) * 1.5, p = one(s0 + Math.sin(k * 2.4) * r, a0 + Math.cos(k * 2.4) * r / 80), z = .4 + hash2(c, k + 5); q.setFromUnitVectors(up, out); M.compose(p, q, V(z, z, z)); const t = col('#b9b3a0').multiplyScalar(.32 + .3 * hash2(k, c)); list.push(cyl(.45, 1.1, 1.5, 9, t, M), cyl(.4, .1, .5, 9, '#2c2822', M.clone().multiply(mat(0, .53, 0)))); } }
     const iron = (x, y, z) => col('#4b3a30').lerp(col('#8a4a26'), noise(x * 2 + 9, y * 2 + z)), anchor = merge([cyl(.5, .6, 15, 10, iron, mat(0, 0, 0)), cyl(.35, .35, 9, 8, iron, mat(0, 5.6, 0, 0, 0, Math.PI / 2)), paint(new THREE.TorusGeometry(1.5, .32, 8, 18), iron, mat(0, 8.8, 0)), taper([[-6, -4, 0], [-4, -7, 0], [0, -8.4, 0], [4, -7, 0], [6, -4, 0]], .7, .7, iron, 20, 8), ...[-1, 1].map(k => cyl(.02, 1.5, 3.4, 4, iron, mat(k * 6, -3.2, 0, 0, 0, k * .3)))]);
-    for (const [s, a, z, t] of [[-150, -.75, 1.3, 1.1], [-205, -1.15, 1, .9], [-95, -.5, 1, 1.25], [-175, .6, 1.4, 1], [-110, 1.15, 1.1, .8]]) { const p = one(s, a); q.setFromUnitVectors(up, out).multiply(spin.setFromEuler(new THREE.Euler(0, s, Math.PI - t))); list.push(anchor.clone().applyMatrix4(M.compose(p.addScaledVector(out, 2.4 * z), q, V(z, z, z)))); }
+    for (const [s, a, z, t] of [[-150, -.75, 1.3, 1.1], [-205, -1.15, 1, .9], [-95, -.5, 1, 1.25], [-175, .6, 1.4, 1], [-110, 1.15, 1.1, .8]]) { const p = one(s, a); q.setFromUnitVectors(up, out).multiply(spin.setFromEuler(new THREE.Euler(0, s, Math.PI - t))); list.push(anchor.clone().applyMatrix4(M.compose(p.addScaledVector(out, 2.4 * z), q, V(z, z, z)))); Solids.box(M, 0, 0, 0, 1.2, 15, 1.2); Solids.box(M, 0, -5, 0, 11, 3.4, 1.4); }
     for (let i = 0; i < 15; i++) { const p = one(-260 + i * 17, (hash2(i, 31) - .5) * 2.6); out.x += hash2(i, 3) - .5; out.z += hash2(i, 4) - .5; q.setFromUnitVectors(up, out.normalize()); const len = 7 + hash2(i, 8) * 7; list.push(cyl(.16, .16, len, 7, iron, M.compose(p.addScaledVector(out, len * .4), q, _one3)), cyl(.34, .34, .5, 8, '#8d8674', M.clone().multiply(mat(0, len * .42, 0)))); }
     const m = new THREE.Mesh(merge(list.map(g => g.index ? g.toNonIndexed() : g)), new THREE.MeshLambertMaterial({ vertexColors: true })); G.scene.add(m);
   },

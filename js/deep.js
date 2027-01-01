@@ -15,7 +15,7 @@ const LEDGE = .82, FLOOR_R = .64; // how far out the ledge half way down and the
 
 // clear away whatever stood on the old sea bed wherever gone(x, z) is true
 function clearGround(gone) {
-  const sift = (L, f) => { const k = L.filter(e => !f(e)); L.length = 0; for (const e of k) L.push(e); };
+  Solids.flush(); const sift = (L, f) => { const k = L.filter(e => !f(e)); L.length = 0; for (const e of k) L.push(e); };
   for (const L of [KELP, CORAL, ROCK]) sift(L, e => gone(e[0], e[1])); sift(GLOWS, e => gone(e[0], e[2]));
   sift(COVER, c => gone(c.x, c.z)); const old = c => gone((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2); sift(ALLCOL, old); for (const L of GRID.values()) sift(L, old);
   for (const c of CHUNKS.values()) {
@@ -63,7 +63,7 @@ const lit = (c, k = 3) => col(c).multiplyScalar(k); // vertex colours above 1 gl
   }
   // glowing shelves up the cliffs, so you can see how far down you are
   for (let i = 0; i < 230; i++) { const [x, z] = abyssPt(R(0, TAU), R(.68, 1.02)), y = g(x, z); if (y > -60) continue; const c = one(SEA); pBall(x, y, z, R(.7, 2.1), c, { emi: .9, seg: 8, sy: .35 }); if (i % 2) glow(x, y + 1, z, R(7, 13), c); }
-  for (let i = 0; i < 60; i++) { const [x, z, y] = spot(.1, .92), q = R(1.5, 7); ROCK.push([x, z, q]); if (q > 4) colCyl(x, z, q * .85, y - q, y + q * .7); }
+  for (let i = 0; i < 60; i++) { const [x, z, y] = spot(.1, .92), q = R(1.5, 7); ROCK.push([x, z, q]); Solids.rock(x, z, q); }
   // a whale fall: one old whale feeds the whole neighbourhood
   const [wx, wz] = abyssPt(1.35, .22), bone = '#cfd6cf', wy = Math.max(g(wx - 14, wz), g(wx, wz), g(wx + 14, wz));
   for (let i = 0; i < 26; i++) { const x = wx - 20 + i * 1.5, w = i < 6 ? .5 + i * .1 : 1.1; pBall(x, wy + 1.2, wz, w, bone, { seg: 8 }); if (i < 8 || i > 21) continue;

@@ -16,6 +16,7 @@ Open `index.html` in a browser.
 - `js/rooms.js` the furnished rooms and residents behind every window. They are worked out in the wall shader, not modelled. Add a room in `BACKS` and `STUFF`, and use `roomPane()` for a single pane of glass
 - `js/buildings.js` towers, shops, houses and civic buildings, all sized against a 5 unit mermaid. Add a tower style in `KINDS`
 - `js/world.js` terrain, city, districts, collisions, plants, the Expressway
+- `js/solids.js` what stops you. Every piece drawn with `put()` becomes solid in the shape it is drawn, so a new building needs nothing extra. Pass `{ pass: 1 }` for something to swim through. Creatures, people and vehicles are in `Bodies`
 - `js/outer.js` the sea beyond Atlantis: its ground, regions, haze and the Conveyor. Ground tiles are made as the camera comes near, and each place is built a few milliseconds a frame after the game starts, so the bigger map adds nothing to loading
 - `js/towns.js` San Fransquidsco, the Golden Bait Bridge, Alcatrawl, Dry Gulp, Crudewater and Brrmuda. Add a place with `Outer.place()`
 - `js/neworca.js` New Orca, Brookfin, the Brookfin Bridge, Lady Libertide and the ruins of R'lyeh
@@ -79,4 +80,4 @@ The swimmers in `lib/merfolk.js` use [MakeHuman CC0 assets](docs/merfolk/SOURCES
 
 ## Story checks
 
-With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. The checks cover the conversations with a stand-in for the browser's voices. They use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, a way into every graveyard wreck, mission failure, retries and both sets of choices. They do not test live driving or combat balance.
+With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. The checks cover the conversations with a stand-in for the browser's voices. They use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, a way into every graveyard wreck, that walls, rocks, creatures and cars stop you while hiding places, rides and prizes stay open, mission failure, retries and both sets of choices. They do not test live driving or combat balance.
