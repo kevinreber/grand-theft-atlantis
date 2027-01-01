@@ -61,17 +61,18 @@ const Gangs = {
 
   // --- members ---------------------------------------------------------------------
   spawn(g, x, y, z, o = {}) {
-    const d = GANGS[g], T = GTIER[d.tier], k = o.boss ? 1.75 : 1;
+    const d = GANGS[g], T = GTIER[d.tier];
     const rank=g==='sun' ? (o.boss?SUN_CAPTAIN:SUN_CREW[this.mem.length%SUN_CREW.length]) : null;
     const key=rank===null?g:g+rank;
     this.geo[key] ??= GANGSTER[d.model](rank??d.c);
+    const k=rank===null ? (o.boss?1.75:1) : corsairScale(rank,this.geo[key]);
     const mesh = new THREE.Mesh(this.geo[key], rank===null?this.mat[g]:this.corsairs[rank]); mesh.scale.setScalar(k); mesh.frustumCulled = false; G.scene.add(mesh); mesh.position.set(x, y, z);
     const m = { gang: 1, g, d, T, mesh, pos: mesh.position, vel: V(), yaw: rnd() * TAU, pitch: 0, r: d.r * k, k, hp: T.hp * (o.boss ? 3.2 : 1), max: 0, armed: o.boss || rnd() < d.gun * (o.arm ?? 1), cd: rnd(.6, 2), think: rnd(0, .25), sp: 0, want: V(), foe: null, stun: 0, puff: 0, off: rnd() * TAU, side: rnd() < .5 ? 1 : -1, stroll: rnd(15, 40), ally: g === HOME_GANG, role: 'hang', age: 0, ...o }; m.max = m.hp;
     if (m.armed && typeof Arms !== 'undefined' && Arms.model) { const w = Arms.model(['', 'pistol', 'shotgun', 'smg'][d.tier]); if (w) {
       // Corsairs swim with both hands free. Seat the stock in the brass belt clasp.
       if (g === 'sun') {
-        w.scale.setScalar(.57);
-        w.position.set(0, -.342, rank===1?.93:.68);
+        w.scale.setScalar(.57*mesh.geometry.userData.beltDepth);
+        w.position.set(0, -.342, (rank===1?.93:.68)*mesh.geometry.userData.beltDepth);
       } else w.position.set(d.r * .75, -.35, d.r * .8);
       mesh.add(w);
     } }
