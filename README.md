@@ -15,6 +15,8 @@ Open `index.html` in a browser.
 - `js/outer.js` the sea beyond Atlantis: its ground, regions, haze and the Conveyor. Ground tiles are made as the camera comes near, and each place is built a few milliseconds a frame after the game starts, so the bigger map adds nothing to loading
 - `js/towns.js` San Fransquidsco, the Golden Bait Bridge, Alcatrawl, Dry Gulp, Crudewater and Brrmuda. Add a place with `Outer.place()`
 - `js/neworca.js` New Orca, Brookfin, the Brookfin Bridge, Lady Libertide and the ruins of R'lyeh
+- `js/streetlife.js` trees, traffic lights, kiosks, scaffolding, roof gardens and other small things in the outer cities. Add one to `KINDS2`
+- `js/posters.js` the posters and the news ticker in Tides Square. Add a poster to `ADS`
 - `js/pin.js` the pin you drop on the map: its marker, its light and which Conveyor stops to use
 - `js/creatures.js` all models. `HEROES` is where another playable character goes
 - `js/realism.js` tools for lifelike models: bodies, fins, eyes, cloth, and the skin and rusty steel they are drawn with (`Real`)

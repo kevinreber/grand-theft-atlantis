@@ -133,13 +133,13 @@ function put(g, m, color, o = {}) {
   const x = m.elements[12], z = m.elements[14], key = Math.floor(x / 210) + ',' + Math.floor(z / 210);
   let c = CHUNKS.get(key); if (!c) CHUNKS.set(key, c = { p: [], n: [], c: [], w: [], e: [] });
   const P = g.attributes.position, N = g.attributes.normal, C = color.isColor ? color : col(color), seed = o.win || 0, e = o.emi || 0;
-  const E = m.elements, sx = Math.hypot(E[0], E[1], E[2]), sz = Math.hypot(E[8], E[9], E[10]), round = g !== UNIT.box, UV = g.attributes.uv, bays = l => Math.max(1, Math.round(l / BAY[o.style || 0]));
+  const CC = g.attributes.color, E = m.elements, sx = Math.hypot(E[0], E[1], E[2]), sz = Math.hypot(E[8], E[9], E[10]), round = g !== UNIT.box, UV = g.attributes.uv, bays = l => Math.max(1, Math.round(l / BAY[o.style || 0]));
   _nm.getNormalMatrix(m);
   for (let i = 0; i < P.count; i++) {
     _v.fromBufferAttribute(P, i).applyMatrix4(m); const px = _v.x, py = _v.y, pz = _v.z; c.p.push(px, py + LIFT, pz);
     _v.fromBufferAttribute(N, i).applyMatrix3(_nm).normalize(); c.n.push(_v.x, _v.y, _v.z);
     const sh = o.shade ? lerp(.62, 1, clamp((py - o.shade) / 40, 0, 1)) : 1;
-    c.c.push(C.r * sh, C.g * sh, C.b * sh); c.e.push(e);
+    CC ? c.c.push(C.r * sh * CC.getX(i), C.g * sh * CC.getY(i), C.b * sh * CC.getZ(i)) : c.c.push(C.r * sh, C.g * sh, C.b * sh); c.e.push(e);
     if (seed && Math.abs(_v.y) < .5) { // which window: bays along the wall, storeys up it, style and seed
       const nx = N.getX(i), nz = N.getZ(i), u = round ? UV.getX(i) * bays(TAU * sx) : Math.abs(nx) > .5 ? (.5 - P.getZ(i) * Math.sign(nx)) * bays(sz) : (.5 + P.getX(i) * Math.sign(nz)) * bays(sx);
       c.w.push(u, (py - (o.y0 || 0)) / (o.fh || FLOOR), seed + (o.style || 0) * 100);

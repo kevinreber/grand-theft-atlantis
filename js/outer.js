@@ -205,7 +205,7 @@ const Outer = {
     let p = this.current; if (!p) { let b = 1e9; for (const q of this.places) { const d = Math.hypot(q.x - cam.x, q.z - cam.z); if (!q.ready && d < b) { b = d; p = q; } } }
     for (const q of this.places) if (!q.ready && Math.hypot(q.x - cam.x, q.z - cam.z) < 820) { this.finish(q); p = null; }
     if (p) { this.current = p; while (!busy()) if (!this.work(p)) { this.current = null; break; } } else while (!busy() && !mapRows(1));
-    for (const f of this.moving) if (Math.hypot(f.x - cam.x, f.z - cam.z) < 700) f.tick(t);
+    Street.tick(t); for (const f of this.moving) if (Math.hypot(f.x - cam.x, f.z - cam.z) < 700) f.tick(t);
     for (const L of STREAMS) if (L.long) {
       const n = L.pts.length; let k0 = 0, b = 1e9; for (let i = 0; i < n; i += 9) { const d = L.pts[i].distanceToSquared(cam); if (d < b) { b = d; k0 = i; } } L.streak.visible = b < 620 * 620; if (!L.streak.visible) continue;
       const A = L.streak.geometry.attributes.position, st = A.array, span = 76; for (let i = 0; i < L.N; i++) { const s = L.seed[i], rel = ((s[0] * span + t * 7 - k0) % span + span) % span - span / 2, f = ((k0 + rel) % n + n) % n, k = f | 0, u = f - k, a = L.pts[k], c = L.pts[(k + 1) % n], T = L.tan[k], an = s[1] + t * .6; st[i * 3] = lerp(a.x, c.x, u) - Math.cos(an) * s[2] * T.z; st[i * 3 + 1] = lerp(a.y, c.y, u) + Math.sin(an) * s[2]; st[i * 3 + 2] = lerp(a.z, c.z, u) + Math.cos(an) * s[2] * T.x; } A.needsUpdate = true;
