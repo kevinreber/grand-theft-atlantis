@@ -157,9 +157,9 @@ function merFan(g, count, root, tip, palette) {
   const ribs = Array.from({length:count},(_,i)=>{
     const u=i/(count-1), a=V(...root(u)), b=V(...tip(u));
     const mid=a.clone().lerp(b,.52);
-    mid.z+=a.distanceTo(b)*.11;
+    mid.z+=a.distanceTo(b)*.065;
     g.push(taper([a.toArray(),mid.toArray(),b.toArray()],.011,.001,edge,9,5));
-    return new THREE.QuadraticBezierCurve3(a,mid,b);
+    return new THREE.CatmullRomCurve3([a,mid,b]);
   });
   const points=[], colors=[], indices=[], cols=(count-1)*4;
   for(let j=0;j<=8;j++) for(let i=0;i<=cols;i++){
@@ -168,7 +168,8 @@ function merFan(g, count, root, tip, palette) {
     const p=ribs[k].getPoint(t).lerp(ribs[k+1].getPoint(t),u);
     p.z-=.018*wave*t;
     points.push(...p.toArray());
-    const c=base.clone().lerp(web,t).lerp(edge,.48*v**6).multiplyScalar(.67+.33*wave);
+    const band=palette.name==='Lionfish'?.42*smooth(.5,.95,Math.cos(t*24+u)):.045;
+    const c=base.clone().lerp(web,t).lerp(edge,band+.33*v**6).multiplyScalar(.67+.33*wave);
     colors.push(...c.toArray());
     const a=points.length/3-1,b=a-cols-1;
     if(i&&j) indices.push(b-1,b,a,b-1,a,a-1);
@@ -182,40 +183,127 @@ function merFan(g, count, root, tip, palette) {
   g.push(surface.toNonIndexed().translate(0,0,-.001));
 }
 
-function reefHead(g, id, reef) {
-  const {base,edge,crest,span}=reef;
+// All head fittings share the same deformation as the underlying skull.
+// Positive z is forward. The waist stays fixed where the tail meets it.
+function reefShape(xyz, reef) {
+  const bull=reef.name==='Sunfin', veil=reef.name==='Moonveil';
+  for(let i=0;i<xyz.length;i+=3){
+    const x=xyz[i], y=xyz[i+1], z=xyz[i+2], u=Math.abs(x);
+    const head=smooth(.68,.83,y)*smooth(.82,1.09,z)*smooth(.38,.18,u);
+    const jaw=head*smooth(.954,.8,y), nose=head*smooth(.035,.006,u)*smooth(1.39,1.45,z);
+    const eye=head*Math.exp(-(((u-.058)/.044)**2+((y-.946)/.038)**2));
+    const build=smooth(.1,.58,z)*smooth(.85,.58,y);
+    xyz[i]=x*(1+build*(bull?.24:veil?-.12:0)+head*(bull?.19:.03)+jaw*(bull?.11:-.23)+eye*.13);
+    xyz[i+1]=y+(y-.947)*(.29*eye+head*(bull?-.1:veil?.14:0))
+      +smooth(.18,1.16,z)*(bull?-.23:veil?.14:.045);
+    xyz[i+2]=z-.019*nose+head*(bull?.22:veil?-.08:0)*(z-1.23)
+      -smooth(.35,1.2,z)*(veil?.22:0);
+  }
+}
+
+function reefHead(g, reef) {
+  const {base,skin,edge,name,id}=reef;
+  const bull=name==='Sunfin', veil=name==='Moonveil';
+  const armor=base.clone().lerp(skin,.26);
+  // The cranial shield follows the brow and flares back into the crest.
+  const crest=bull?1.085:veil?1.23:1.164;
+  g.push(solidLoft([[veil?.43:.76,.009,.014,crest-.045],[.967,.102,.071,crest],
+    [1.16,.15,.104,1.083],[1.289,.135,.094,1.054],[1.365,.079,.058,1.024],
+    [1.398,.032,.028,1.001],[1.41,.004,.003,.965]],42,32,(z,a,x,y)=>{
+      const rib=Math.cos(138*x+z*7);
+      return armor.clone().lerp(skin,.28+.18*rib).lerp(edge,.38*smooth(.89,1,rib));
+    }));
+  for(let j=-3;j<=3;j++){
+    const u=Math.abs(j)/3;
+    g.push(taper([[j*.021,1.017,1.365],[j*.031,1.135-.049*u,1.26],
+      [j*.037,1.181-.052*u,1.127],[j*.044,crest+.057-.049*u,.976],
+      [j*.053,crest-.03+.07*Math.sin(j*4),veil?.32:.685]],
+      bull?.023:.014,.001,j%2?base:armor,18,6));
+  }
   for(const s of [-1,1]){
     const x=s*(id===2?.055:.0565);
-    g.push(ball(.029,'#11232e',mat(x,.947,1.38),16),
-      ball(.015,edge,mat(x,.947,1.406,0,0,0,1,1,.32),14),
-      ball(.007,BLACK,mat(x,.947,1.409,0,0,0,.61,1.32,.44),10),
-      ball(.002,WHITE,mat(x-.004,.953,1.412),6));
+    g.push(ball(.029,'#081821',mat(x,.947,1.38),18),
+      ball(.013,edge,mat(x,.947,1.405,0,0,0,1,1,.36),16),
+      ball(.008,BLACK,mat(x,.947,1.409,0,0,0,veil?1:.48,1.12,.29),12),
+      ball(.0025,WHITE,mat(x-.004,.952,1.412),7));
     const brow=MER_MESH.models[id][2];
-    g.push(taper(s<0?brow.slice(0,10):brow.slice(10),.008,.001,base,12,5));
-    // A bony gill cover overlaps the ear and anchors the fin rays.
-    g.push(ball(1,base,mat(s*.139,.946,1.234,-.23,0,0,.036,.104,.079),18));
-    merFan(g,7,u=>[s*.145,1.024-.16*u,1.303-.044*u],
-      u=>[s*(.24+span*Math.sin(.38+u*2.66)),1.24-.52*u,.94+.13*u],reef);
-    for(let i=0;i<3;i++){
-      const y=.958-i*.033;
-      g.push(taper([[s*.091,y,1.365],[s*.126,y+.016,1.318],[s*.145,y+.045,1.235]],.002,.006,edge,8,4));
+    g.push(taper(s<0?brow.slice(0,10):brow.slice(10),bull?.019:.009,.003,armor,13,7));
+    // Overlapping gill plates taper into the sides of the throat.
+    for(let i=0;i<4;i++){
+      const y=.972-.038*i;
+      g.push(ball(1,i%2?armor:base,mat(s*.127,y,1.231,.39,0,s*.26,.033,.034,.123),14),
+        taper([[s*.085,y,1.346],[s*.126,y+.012,1.307],[s*.154,y+.034,1.19]],
+          .002,.007,skin,8,5));
     }
-    merFan(g,6,u=>[s*.19,.055,-.45-.55*u],
-      u=>[s*(.28+.25*Math.sin(Math.PI*u)),.21-.16*u,-.6-1.14*u],reef);
+    if(bull){
+      // Paired brow horns, a wedge-shaped casque and a row of scutes.
+      g.push(taper([[s*.081,.992,1.327],[s*.146,1.073,1.19],[s*.22,1.14,.97],
+        [s*.27,1.175,.68]],.065,.002,armor,19,10));
+      merFan(g,4,u=>[s*.145,.98-u*.12,1.235],u=>[s*(.32-.1*u),1.02-.25*u,.73+.18*u],reef);
+    }else if(veil){
+      // A pair of sensory filaments and long folded, ray-like wings.
+      const feeler=taper([[s*.111,1,1.283],[s*.237,1.26,1.14],[s*.36,1.39,.63],
+        [s*.42,1.13,-.16],[s*.58,.76,-1.1],[s*.48,.86,-1.69]],.016,.002,edge,38,6);
+      feeler.userData.hair=true;
+      g.push(feeler);
+      merFan(g,9,u=>[s*.126,1.022-.16*u,1.254],
+        u=>[s*(.23+.23*Math.sin(Math.PI*u)),1.28-.64*u,.71-.89*(1-u)],reef);
+      merFan(g,13,u=>[s*(.19-.075*u),.57-.61*u,.94-2.1*u],
+        u=>[s*(.38+1.03*Math.sin(Math.PI*u)**.72),.52-.84*u+.26*Math.sin(7*u),.78-2.76*u],reef);
+    }else{
+      // Long leading spines rise above the shorter webbed cheek fans.
+      merFan(g,10,u=>[s*.136,1.022-.167*u,1.249],
+        u=>[s*(.19+.295*Math.sin(2.9*u)),1.26-.63*u,.922+.19*u],reef);
+      for(let j=0;j<9;j++){
+        const u=j/8, x=.039+.104*u;
+        g.push(taper([[s*x,1.061-.09*u,1.32],[s*x*1.65,1.246-.18*u,1.145],
+          [s*(.14+.49*u),1.39-.41*u+.064*Math.sin(7*j),.56+.23*Math.sin(4*j)]],
+          .028,.001,j%2?edge:base,17,6));
+      }
+      merFan(g,10,u=>[s*(.16+.044*u),.5-.36*u,.91-.63*u],
+        u=>[s*(.53+.4*Math.sin(3*u)),.84-.69*u,.31-1.31*u],reef);
+    }
   }
-  if (id===1) {
-    for (const s of [-1,1]) merFan(g,8,u=>[s*.05,1.1-.14*u*u,1.35-.33*u],
-      u=>[s*(.08+.14*u),1.24+.13*Math.sin(4*u),1.28-.99*u],reef);
-    return;
+}
+
+function reefTail(g, reef){
+  const {name,base,skin,edge}=reef;
+  const bull=name==='Sunfin', veil=name==='Moonveil';
+  const path=bull ? [[-2.23,.061,.123],[-1.65,.14,.21],[-1,.242,.284],[-.43,.32,.29]]
+    : veil ? [[-3.81,.01,.016],[-3.12,.058,.079],[-2.35,.088,.119],[-1.56,.128,.155],[-.75,.182,.214]]
+    : [[-2.16,.051,.066],[-1.66,.091,.121],[-1.15,.177,.217],[-.55,.255,.261]];
+  path.push([-.15,.295,.232],[.13,.269,.188,.046],[.29,.202,.115,.124]);
+  const trunk=solidLoft(path,82,40,(z,a,x,y)=>{
+    const bars=Math.cos(z*(bull?8:14)+2.4*Math.sin(a*3+z));
+    const spots=noise(17*z,12*a);
+    return base.clone().lerp(skin,.19+.24*spots+.28*smooth(1.37,2.83,a))
+      .lerp(edge,veil?.75*smooth(.82,.98,spots):smooth(.56,.99,bars)*(bull?.19:.61));
+  });
+  trunk.userData.tail=true;
+  g.push(trunk);
+  if(bull){
+    merFan(g,12,u=>[0,.19,-.16-1.12*u],u=>[0,.29+.55*Math.sin(Math.PI*u)**2,-.26-1.21*u],reef);
+    for(const s of [-1,1]){
+      merFan(g,10,u=>[0,s*(.14-.11*u),-1.99-.23*u],
+        u=>[.036*Math.sin(u*3),s*(1-u)*(s>0?1.01:.64),-2.51-.66*(1-u)**3],reef);
+      merFan(g,6,u=>[s*.235,0,-.21-.63*u],u=>[s*(.74-.49*u),-.27+.22*u,-1.22+.26*u],reef);
+    }
+  }else if(veil){
+    for(const s of [-1,1]) merFan(g,25,u=>[0,s*(.13-.12*u),-1.1-2.62*u],
+      u=>[s*.17*Math.sin(7*u),s*(.19+.21*Math.sin(u*10)**2)*(1-u**4),-1.29-2.76*u],reef);
+  }else{
+    for(const s of [-1,1]){
+      merFan(g,12,u=>[s*.05,.03,-1.91-.22*u],
+        u=>[s*(.03+.87*(1-u)**.76),.49-.93*u+.17*Math.sin(7*u),-2.67-.91*(1-u)**4],reef);
+      merFan(g,8,u=>[s*.17,0,-.42-.78*u],u=>[s*(.57-.34*u),.35-.68*u,-1.76+.32*u],reef);
+    }
   }
-  merFan(g,crest>.3?10:7,u=>[0,1.105-.14*u*u,1.35-.33*u],
-    u=>[0,1.11+crest*(1-u*u)+.08*Math.sin(5*u),1.26-(.56+crest)*u],reef);
 }
 
 const REEF_FOLK = [
-  {name:'Sunfin', id:3, tail:'#126684', base:'#16435e', skin:'#66cad3', web:'#ff893d', edge:'#ffd889', crest:.38, span:.105},
-  {name:'Lionfish', id:2, tail:'#a43935', base:'#732137', skin:'#ffdfc2', web:'#e64631', edge:'#ffe2bb', crest:.18, span:.24},
-  {name:'Moonveil', id:1, tail:'#42437f', base:'#25274e', skin:'#9b95d5', web:'#41c2ac', edge:'#a2ffef', crest:.27, span:.16}
+  {name:'Sunfin',id:3,base:'#142f38',skin:'#619d99',web:'#985331',edge:'#e0b470',swim:'drive'},
+  {name:'Lionfish',id:2,base:'#632736',skin:'#e5b194',web:'#952f28',edge:'#f5d6ad',swim:'fan'},
+  {name:'Moonveil',id:1,base:'#202541',skin:'#7789aa',web:'#267470',edge:'#95dbcc',swim:'glide'}
 ];
 
 // Use the same topology for six posed swimmers. Keep the baked mesh indexed
@@ -224,6 +312,10 @@ function merBody(id, details, reef) {
   const bytes = str => Uint8Array.from(atob(str), ch => ch.charCodeAt(0));
   const [positions, shades, , pattern] = MER_MESH.models[id];
   const p = new Int16Array(bytes(positions).buffer), rgba = bytes(shades);
+  if(reef){
+    const pose=new Int16Array(bytes(MER_MESH.strokes[reef.name]).buffer);
+    for(let i=0;i<pose.length;i+=4) p.set(pose.subarray(i+1,i+4),3*pose[i]);
+  }
   const tex = new Int16Array(bytes(pattern).buffer);
   const xyz = Array.from(p, v => v/12000), rgb = [], motion = [], scales = Array.from(tex,v=>v/4096);
   const c = new THREE.Color();
@@ -231,10 +323,14 @@ function merBody(id, details, reef) {
     c.setRGB(rgba[i*4]/255,rgba[i*4+1]/255,rgba[i*4+2]/255,THREE.SRGBColorSpace).toArray(rgb,i*3);
     if (reef) {
       const x=xyz[i*3], y=xyz[i*3+1], z=xyz[i*3+2];
-      const stripe=smooth(.55,.98,Math.cos(35*y+12*z+4*Math.sin(16*x)));
-      const shadow=smooth(.025,.46,c.r);
-      const shade=.28+.63*shadow-(id===2?.64:.32)*stripe;
-      c.copy(reef.base).lerp(reef.skin,Math.max(0,shade)).lerp(reef.edge,.09*stripe*shadow);
+      const u=Math.abs(x), face=smooth(.69,.82,y);
+      const stripe=smooth(.61,.989,Math.cos(28*y+13*z+3*Math.sin(16*x)));
+      const socket=Math.exp(-(((u-.058)/.064)**2+((y-.95)/.033)**2))*smooth(1.34,1.4,z);
+      const mottling=noise(78*u+18*z,68*y);
+      const cheek=face*smooth(.054,.12,u)*smooth(1.22,1.35,z);
+      const shade=.23+.46*smooth(.012,.5,c.r)+.24*mottling-.45*socket
+        -(id===2?.56:.26)*stripe*(1-.57*face+.67*cheek);
+      c.copy(reef.base).lerp(reef.skin,clamp(shade,0,1)).lerp(reef.edge,.45*smooth(.81,.96,mottling));
       c.toArray(rgb,i*3);
     }
     motion.push(id===5 ? 0 : rgba[i*4+3]/255);
@@ -258,6 +354,7 @@ function merBody(id, details, reef) {
       faces.push(seen.get(key));
     }
   }
+  if(reef) reefShape(xyz,reef);
   const mesh = new THREE.BufferGeometry();
   mesh.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   mesh.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
@@ -375,21 +472,22 @@ function distantSwimmer(mesh) {
 
 function merGeo({id, tail, cop, hat, silver, species}) {
   const reef=species && { ...species, base:col(species.base), skin:col(species.skin), web:col(species.web), edge:col(species.edge) };
+  if(reef){
+    const parts=[];
+    reefTail(parts,reef);
+    reefHead(parts,reef);
+    return merBody(id,parts,reef);
+  }
   const tl = col(tail).lerp(col('#173b40'),.42), g = [];
   g.push(solidLoft([[-2.32,.05,.056,-.1],[-1.68,.118,.121,-.08],[-.87,.216,.204,-.04],
     [-.18,.299,.235,0],[.13,.269,.188,.046],[.29,.202,.115,.124]],54,32,(z,a) => {
     const scale = .76+.17*Math.cos(45*z+1.8*Math.cos(a*16));
-    if (reef) {
-      const bands=Math.cos((id===2?15:9)*z+2.6*Math.cos(3*a+z));
-      return tl.clone().lerp(reef.edge,.75*smooth(.55,.96,bands)).multiplyScalar(scale);
-    }
     return tl.clone().multiplyScalar(scale).lerp(col('#aac4b5'),.54*smooth(1.4,2.75,a));
   }));
   g[0].userData.tail = true;
   for (const s of [-1,1]) g.push(fluke(s,tl),
     fin([0,0,s*.16,-.09,s*.24,-.34,s*.12,-.27,0,-.2],.009,'xz',tl,mat(s*.25,0,-.27,0,0,-s*.42)));
-  if (reef) reefHead(g,id,reef);
-  else merHead(g,id,silver);
+  merHead(g,id,silver);
   if (hat === 'bowler') {
     const felt = '#28232a';
     g.push(ball(1,felt,mat(0,1.11,1.227,-.09,0,0,.187,.148,.221),24),
@@ -543,7 +641,7 @@ const CITIZENS = [
     const band = Math.min(Math.abs(z - .43), Math.abs(z + .32 - .1 * Math.cos(a)), Math.abs(z + 1.04));
     return band < .105 ? w : band < .164 ? col('#352e2b') : o.clone().multiplyScalar(.61 + .39 * Math.sin(a));
   }), fin([0, 0, -.6, .55, -.45, 0, -.6, -.55], .05, 'yz', o, mat(0, 0, -1.2)), fin([-.5, 0, .4, 0, 0, .35, -.4, .3], .05, 'yz', o, mat(0, .55, 0)), cyl(.36, .36, .04, 12, '#2a2d38', mat(0, .56, .5, .2)), ball(.25, '#2a2d38', mat(0, .62, .5), 9), box(.14, .4, .55, '#6b4423', mat(.45, -.35, .3))]; for (const s of [-1, 1]) { g.push(ball(.082, '#d8a759', mat(s * .26, .12, .72), 8), ball(.048, BLACK, mat(s * .32, .12, .77), 6), fin([0, 0, s * .4, -.35, 0, -.35], .04, 'xz', o, mat(s * .3, -.1, .3))); } return merge(g); } },
-  ...REEF_FOLK.map(species=>({ say:species.name, mode:1, make:()=>merGeo({id:species.id,tail:species.tail,species}) })),
+  ...REEF_FOLK.map(species=>({ say:species.name, swim:species.swim, mode:1, make:()=>merGeo({id:species.id,species}) })),
 ];
 
 function orcaGeo() {

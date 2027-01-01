@@ -9,3 +9,7 @@ To rebuild, copy these files into a single directory, preserving the filenames.
 - From `targets/macrodetails/`, copy `african-female-young.target`, `african-male-young.target`, `asian-female-young.target`, `caucasian-female-young.target` and `caucasian-male-young.target`.
 
 With NumPy and SciPy installed, run `python tools/bake_merfolk.py /path/to/directory`. The script shapes, poses and colors the upper bodies and packs the shared triangle indices and per-model vertex data. The game adds fins, hair, eyes, accessories and tails locally in `js/creatures.js`. No MakeHuman installation or network access is required at runtime.
+
+The reef swimmers reuse the adult shapes and shared topology. The generator also stores sparse arm poses in `MER_MESH.strokes`. Every four signed 16-bit values hold a vertex index and three replacement coordinates in the same units as the original positions. The cranial shields, jaws, wings, fins and tails are built in `js/creatures.js`.
+
+Run `python tests/reef.py` against the local server described in the README to check both detail levels, frame changes and relative tail lengths and spans. The neutral gray comparisons in `docs/reef` use the static mesh with a single Lambert material to show the geometry without pigmentation or swim motion.
