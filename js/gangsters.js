@@ -54,9 +54,9 @@ function corsairMaterial(_,rank){
 function pirateMantle(outer,lining){
   const cloth=new THREE.PlaneGeometry(1,1,36,16), p=cloth.attributes.position;
   for(let i=0;i<p.count;i++){
-    const u=p.getX(i)*3.91,v=.5-p.getY(i),r=.76+.38*v+.052*Math.cos(13*u);
-    p.setXYZ(i,r*Math.sin(u),.788-2.2*v+.103*v*Math.cos(5*u),
-      -.6*r*Math.cos(u)-.52*v*v);
+    const u=p.getX(i)*3.27,v=.5-p.getY(i),r=.686+.291*v+.038*Math.cos(13*u);
+    p.setXYZ(i,r*Math.sin(u),.791-.149*Math.pow(Math.abs(u)/1.635,2)-2.16*v+.055*v*Math.cos(5*u),
+      -.58*r*Math.cos(u)-.352*v*v);
   }
   cloth.computeVertexNormals();
   const front=paint(cloth,outer);
@@ -78,22 +78,36 @@ function corsairGeo(rank) {
   const print=(x,y,z)=>{
     const leaf=Math.sin(x*23+Math.sin(y*21)*2)+Math.sin(y*29+z*18);
     if(oct) return col(Math.cos(y*23)>0?cloth:'#e0ac4a');
+    if(blue){
+      // Repeating wave pattern woven into the wrap.
+      const wave=Math.cos(16*x+2.6*Math.sin(12*y))+Math.sin(16*y+3*z);
+      return col('#1d5649').lerp(col('#76aa65'),smooth(.58,1.06,wave));
+    }
     if(ray||eel) return col(cloth);
     if(cap) return col(leaf>.41?'#444b2c':'#a0a576');
     return col(leaf>.46?ink:cloth);
   };
-  g.push(upright([[-.39,.43,.31],[0,.47,.32],[.51,.67,.383],[.72,.68,.34],[.86,.31,.23],[1,.24,.22]],
-    (y,a,x,z)=>a>2.47 && !oct ? skin(x,y,z) : print(x,y,z),48));
+  // Rib cage, clavicle slope and an exposed neck. Keep the neck and
+  // lapel seam continuous across the shoulder instead of capping it.
+  const torso=upright([[-.42,.412,.289],[-.26,.433,.313],[-.067,.425,.309],
+    [.178,.491,.336],[.402,.586,.371],[.557,.624,.35],[.665,.557,.291],
+    [.747,.379,.226],[.832,.236,.21],[1.056,.201,.191]],
+    (y,a,x,z)=>{
+      if(y<-.345&&!eel) return col(oct?'#25a985':ray?'#1c2c4b':saw?'#384833':ink);
+      if(y>.746||(!oct&&a>2.47)) return skin(x,y,z);
+      return print(x,y,z).multiplyScalar(.87+.11*Math.cos(34*y+6*Math.abs(x)));
+    },56);
+  g.push(torso);
   if(cap||blue) g.push(pirateMantle(cap?'#63212a':'#171629',cap?'#955957':'#343449'));
   if(blue){
     // Full-length wrap robe with a weighted hem, crossed lapels and sash.
-    g.push(upright([[-1.38,.707,.526],[-1.29,.764,.57],[-.47,.829,.624],
-      [-.21,.825,.626],[.16,.794,.614],[.58,.683,.444],[.78,.511,.264]],
+    g.push(upright([[-1.38,.699,.526],[-1.29,.711,.54],[-.47,.793,.615],
+      [-.21,.793,.626],[.16,.761,.614],[.58,.652,.444],[.78,.414,.246]],
       (y,a,x,z)=>a>3.14-Math.max(0,y-.02)*1.23?skin(x,y,z):print(x,y,z),64));
-    line('#d58b2d',.064,.056,[.331,.768,.21],[.278,.506,.43],[0,.107,.62],[-.294,-.25,.596],[-.282,-1.376,.505]);
-    line('#d58b2d',.066,.057,[-.331,.768,.21],[-.278,.506,.43],[0,.107,.62]);
-    g.push(cyl(.844,.848,.123,40,'#c56b23',mat(0,-.26,0,0,0,0,1,1,.777)));
-    line('#c56b23',.083,.042,[0,-.255,.646],[.178,-.51,.65],[.245,-.813,.61]);
+    line('#c49455',.064,.056,[.331,.768,.21],[.278,.506,.43],[0,.107,.62],[-.294,-.25,.596],[-.282,-1.376,.505]);
+    line('#c49455',.066,.057,[-.331,.768,.21],[-.278,.506,.43],[0,.107,.62]);
+    g.push(cyl(.825,.837,.131,40,'#a43436',mat(0,-.26,0,0,0,0,1,1,.777)));
+    line('#a43436',.083,.042,[0,-.255,.646],[.178,-.51,.65],[.245,-.813,.61]);
   } else {
     const sash=saw?'#542c76':oct?'#25a985':ray?'#11182a':'#392528';
     g.push(cyl(.469,.465,.154,32,sash,mat(0,-.28,0,0,0,0,1,1,.78)));
@@ -129,9 +143,9 @@ function corsairGeo(rank) {
     line(skin,.055,.008,[s*.254,1.13,.235],[s*.275,1.104,.145],[s*.35,1.24,.04]);
     oval(s*.297,1.107,.076,.029,.052,.029,gold);
     for(let j=0;j<(ray||oct?0:12);j++){
-      const x=s*(.21+j*.022);
-      line(hair,.089,.021,[s*.12,1.433,-.11],[x,1.29,-.061-j*.024],
-        [x+s*.06,1.04,-.143],[x,.84,-.23],[x+s*.159,.69+.08*Math.sin(j),-.37]);
+      const x=s*(.175+j*.015);
+      line(j%3?hair:'#302325',.069,.009,[s*.11,1.46,-.112],[x,1.316,-.083-j*.018],
+        [x+s*(.055+.044*Math.sin(j)),1.067,-.104-j*.011],[x+s*.031,.908,-.218],[x+s*(.19+.065*Math.sin(j)),.656+.097*Math.sin(j),-.277]);
     }
     if(blue) line(bone,.053,.004,[s*.189,.976,.298],[s*.21,1.056,.398],[s*.187,1.18,.411]);
     if(cap||blue) for(let j=0;j<5;j++){
@@ -139,26 +153,28 @@ function corsairGeo(rank) {
       line(hair,.048,.002,[x,.963,.321],[x,.863,.346],[x,.748+.035*j,.323]);
     }
     // Rolled collar and epaulettes.
-    if(!oct&&!blue) line(cap?'#859155':blue?'#dc7722':cloth,.091,.039,[s*.28,.85,.145],[s*.39,.64,.299],
-      [s*.335,.32,.303],[s*.27,-.214,.288]);
-    oval(s*.64,.603,0,.251,.233,.268,print);
+    if(!oct&&!blue) line(cap?'#859155':blue?'#dc7722':cloth,.091,.039,[s*.249,.761,.154],[s*.335,.604,.273],
+      [s*.302,.32,.297],[s*.239,-.214,.27]);
+    // Sleeves follow the upper arm, with a slightly rolled seam.
+    const sleeve=oct?.126:blue?.186:cap?.174:.158;
+    line(print,sleeve*1.16,sleeve,[s*.423,.554,0],[s*.575,.509,-.016],[s*.675,.353,-.031]);
     if(cap){
-      oval(s*.701,.784,0,.246,.06,.281,gold);
-      for(let j=-4;j<=4;j++) line(bone,.021,.015,[s*(.918-.007*j*j),.78,j*.055],[s*(.964-.008*j*j),.559,j*.06]);
-      for(let k=0;k<5;k++) oval(s*(.73+.062*k),.46-k*.29,-.004-.035*k,.026,.041,.035,gold);
+      oval(s*.592,.707,0,.212,.043,.211,gold,-s*.241);
+      for(let j=-4;j<=4;j++) line(bone,.021,.015,[s*(.774-.007*j*j),.661,j*.043],[s*(.818-.008*j*j),.505,j*.048]);
+      for(let k=0;k<5;k++) oval(s*(.676+.039*k),.425-k*.29,-.011-.034*k,.026,.041,.035,gold);
     }
-    if(blue) line(print,.263,.269,[s*.534,.513,0],[s*.731,.335,.032],[s*.817,.022,.081]);
-    if(ray) g.push(fin([.796,.459,1.376,-.173,1.129,-.058,.893,-.082],
+    if(blue) line(print,.206,.218,[s*.493,.518,0],[s*.681,.259,.012],[s*.792,-.055,.081]);
+    if(ray) g.push(fin([.657,.33,1.165,-.303,.914,-.196,.691,-.164],
       .057,'xz','#8c9a9f',mat(0,0,-.053,-Math.PI/2,0,0,s,s,1)));
     for(let j=0;j<(oct?3:1);j++){
-      const y=.59-j*.314, r=oct?.091:blue?.139:cap?.179:saw?.138:.158;
-      const elbow=oct?[s*(1.16-j*.086),y+.21-j*.24,.041]:[s*.9,y-.394,-.068];
-      const hand=oct?[s*(1.41+j*.07),[1.225,.467,-.539][j],.237]:[s*(blue?.883:.964),cap?-.422:-.31,.29];
-      const start=[s*(oct&&j?.478:.634),y,0];
+      const y=.516-j*.29, r=oct?.079:blue?.121:cap?.145:saw?.12:.132;
+      const elbow=oct?[s*(1.16-j*.086),y+.21-j*.24,.041]:[s*(blue?.816:.748),y-.531,-.089];
+      const hand=oct?[s*(1.41+j*.07),[1.225,.467,-.539][j],.237]:[s*(blue?.818:.731),cap?-.565:-.511,.204];
+      const start=[s*(oct&&j?.416:.57),y,0];
       // A continuous contour from shoulder to wrist avoids overlapping joint spheres.
       const curve=new THREE.CatmullRomCurve3([V(...start),V(...elbow),V(...hand)]);
       const arm=new THREE.TubeGeometry(curve,24,1,10), points=arm.attributes.position;
-      const radii=oct?[1,.94,.88,.8,.72,.67,.59]:[1.08,1.07,1,.73,.86,.66,.48];
+      const radii=oct?[1,.94,.88,.8,.72,.67,.59]:[1.08,1.044,.993,.721,.828,.647,.48];
       for(let i=0;i<=24;i++){
         const centre=curve.getPointAt(i/24), k=Math.min(5,Math.floor(i/4));
         const size=r*lerp(radii[k],radii[k+1],smooth(k,k+1,i/4));
@@ -172,11 +188,11 @@ function corsairGeo(rank) {
       if(oct) oval(...start,r,r,r,skin);
       const up=oct&&j===0?1:-1;
       const [hx,hy,hz]=hand;
-      oval(hx,hy,hz,r*.72,r*.85,r*.59,skin);
+      oval(hx,hy,hz,r*.636,r*.905,r*.455,skin);
       for(let f=-1.5;f<=1.5;f++) {
         const x=hx+f*r*.273;
         line(skin,r*.173,r*.112,[x,hy+up*r*.43,hz+.037],[x,hy+up*r*1.31,hz+.084],
-          [x+f*(oct?.04:0),hy+up*r*1.58,hz+(oct?.11:.017)]);
+          [x+f*(oct?.04:0),hy+up*r*1.81,hz+(oct?.11:.017)]);
       }
       line(skin,r*.26,r*.15,[hx-s*r*.42,hy,hz],[hx-s*r*.86,hy+up*.08,hz+.078]);
       if(oct) for(let k=1;k<5;k++){
@@ -186,11 +202,26 @@ function corsairGeo(rank) {
     }
     if(eel) continue;
     const pants=saw?'#384833':oct?print:ray?cloth:ink;
-    if(!blue) line(pants,.221,.139,[s*.215,-.392,0],[s*.277,-.763,.072],[s*.304,-1.147,0]);
-    line(cap?ink:skin,.143,.078,[s*.304,-1.104,0],[s*.322,-1.343,-.048],[s*.333,-1.727,-.144]);
-    oval(s*.332,-1.738,-.014,.136,.1,.244,skin);
-    oval(s*.332,-1.81,-.014,.152,.049,.266,'#43291b');
-    g.push(cyl(.132,.126,.067,14,gold,mat(s*.33,-1.588,-.114)));
+    // One flowing profile from the hip over the knee and calf to the ankle.
+    const leg=upright([[-1.765,.082,.102,.097],[-1.624,.083,.094,.101],
+      [-1.46,.098,.115,.077],[-1.303,.121,.139,.057],[-1.17,.112,.121,-.011],
+      [-1.072,.133,.146,-.048],[-.986,.128,.157,-.042],[-.764,.164,.189,-.021],
+      [-.509,.202,.211,.009],[-.354,.204,.216,0],[-.287,.17,.156,0]],
+      (y,a,x,z)=>{
+        if(!cap&&(blue||y< -1.108)) return skin(x,y,z);
+        const c=oct?print(x,y,z):col(pants);
+        return c.multiplyScalar(.92+.108*Math.sin(52*y+6*a));
+      },36);
+    const lp=leg.attributes.position;
+    for(let i=0;i<lp.count;i++){
+      const y=lp.getY(i);
+      lp.setX(i,lp.getX(i)+s*(.192+.099*smooth(-.28,-1.68,y)));
+    }
+    g.push(leg);
+    oval(s*.296,-1.751,.027,.118,.076,.247,skin);
+    oval(s*.296,-1.811,.027,.126,.038,.263,'#43291b');
+    oval(s*.296,-1.717,.096,.122,.048,.049,'#573422');
+    g.push(cyl(.096,.098,.04,14,gold,mat(s*.291,-1.622,-.099)));
   }
   if(eel){
     const spine=[[0,-.248,0],[0,-.618,-.03],[.247,-1.277,-.137],[.799,-1.547,-.333],[1.31,-1.26,-.703],[1.47,-.772,-1.128]];
@@ -209,7 +240,8 @@ function corsairGeo(rank) {
     for(let i=-1;i<=1;i++) line('#b1bec1',.043,.004,[.708,1.41,-.48],
       [.824+.178*i,1.65-.089*i,-.48],[1.037+.19*i,2.07-.103*i-.129*Math.abs(i),-.48]);
     gear.push(...g.splice(start));
-    line(hair,.121,.01,[0,1.438,-.09],[.463,1.54,-.437],[.641,.912,-.811],[.951,.268,-.934]);
+    for(let i=0;i<5;i++) line(hair,.053,.006,[0,1.438,-.09],[.192+.021*i,1.54,-.307],
+      [.287,1.214,-.391-i*.04],[.268,.935,-.581-i*.028],[.499+.026*i,.57,-.67],[.539+.013*i,.366,-.793]);
   }
   if(ray) for(const s of [-1,1]) line(ink,.059,.027,[s*.168,1.418,0],[s*.207,1.753,.085]);
   if(saw){
@@ -240,18 +272,25 @@ function corsairGeo(rank) {
     const face=smooth(.808,1.05,y)*smooth(.56,.34,Math.abs(x));
     const jaw=smooth(.86,.99,y)*smooth(1.31,1.05,y);
     const waist=smooth(-.58,-.21,y)*smooth(.46,-.12,y);
-    const width=1+chest*(cap?.125:ray?.108:saw?.071:0)-face*(blue?.153:cap?.17:.105)
-      -waist*(blue?.025:oct?.143:.091)*smooth(.79,.47,Math.abs(x));
+    const width=1+chest*(cap?.062:ray?.047:0)-face*(blue?.111:cap?.123:.139)
+      -waist*(blue?.047:oct?.151:.113)*smooth(.79,.47,Math.abs(x));
     pos.setX(i,x*width*(1+jaw*(blue?.33:cap?.14:saw?-.13:0)));
-    if(y<-.43 && (cap||saw)) pos.setX(i,x*(1+.253*smooth(-.43,-1.68,y)));
+    if(y<-.43 && (cap||saw)) pos.setX(i,x*(1+.197*smooth(-.43,-1.68,y)));
     if(saw) pos.setZ(i,z+.088*jaw*smooth(.06,.3,z));
     // Raise the hips relative to the knee and reduce the head-to-body ratio.
     const leg=Math.min(0,y+.36)*(eel?0:blue?.053:saw?.221:.146);
-    const head=face*(y-.83)*(cap?.224:blue?.17:.147);
-    pos.setY(i,y+leg-head);
+    const head=smooth(.86,1.01,y)*(y-.86)*(cap?.257:blue?.244:oct?.134:.226);
+    const neck=smooth(.718,.899,y)*smooth(.61,.32,Math.abs(x));
+    pos.setY(i,y+leg-head+neck*(blue?.042:.072));
+    // Subtle sternum and paired pectoral relief, shared by the skin and tattoo.
+    if(!blue&&!oct&&z>.2&&y>-.214&&y<.776){
+      const relief=smooth(.2,.31,z)*smooth(.441,.334,Math.abs(x));
+      const pec=smooth(.21,.397,y)*smooth(.723,.528,y)*smooth(0,.15,Math.abs(x));
+      pos.setZ(i,z+relief*(.036*pec+.009*Math.cos(y*35)*smooth(.29,.014,y)));
+    }
   }
-  const breadth=[.689,.973,.828,.715,.796,.825][rank];
-  const depth=[.809,.984,.93,.793,.867,.897][rank];
+  const breadth=[.66,.813,.774,.674,.728,.765][rank];
+  const depth=[.748,.833,.814,.725,.799,.773][rank];
   mesh.scale(breadth,1,depth);
   mesh.computeBoundingBox();
   const body=mesh.boundingBox;
