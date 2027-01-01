@@ -302,10 +302,10 @@ function initAmbient() {
   amb.j = new THREE.InstancedMesh(jellyGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .62, emissive: '#6a3a7a' }), 46); amb.j.frustumCulled = false; amb.jl = [...Array(46)].map((_, i) => { const x = sr(-780, 780), z = sr(-780, 780); amb.j.setColorAt(i, col(spick(['#ff9ed2', '#9ed8ff', '#d2a0ff', '#a8ffe0']))); return [x, Math.max(groundAt(x, z), 0) + sr(35, 90), z, sr(1.5, 4.5), srand() * 6]; }); G.scene.add(amb.j);
   amb.sailback = sailbackMesh(); G.scene.add(amb.sailback);
   const wm = bodyMat(1); wm.uB.value.y = 0; amb.w = new THREE.Mesh(whaleGeo(), wm); amb.w.scale.setScalar(1.7); amb.w.frustumCulled = false; G.scene.add(amb.w);
-  Deep.init();
+  Deep.init(); Rift.init();
 }
 function updateAmbient(dt) {
-  Deep.update(dt);
+  Deep.update(dt); Rift.update(dt);
   for (const s of amb.s) { s.a += s.w * dt; const x = s.x + Math.sin(s.a) * s.r, z = s.z + Math.cos(s.a) * s.r; s.v = Math.atan2(Math.cos(s.a) * s.w, -Math.sin(s.a) * s.w); s.c.set(x, s.y + Math.sin(s.a * 2.3) * 7, z); }
   amb.f.forEach((f, i) => { _a.copy(f.s.c).add(f.o); _a.y += Math.sin(G.t + f.k); const d = f.p.distanceTo(P.pos); if (d < 13) _a.add(_b.copy(f.p).sub(P.pos).normalize().multiplyScalar(26 - d)); f.p.lerp(_a, 1 - Math.exp(-(d < 14 ? 5 : 2) * dt)); amb.m.setMatrixAt(i, _m4.compose(f.p, _qq.setFromEuler(_eu.set(0, f.s.v + Math.sin(G.t * 1.5 + f.k) * .25, 0)), _one)); }); amb.m.instanceMatrix.needsUpdate = true;
   amb.jl.forEach((j, i) => { const b = Math.sin(G.t * 1.4 + j[4]); amb.j.setMatrixAt(i, _m4.compose(_a.set(j[0] + Math.sin(G.t * .06 + j[4]) * 20, j[1] + b * 1.4 + Math.sin(G.t * .05 + j[4]) * 12, j[2]), _qq.identity(), _b.set(j[3] * (1 + b * .1), j[3] * (1 - b * .12), j[3] * (1 + b * .1)))); }); amb.j.instanceMatrix.needsUpdate = true;
@@ -330,7 +330,7 @@ function lose(title, c, sub, at, fee) {
 }
 function findCar() { let b = null, bd = 9.5; for (const v of cars) { if (v.sink || v.ai === 'pool') continue; const d = v.pos.distanceTo(P.pos) - v.d.r * .5; if (d < bd) { bd = d; b = v; } } return b; }
 function useKey() {
-  if (Gladys.riding && Gladys.use()) return; if (SideJobs.accept() || Yard.accept() || Gladys.use()) return;
+  if (Gladys.riding && Gladys.use()) return; if (SideJobs.accept() || Yard.accept() || Market.accept() || Gladys.use()) return;
   if (Arms.atShop()) { Arms.openShop(); return; }
   if (P.veh) { leaveCar(false); return; } const v = findCar(); if (!v) return;
   const driven = v.drv.visible; setDriver(v, false); P.veh = v; const owned = v.owned; v.owned = true; v.ai = 'player'; v.vel.set(Math.sin(v.yaw) * v.spd * .5, 0, Math.cos(v.yaw) * v.spd * .5); P.vel.copy(v.vel); P.pos.copy(v.pos); P.yaw = v.yaw; P.pitch = 0; P.tethers = []; Sound.door(); FX.bubbles(v.pos, 24, 6, .4); G.stats.boosted++;
