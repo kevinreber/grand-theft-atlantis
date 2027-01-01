@@ -50,7 +50,7 @@ const LANE = 5, laneY = d => d % 2 ? 9.5 : 3.6;         // east-west traffic fli
 const DX = [0, 1, 0, -1], DZ = [1, 0, -1, 0];           // 0 = +z, 1 = +x, 2 = -z, 3 = -x
 function makeCar(type, c) {
   DOME_G ??= new THREE.SphereGeometry(1.05, 14, 9); DOME_M ??= new THREE.MeshLambertMaterial({ color: '#c9f6ff', transparent: true, opacity: .28, depthWrite: false }); DRV_G ??= driverGeo(); DRV_FAR ??= distantSwimmer(DRV_G); DRV_M ??= Real.mat();
-  const d = CARS[type], group = new THREE.Group(), body = new THREE.Mesh(carGeo(type, c), CAR_MAT), dome = new THREE.Mesh(DOME_G, DOME_M), drv = new THREE.LOD().addLevel(new THREE.Mesh(DRV_G, DRV_M), 0).addLevel(new THREE.Mesh(DRV_FAR, DRV_M), 30);
+  const d = CARS[type], group = new THREE.Group(), body = new THREE.Mesh(carGeo(type, c), CAR_MAT), dome = new THREE.Mesh(DOME_G, DOME_M), drv = new THREE.LOD().addLevel(new THREE.Mesh(DRV_G, DRV_M), 0).addLevel(new THREE.Mesh(DRV_FAR, DRV_M), 20);
   dome.position.set(...d.seat); drv.position.set(...d.seat); if (type === 'truck') dome.scale.setScalar(1.1); group.add(body, dome, drv); G.scene.add(group);
   const v = { type, d, c, group, body, dome, drv, pos: group.position, vel: V(), yaw: 0, pitch: 0, roll: 0, hp: d.hp, ai: 'traffic', spd: 0, want: rnd(13, 20), cd: 0, sink: 0 }; cars.push(v); return v;
 }

@@ -145,13 +145,13 @@ function whaleGeo() {
 
 // --- the people at the wheel ----------------------------------------------------------------------
 function merFace(id) { // the head of one of the merfolk, cut off at the collar and centred on the neck
-  const src = merGeo({ id, tail: '#24407a' }), p = src.attributes.position, c = src.attributes.color, ix = src.index.array, keep = [], map = new Map(), pos = [], rgb = [], ok = i => p.getZ(i) > 1.3 && p.getY(i) > (p.getZ(i) < 1.46 ? 1 : .86) && Math.abs(p.getX(i)) < .24 && !(p.getY(i) < 1.24 && Math.min(c.getX(i), c.getY(i), c.getZ(i)) > .22); // no teeth: they would poke through
+  const src = merGeo({ id, tail: '#24407a' }), p = src.attributes.position, c = src.attributes.color, ix = src.index.array, keep = [], map = new Map(), pos = [], rgb = [], ok = i => p.getZ(i) > 1.3 && p.getY(i) > (p.getZ(i) < 1.46 ? 1 : .86) && Math.abs(p.getX(i)) < .24;
   for (let i = 0; i < ix.length; i += 3) if (ok(ix[i]) && ok(ix[i + 1]) && ok(ix[i + 2])) for (let k = 0; k < 3; k++) { const q = ix[i + k]; if (!map.has(q)) { map.set(q, pos.length / 3); pos.push(p.getX(q), p.getY(q) - .86, p.getZ(q) - 1.53); rgb.push(c.getX(q), c.getY(q), c.getZ(q)); } keep.push(map.get(q)); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3)); g.setIndex(keep); const few = distantSwimmer(g.scale(3.6, 3.6, 3.6)); few.scale(1 / 3.6, 1 / 3.6, 1 / 3.6).computeVertexNormals(); return few;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3)); g.setIndex(keep); g.computeVertexNormals(); return g;
 }
 function driverGeo() {
   const { rod, egg, pair } = Sculpt, shirt = col('#3d4f57'), skin = '#a8755a', t = (s, tint) => [].concat(s).map(q => ({ ...q, tint })), head = merFace(3); head.applyMatrix4(mat(0, .33, .01, 0, 0, 0, 1.08));
-  return Real.weld([Real.as(M_CLOTH, Real.clay([rod([0, -2.4, -.3], [0, 2.4, -.4], 1.9, 1.9, 1), ...pair(egg([1.7, 2.7, -.4], [1.25, 1, 1.05], 1)), ...pair(rod([2.5, 2.4, -.3], [3.1, -.1, .9], .75, .6, .6)), ...pair(rod([3.1, -.1, .9], [1.7, .3, 3.6], .58, .46, .4)), ...t(rod([0, 2.8, -.2], [0, 4, 0], .75, .68, .3), skin), ...t(pair(egg([1.55, .4, 4], [.45, .5, .6], .2)), skin)], .42, (x, y, z) => shirt.clone().multiplyScalar(.8 + .4 * noise(x * 9 + 9, y * 9 + z * 5 + 9)))), Real.as([.25, 0, 0, 0], head, ball(1, '#2a1812', mat(0, .33 + .22 * 1.08, .01 + .165 * 1.08, 0, 0, 0, .08, .11, .08), 8))]); // the ball fills the mouth
+  return Real.weld([Real.as(M_CLOTH, Real.clay([rod([0, -2.4, -.3], [0, 2.4, -.4], 1.9, 1.9, 1), ...pair(egg([1.7, 2.7, -.4], [1.25, 1, 1.05], 1)), ...pair(rod([2.5, 2.4, -.3], [3.1, -.1, .9], .75, .6, .6)), ...pair(rod([3.1, -.1, .9], [1.7, .3, 3.6], .58, .46, .4)), ...t(rod([0, 2.8, -.2], [0, 4, 0], .75, .68, .3), skin), ...t(pair(egg([1.55, .4, 4], [.45, .5, .6], .2)), skin)], .42, (x, y, z) => shirt.clone().multiplyScalar(.8 + .4 * noise(x * 9 + 9, y * 9 + z * 5 + 9)))), Real.as([.25, 0, 0, 0], head)]);
 }
 
 // --- the deep ------------------------------------------------------------------------------------
