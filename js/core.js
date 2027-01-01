@@ -213,16 +213,23 @@ const ball = (r, c, m, s = 12) => paint(new THREE.SphereGeometry(r, s, Math.ceil
 function bodyMat(mode, opts = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: opts.side ?? THREE.FrontSide });
   m.uB = { value: { x: 0, y: .2, z: 0, w: mode } };
+  // Both LOD batches share the same stroke and animation phase.
+  const strokeMode = {drive:1, fan:2, glide:3}[opts.swim] || 0;
   m.onBeforeCompile = s => {
+    if (opts.mer) s.uniforms.uSwim = {value:strokeMode};
     s.uniforms.uB = m.uB;
-    s.vertexShader = 'uniform vec4 uB;\n' + (opts.mer ? 'attribute float stroke; attribute vec3 scales; varying vec3 vPattern;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'uniform vec4 uB;\n' + (opts.mer ? 'uniform float uSwim; attribute float stroke; attribute vec3 scales; varying vec3 vPattern;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float ph=uB.x;
       #ifdef USE_INSTANCING
         ph+=oT.x*9.+float(gl_InstanceID)*1.7;
       #endif
-      float tw=smoothstep(1.4,-3.6,position.z);
+      float tw=1.-smoothstep(-3.6,1.4,position.z);
       if(uB.w<.5){ transformed.x+=sin(position.z*.85+ph)*uB.y*(tw+.06)+uB.z*tw*tw*1.6; }
-      else if(uB.w<1.5){ transformed.y+=sin(position.z*.8+ph)*uB.y*(tw+.05); transformed.x+=uB.z*tw*tw*1.6; }
+      else if(uB.w<1.5){
+        float kick=sin(position.z*.8+ph)*uB.y*(tw+.05);
+        transformed.y+=${opts.mer ? 'uSwim<.5 ? kick : 0.' : 'kick'};
+        transformed.x+=uB.z*tw*tw*1.6;
+      }
       else { transformed.y+=sin(ph-abs(position.x)*.45)*abs(position.x)*uB.y; }${opts.mer ? `
       vPattern=scales;
       float freeHair=max(-stroke,0.);
@@ -232,7 +239,25 @@ function bodyMat(mode, opts = {}) {
       transformed.y+=reach*.105*sin(beat);
       transformed.x+=reach*.085*cos(beat);
       transformed.z+=reach*.035*sin(beat+.7);
-      transformed.y+=.22*tw*tw*sin(ph+position.z*1.14); ` : ''}`);
+      if(uSwim<.5) {
+        transformed.y+=.22*tw*tw*sin(ph+position.z*1.14);
+      } else {
+        // Replace the default dolphin kick. Weight the wave from the hips
+        // so that every attached fin follows the centreline of the tail.
+        float aft=max(-position.z,0.);
+        float weight=smoothstep(0.,3.9,aft);
+        if(uSwim<1.5) {
+          transformed.x+=.62*weight*sin(ph*.65-aft*1.04);
+          transformed.y-=.18*weight;
+        } else if(uSwim<2.5) {
+          transformed.y+=.47*weight*sin(ph*.42-aft*1.2);
+          transformed.y+=.16*abs(position.x)*sin(ph*.36+position.z);
+        } else {
+          transformed.x+=.53*weight*sin(ph*.37-aft*1.56);
+          transformed.y+=.13*weight*cos(ph*.37-aft*1.56);
+          transformed.y+=.38*max(0.,abs(position.x)-.5)*sin(ph*.32-abs(position.x));
+        }
+      } ` : ''}`);
     if (opts.mer) {
       s.fragmentShader = 'varying vec3 vPattern;\n' + s.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>

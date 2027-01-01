@@ -111,7 +111,7 @@ const cits = []; const CAP = 13; let citMesh = [];
 const LINES = { scared: ['SHARK!', 'My tail!', 'Not again!', 'Swim for it!', 'Call the A.P.D.!', 'I taste terrible!', 'Aaaagh!', 'He has a SHIRT!'], jack: ['Hey! My ride!', 'I just had it waxed!', 'That was a lease!', 'Somebody stop that fish!'], idle: ['Nice shirt.', 'Lovely current today.', 'Rent in Pearl Heights is criminal.', 'Did you see the game?', 'Is that Vinnie Mako?', 'Water you looking at?'] };
 function initCits() {
   citMesh = CITIZENS.map(c => {
-    const g = c.make(), mer = !!g.attributes.stroke, m = bodyMat(c.mode, {mer});
+    const g = c.make(), mer = !!g.attributes.stroke, m = bodyMat(c.mode, {mer, swim:c.swim});
     m.uB.value.y = c.mode === 2 ? .12 : .16;
     function batch(geometry) {
       const mesh = new THREE.InstancedMesh(geometry,m,CAP);
