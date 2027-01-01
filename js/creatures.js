@@ -226,6 +226,7 @@ function reefHead(g, reef) {
       ball(.013,edge,mat(x,.947,1.405,0,0,0,1,1,.36),16),
       ball(.008,BLACK,mat(x,.947,1.409,0,0,0,veil?1:.48,1.12,.29),12),
       ball(.0025,WHITE,mat(x-.004,.952,1.412),7));
+    for(const part of g.slice(-4)) part.userData.eye=true;
     const brow=MER_MESH.models[id][2];
     g.push(taper(s<0?brow.slice(0,10):brow.slice(10),bull?.019:.009,.003,armor,13,7));
     // Overlapping gill plates taper into the sides of the throat.
@@ -308,7 +309,7 @@ const REEF_FOLK = [
 
 // Use the same topology for six posed swimmers. Keep the baked mesh indexed
 // when attaching the procedural fins, hair and equipment.
-function merBody(id, details, reef) {
+function merBody(id, details, reef, bag=false) {
   const bytes = str => Uint8Array.from(atob(str), ch => ch.charCodeAt(0));
   const [positions, shades, , pattern] = MER_MESH.models[id];
   const p = new Int16Array(bytes(positions).buffer), rgba = bytes(shades);
@@ -335,6 +336,15 @@ function merBody(id, details, reef) {
     }
     motion.push(id===5 ? 0 : rgba[i*4+3]/255);
   }
+  // Keep the anatomical coordinates from before species-specific reshaping.
+  // The same eyelid, jaw and skin masks then fit all three skull shapes.
+  const anatomy=[], joints=Array.from(bytes(MER_MESH.arms));
+  for(let i=0;i<p.length/3;i++){
+    const x=xyz[3*i], y=xyz[3*i+1], z=xyz[3*i+2];
+    anatomy.push(x,y,z,id===5 && y<.74 ? 0 : 1);
+    // Lock the gun grip and the hand carrying a satchel to their props.
+    if(id===5 || (bag && x>0)) joints[2*i]=joints[2*i+1]=0;
+  }
   const faces = Array.from(new Uint16Array(bytes(MER_MESH.indices).buffer));
   for (const part of details) {
     const {position,color} = part.attributes;
@@ -345,6 +355,8 @@ function merBody(id, details, reef) {
       if (!seen.has(key)) {
         seen.set(key,motion.length);
         xyz.push(x,y,z);
+        anatomy.push(x,y,z,part.userData.eye ? -1 : 0);
+        joints.push(0,0);
         rgb.push(color.getX(i),color.getY(i),color.getZ(i));
         motion.push(part.userData.hair ? -smooth(1.12,-.45,z) : 0);
         if (part.userData.tail) scales.push(Math.atan2(x,y+.06), z*.85,1);
@@ -358,6 +370,8 @@ function merBody(id, details, reef) {
   const mesh = new THREE.BufferGeometry();
   mesh.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   mesh.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  mesh.setAttribute('anatomy',new THREE.Float32BufferAttribute(anatomy,4));
+  mesh.setAttribute('armWeights',new THREE.Uint8BufferAttribute(joints,2,true));
   mesh.setAttribute('stroke',new THREE.Float32BufferAttribute(motion,1));
   mesh.setAttribute('scales',new THREE.Float32BufferAttribute(scales,3));
   mesh.setIndex(faces); mesh.computeVertexNormals();
@@ -439,6 +453,7 @@ function merHead(g, id, silver) {
       ball(.0115,id===0?'#436058':'#4b3429',mat(x,.947,1.407,0,0,0,1,1,.25),12),
       ball(.005,BLACK,mat(x,.947,1.4095,0,0,0,1,1,.34),9),
       ball(.0016,WHITE,mat(x-.003,.95,1.411),6));
+    for(const part of g.slice(-4)) part.userData.eye=true;
     const arc = s<0 ? brow.slice(0,10) : brow.slice(10);
     g.push(taper(arc,long?.0045:.006,.0007,hr.clone().multiplyScalar(.39),13,5));
     if (long) g.push(paint(new THREE.TorusGeometry(.016,.0028,5,14),'#b79a5c',mat(s*.148,.887,1.257,0,s*1.1)));
@@ -462,7 +477,7 @@ function distantSwimmer(mesh) {
     if (a!==b && b!==c && c!==a) faces.push(a,b,c);
   }
   for (const [name,attr] of Object.entries(mesh.attributes)) {
-    const out = new THREE.BufferAttribute(new Float32Array(samples.length*attr.itemSize),attr.itemSize);
+    const out = new THREE.BufferAttribute(new attr.array.constructor(samples.length*attr.itemSize),attr.itemSize,attr.normalized);
     samples.forEach((src,i)=>out.copyAt(i,attr,src));
     g.setAttribute(name,out);
   }
@@ -516,7 +531,7 @@ function merGeo({id, tail, cop, hat, silver, species}) {
       ball(1,'#0b1020',mat(0,1.097,1.416,.13,0,0,.161,.012,.102),18),
       cyl(.029,.029,.018,8,'#d4a74a',mat(0,1.152,1.452,1.44)));
     g.push(cyl(.05, .06, 1.7, 7, '#59636d', mat(0, .33, 2.05, Math.PI / 2))); g.push(box(.1, .24, .5, '#5a3a24', mat(0, .25, 1.45))); g.push(cyl(0, .1, .3, 4, '#dfe9ee', mat(0, .33, 3.02, Math.PI / 2))); g.push(cyl(.11, .11, .16, 8, '#ffb52e', mat(0, .42, 1.8, 0, 0, Math.PI / 2))); }
-  return merBody(id,g,reef);
+  return merBody(id,g,reef,hat==='bag');
 }
 // The copper sailback is a grazing marine reptile. Four hydrofoils
 // drive the stroke in pairs while its neck stays clear of the wake.

@@ -36,6 +36,11 @@ with sync_playwright() as playwright:
             if (!a.array.every(Number.isFinite)) throw Error(c.say+' invalid vertices');
           }
           if (!g.index.array.every(i=>i<g.attributes.position.count)) throw Error(c.say+' index');
+          const weights=g.attributes.armWeights;
+          if(!weights.normalized || !weights.array.some(w=>w>0)) throw Error(c.say+' missing rig');
+          for(let i=0;i<weights.count;i++){
+            if(weights.getY(i)>weights.getX(i)) throw Error(c.say+' elbow exceeds shoulder');
+          }
           const mesh=new THREE.Mesh(g,mat);
           scene.add(mesh);
           const frame=t=>{
@@ -47,6 +52,27 @@ with sync_playwright() as playwright:
           scene.remove(mesh);
         }
       }
+      // Hold time and pose fixed to isolate the crowd reaction. At the
+      // same stage of the stroke, moving slots must preserve the expression.
+      const citizen=CITIZENS[0], g=citizen.make(), mat=bodyMat(1,{mer:true});
+      const mood=new THREE.InstancedBufferAttribute(new Float32Array(4),2);
+      g.setAttribute('mood',mood);
+      const swimmer=new THREE.InstancedMesh(g,mat,2);
+      scene.add(swimmer);
+      camera.position.set(.6,1.27,2.53);
+      camera.lookAt(0,1.18,1.58);
+      const pose=(slot,alarm)=>{
+        for(let i=0;i<2;i++){
+          swimmer.setMatrixAt(i,new THREE.Matrix4().makeTranslation(i===slot?0:100,0,0));
+          mood.setXY(i,1.2,alarm);
+        }
+        mood.needsUpdate=swimmer.instanceMatrix.needsUpdate=true;
+        renderer.render(scene,camera);
+        return renderer.domElement.toDataURL();
+      };
+      const calm=pose(0,0);
+      if(calm!==pose(1,0)) throw Error('crowd slot changed pose');
+      if(calm===pose(1,1)) throw Error('no visible reaction');
       return results;
     }""")
     assert not errors, errors

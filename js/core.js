@@ -123,6 +123,13 @@ void main() {`).replace('#include <opaque_fragment>', `
       outgoingLight+=directionalLights[0].color*pow(max(dot(r,oSun),0.),28.)*sh*oT.y*GLOSS*.3;
     #endif
     oLit=(.12+.88*sh)*smoothstep(-.35,.6,wN.y);
+    // Broad moving bands of refracted sunlight. Preserve lamp and emissive
+    // colors at night and fade to the existing abyss lighting below the shelf.
+    float sea=oT.y*(1.-oT.w)*smoothstep(-65.,42.,vOW.y)*(1.-smoothstep(164.,170.,vOW.y));
+    vec2 beam=vOW.xz*.0032+vOW.y*vec2(.0013,-.0009)+oT.x*vec2(.001,-.0006);
+    float sunPatch=smoothstep(.28,.71,texture2D(oN,beam).b);
+    outgoingLight*=mix(vec3(1.),mix(vec3(.74,.84,.91),vec3(1.04,1.07,1.07),sunPatch),sea);
+    outgoingLight+=sea*vec3(.018,.068,.086)*pow(1.-clamp(dot(-vd,wN),0.,1.),3.)*(.4+.6*sunPatch);
     vec3 env=oceanCol(r); float fr=1.-abs(dot(vd,wN)); outgoingLight+=env*env*fr*fr*fr*GLOSS;
     if(oT.y<.9) outgoingLight+=diffuseColor.rgb*lampLight(vOW)*(1.-oT.y);
     #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
@@ -207,6 +214,120 @@ const box = (w, h, d, c, m) => paint(new THREE.BoxGeometry(w, h, d), c, m);
 const cyl = (r1, r2, h, s, c, m) => paint(new THREE.CylinderGeometry(r1, r2, h, s), c, m);
 const ball = (r, c, m, s = 12) => paint(new THREE.SphereGeometry(r, s, Math.ceil(s * .7)), c, m);
 
+// Two joints per arm, evaluated in bind space for each instance. Rotate
+// the forearm first so the shoulder also carries the elbow and hand.
+const SWIM_RIG = `
+uniform float uSwim;
+attribute vec4 anatomy;
+attribute vec2 armWeights;
+attribute float stroke;
+attribute vec3 scales;
+#ifdef USE_INSTANCING
+  attribute vec2 mood;
+#endif
+varying vec3 vPattern;
+varying vec4 vSkin;
+mat2 swivel(float a){float c=cos(a), s=sin(a);return mat2(c,s,-s,c);}
+`;
+const SWIM_POSE = `
+  float ph=uB.x, alarm=0.;
+  #ifdef USE_INSTANCING
+    ph+=oT.x*9.+mood.x;
+    alarm=mood.y;
+  #endif
+  vec3 posed=position;
+  if(armWeights.x>.001){
+    float side=sign(position.x);
+    vec3 root=vec3(side*.29,.57,.95), joint=vec3(side*.535,.22,.94+side*.11);
+    float beat=ph*.43+side*1.57, power=.85+alarm*.46;
+    if(uSwim>2.5){
+      root=vec3(side*.255,.696,.78); joint=vec3(side*.47,.41,.59);
+      power*=.52;
+    }else if(uSwim>1.5){
+      root.y+=.04; joint=vec3(side*.65,.418,.89);
+      power*=.77;
+    }else if(uSwim>.5){
+      root=vec3(side*.36,.368,.95); joint=vec3(side*.61,.1,.84+side*.13);
+    }
+    root*=1.25; joint*=1.25;
+    mat2 flex=swivel(.32*power*sin(beat-.95));
+    mat2 sweep=swivel(.26*power*cos(beat));
+    mat2 lift=swivel(side*.24*power*sin(beat));
+    vec3 local=position-joint, n=objectNormal;
+    local.yz=flex*local.yz;
+    n.yz=flex*n.yz;
+    float elbow=armWeights.y/max(armWeights.x,.001);
+    local=mix(position,local+joint,elbow)-root;
+    n=mix(objectNormal,n,elbow);
+    local.yz=sweep*local.yz; local.xy=lift*local.xy;
+    n.yz=sweep*n.yz; n.xy=lift*n.xy;
+    posed=mix(position,local+root,armWeights.x);
+    objectNormal=normalize(mix(objectNormal,n,armWeights.x));
+  }
+  // Face coordinates precede the species-specific skull deformations.
+  vec3 f=anatomy.xyz;
+  float u=abs(f.x);
+  if(f.z>1.315 && f.y>.70 && f.y<1.035 && u<.143){
+    float lid=1.-smoothstep(.018,.036,abs(u-.056));
+    float dy=f.y-.947;
+    float blink=1.-smoothstep(.07,.86,abs(mod(ph+9.,34.)-17.));
+    float closeEye=.18+.82*blink-.16*alarm*(1.-blink);
+    if(anatomy.w<-.5){
+      posed.z-=.032*blink;
+      posed.x+=.002*sin(ph*.24);
+    }else{
+      float aperture=lid*(1.-smoothstep(.012,.036,abs(dy)))*smoothstep(1.366,1.40,f.z);
+      posed.y-=(dy+.002)*aperture*closeEye*1.35;
+      posed.z+=.012*aperture*closeEye;
+      float brow=smoothstep(.013,.035,dy)*(1.-smoothstep(.045,.081,dy));
+      posed.y+=brow*(.002*sin(.28*ph)+.018*alarm*(1.-smoothstep(.025,.11,u)));
+      float lip=1.-smoothstep(.043,.086,u);
+      float jaw=(1.-smoothstep(.804,.844,f.y))*smoothstep(1.32,1.39,f.z);
+      posed.y-=jaw*lip*(.0025*sin(.43*ph)+.026*alarm);
+      posed.y+=.005*smoothstep(.016,.047,u)*lip*(1.-smoothstep(.0,.041,abs(f.y-.824)))*(1.-alarm);
+    }
+  }
+  vSkin=anatomy;
+`;
+
+const SWIM_SURFACE = `
+  // Rest-space grain sticks to moving skin. Fade fine detail before it aliases.
+  vec3 q=vSkin.xyz;
+  vec2 grainUV=vec2(q.x+.53*q.z,q.y+.32*q.z);
+  float nearDetail=1.-smoothstep(4.,18.,length(vViewPosition));
+  float skin=max(vSkin.w,0.)*(1.-max(vPattern.z,0.))*nearDetail;
+  vec2 grain=texture2D(oN,grainUV*.45).rg-.5;
+  float fleck=texture2D(oN,grainUV*1.41).b;
+  float cheek=smoothstep(1.31,1.4,q.z)*(1.-smoothstep(.025,.079,abs(q.y-.904)));
+  diffuseColor.rgb*=1.+skin*(.23*grain.r+.16*grain.g-.26*smoothstep(.64,.79,fleck)*(.4+cheek));
+  diffuseColor.rgb+=skin*cheek*vec3(.021,.004,.001);
+  if(vSkin.w<-.5) diffuseColor.rgb*=.84;
+  if(vPattern.z<-.5) diffuseColor.rgb*=.89+.15*sin(vPattern.x*370.+grain.y*4.)*nearDetail;
+
+  vec2 tile=vPattern.xy*vec2(7.003,26.);
+  float footprint=length(fwidth(tile));
+  float scaleWeight=max(vPattern.z,0.)*(1.-smoothstep(.28,1.,footprint));
+  tile.x+=.5*mod(floor(tile.y),2.);
+  vec2 cell=fract(tile)-.5;
+  float arc=cell.y-.29+1.39*cell.x*cell.x;
+  float lip=smoothstep(-.12,-.015,arc)*(1.-smoothstep(.0,.13,arc));
+  float relief=scaleWeight*(.55*lip+.36*smoothstep(-.59,.04,arc));
+  float variation=fract(52.982*fract(dot(floor(tile),vec2(.06711,.00584))));
+  diffuseColor.rgb*=1.+scaleWeight*(.22*variation-.12+.38*lip-.38*smoothstep(0.,.12,arc));
+  diffuseColor.rgb+=scaleWeight*variation*vec3(.005,.016,.018);
+`;
+const SWIM_LIGHT = `
+  // Screen derivatives give the overlapping scales a raised rim.
+  vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition);
+  vec3 sx=cross(dy,normal), sy=cross(normal,dx);
+  float det=dot(dx,sx);
+  float height=.0032*relief+.00028*skin*grain.r;
+  vec3 slope=dFdx(height)*sx+dFdy(height)*sy;
+  normal=normalize(normal-sign(det)*slope/max(abs(det),.0000001));
+  float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+  diffuseColor.rgb+=grazing*(scaleWeight+.28*skin)*vec3(.039,.115,.141);
+`;
+
 // Body material: vertex colours plus a swim wave.
 // uB = phase, amplitude, turn, mode (0 fish: side to side, 1 whale: up and down, 2 manta: flap)
 // Merfolk carry a signed motion weight for trailing hair and arm strokes.
@@ -218,11 +339,14 @@ function bodyMat(mode, opts = {}) {
   m.onBeforeCompile = s => {
     if (opts.mer) s.uniforms.uSwim = {value:strokeMode};
     s.uniforms.uB = m.uB;
-    s.vertexShader = 'uniform vec4 uB;\n' + (opts.mer ? 'uniform float uSwim; attribute float stroke; attribute vec3 scales; varying vec3 vPattern;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if(opts.mer) s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n'+SWIM_POSE);
+    s.vertexShader = 'uniform vec4 uB;\n' + (opts.mer ? SWIM_RIG : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${opts.mer ? 'transformed=posed;' : `
       float ph=uB.x;
       #ifdef USE_INSTANCING
         ph+=oT.x*9.+float(gl_InstanceID)*1.7;
       #endif
+      `}
       float tw=1.-smoothstep(-3.6,1.4,position.z);
       if(uB.w<.5){ transformed.x+=sin(position.z*.85+ph)*uB.y*(tw+.06)+uB.z*tw*tw*1.6; }
       else if(uB.w<1.5){
@@ -233,12 +357,7 @@ function bodyMat(mode, opts = {}) {
       else { transformed.y+=sin(ph-abs(position.x)*.45)*abs(position.x)*uB.y; }${opts.mer ? `
       vPattern=scales;
       float freeHair=max(-stroke,0.);
-      float reach=max(stroke,0.);
       transformed.xy+=freeHair*vec2(.11*sin(position.z*2.1+ph*.37),.08*sin(position.z*2.6+ph*.5));
-      float beat=ph*.43+sign(position.x)*1.57;
-      transformed.y+=reach*.105*sin(beat);
-      transformed.x+=reach*.085*cos(beat);
-      transformed.z+=reach*.035*sin(beat+.7);
       if(uSwim<.5) {
         transformed.y+=.22*tw*tw*sin(ph+position.z*1.14);
       } else {
@@ -259,18 +378,9 @@ function bodyMat(mode, opts = {}) {
         }
       } ` : ''}`);
     if (opts.mer) {
-      s.fragmentShader = 'varying vec3 vPattern;\n' + s.fragmentShader.replace('#include <color_fragment>', `
-        #include <color_fragment>
-        vec2 tile = vPattern.xy*vec2(6.,23.);
-        float footprint = length(fwidth(tile));
-        if(vPattern.z>.01){
-          tile.x += .5*mod(floor(tile.y),2.);
-          vec2 cell=fract(tile)-.5;
-          float arc=cell.y-.32+1.55*cell.x*cell.x;
-          float detail=vPattern.z*(1.-smoothstep(.3,1.,footprint));
-          diffuseColor.rgb*=1.+detail*(.28*smoothstep(-.4,.0,arc)-.5*smoothstep(.0,.14,arc));
-        }
-      `);
+      s.fragmentShader='varying vec3 vPattern; varying vec4 vSkin;\n'+s.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n'+SWIM_SURFACE)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+SWIM_LIGHT);
     }
   };
   m.customProgramCacheKey = () => opts.mer ? 'body-merfolk' : 'body';

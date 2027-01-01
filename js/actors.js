@@ -114,14 +114,16 @@ function initCits() {
     const g = c.make(), mer = !!g.attributes.stroke, m = bodyMat(c.mode, {mer, swim:c.swim});
     m.uB.value.y = c.mode === 2 ? .12 : .16;
     function batch(geometry) {
+      if(mer) geometry.setAttribute('mood',new THREE.InstancedBufferAttribute(new Float32Array(CAP*2),2));
       const mesh = new THREE.InstancedMesh(geometry,m,CAP);
       mesh.frustumCulled = false;
       mesh.count = 0;
       G.scene.add(mesh);
       return mesh;
     }
+    const far = mer ? distantSwimmer(g) : null;
     const mesh = batch(g);
-    if (mer) mesh.farBatch = batch(distantSwimmer(g));
+    if (far) mesh.farBatch = batch(far);
     return mesh;
   });
   for (let k = 0; k < CITIZENS.length; k++) for (let i = 0; i < (CITIZENS[k].mode === 1 ? 8 : CAP); i++) cits.push({ k, i, pos: V(0, -500, 0), vel: V(), yaw: 0, pitch: 0, goal: V(), on: false, scare: 0, cd: rnd(0, 2), hp: 1 });
@@ -148,10 +150,20 @@ function updateCits(dt) {
     c.batch = mesh.farBatch && c.pos.distanceToSquared(G.cam.pos)>45*45 ? mesh.farBatch : mesh;
     c.slot = c.batch.count++;
     c.batch.setMatrixAt(c.slot, _m4);
+    const mood=c.batch.geometry.attributes.mood;
+    if(mood){
+      // Stable timing across compacted slots and near/far transitions.
+      c.alarm=damp(c.alarm||0,c.scare>0?1:0,c.scare>0?12:3,dt);
+      mood.setXY(c.slot, c.i*1.73+c.k*2.41, c.alarm);
+    }
   }
   for (const m of citMesh) {
     m.instanceMatrix.needsUpdate = true;
-    if (m.farBatch) m.farBatch.instanceMatrix.needsUpdate = true;
+    if (m.farBatch) {
+      m.farBatch.instanceMatrix.needsUpdate = true;
+      m.geometry.attributes.mood.needsUpdate = true;
+      m.farBatch.geometry.attributes.mood.needsUpdate = true;
+    }
   }
 }
 
