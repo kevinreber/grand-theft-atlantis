@@ -5,6 +5,9 @@
 // Each line is ['Short headline', 'One or two sentences.']. Write it for players: what they can now see or do.
 // Leave out fixes and code changes that nobody would notice in the game.
 const NEWS = [
+  { day: '2027-01-02', items: [
+    ['Light under the waves', 'Watch sunlight bend across the sand with the ripples overhead. The patterns soften as the sun sets.'],
+  ] },
   { day: '2027-01-01', items: [
     ['Smoother on phones', 'The game has far less to draw on phones and tablets, so it should run faster and keep its looks. If yours still struggles, set Graphics to Low in the pause menu, which is now properly quick.'],
     ['Let Sleeping Gods Lie', 'Find Dr. Isla Fault at the orange Q in Pearl Heights. Five jobs take you from a sleeping giant on the Cinder Shelf to a showdown in Midnight Trench.'],
