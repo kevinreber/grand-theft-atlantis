@@ -263,7 +263,7 @@ const War = {
     if (f.kind === 'ship') for (let i = 1; i < 6; i++) setTimeout(() => this.bang(_v1.set(0, rnd(0, 9), rnd(-32, 28)).applyMatrix4(f.group.matrixWorld), 13), i * 420);
     if (!this.on) { const bounty = save.anchorDeal === 'family' ? 600 : 300; P.cash += bounty; ui.pop(money(bounty), f.pos.clone()); }
   },
-  bang(p, s) { FX.flash(p, s, [1, .75, .4], .4); FX.puff(p, 10, s * .55, s * .1, s * .5, [.1, .1, .11], .6, 2); FX.puff(p, 6, s * .6, s * .08, s * .3, [1, .5, .15], .7, .6); FX.bubbles(p, 30, s * .8, .6); Sound.boom(p); G.shake = Math.max(G.shake, clamp(1 - p.distanceTo(P.pos) / 70, 0, .9)); },
+  bang(p, s) { Cinder.blast(p); FX.flash(p, s, [1, .75, .4], .4); FX.puff(p, 10, s * .55, s * .1, s * .5, [.1, .1, .11], .6, 2); FX.puff(p, 6, s * .6, s * .08, s * .3, [1, .5, .15], .7, .6); FX.bubbles(p, 30, s * .8, .6); Sound.boom(p); G.shake = Math.max(G.shake, clamp(1 - p.distanceTo(P.pos) / 70, 0, .9)); },
   blast(p, r, dmg, n, from) { // an explosion that hurts whoever is near it
     this.bang(p, r); const d = p.distanceTo(P.pos); if (d < r) hurtRide(dmg * (1 - d / r * .6), 'blast'); scareAt(p, 40, 5);
     for (const f of this.foes) if (f !== from && !f.dead && f.kind === 'sub' && near(f.pos, p, r * .7)) this.hit(f, n);

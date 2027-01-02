@@ -202,7 +202,7 @@ const Arms = {
 
   // --- the shop -----------------------------------------------------------------------------------------
   atShop() { return Market.dealing() || this.shops.some(s => near(s.p, P.pos, 15)); },
-  openShop() { const dim = Market.dealing(); document.querySelector('#shop h2').textContent = dim ? DIM.name : 'Ammu-Nautilus'; if (W.stars && !dim) { ui.note('Closed', 'Come back without the police'); Sound.tone(220, 160, .2, 'square', .1); return; } P.vel.set(0, 0, 0); this.trigger(false); setMode('shop'); this.stock(); },
+  openShop() { const till=Cinder.shop(); if(till>=0){ Cinder.raid(till); return; } const dim = Market.dealing(); document.querySelector('#shop h2').textContent = dim ? DIM.name : 'Ammu-Nautilus'; if (W.stars && !dim) { ui.note('Closed', 'Come back without the police'); Sound.tone(220, 160, .2, 'square', .1); return; } P.vel.set(0, 0, 0); this.trigger(false); setMode('shop'); this.stock(); },
   stock(focus) {
     $('shopcash').textContent = money(P.cash); $('shelf').innerHTML = ''; for (const id of SLOTS) {
       const w = WEAPONS[id]; if (!w.price) continue; const own = this.has(id), full = own && (!w.max || this.ammo[id] >= w.max), cost = own ? w.refill : w.price, b = document.createElement('button'); b.className = 'gun'; b.disabled = full || P.cash < cost; b.dataset.id = id;

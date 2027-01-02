@@ -34,6 +34,7 @@ Open `index.html` in a browser.
 - `js/squid.js` Big Squidney, the giant squid that hunts in Rock Bottom
 - `js/beasts.js` tools for colossal monsters: smooth sculpted bodies, scaled skin, health bar. Add a monster to `Beasts.L`
 - `js/leviathan.js` the Leviathan, a 340 m sea serpent in the open water between Atlantis and San Fransquidsco
+- `js/cinder.js` and `js/cinderjobs.js` handle volcanic tides, evacuations and Dr. Isla Fault’s five missions. Look for the orange **Q** in Pearl Heights. Every third game day a tide can wake Barnaclysm. Every fourth tide sends him toward Atlantis. Nearby explosions stir him and sustained damage can provoke him outside his three-day cooldown.
 - `js/kaiju.js` Barnaclysm, the living volcano on the Cinder Shelf, far north-west
 - `js/cthulhu.js` Cthulhu, asleep in the ruins of R'lyeh, far north-east
 - `js/crustaceans.js` giant crabs and lobsters buried out past Atlantis: near Dry Gulp, Crudewater and New Orca
