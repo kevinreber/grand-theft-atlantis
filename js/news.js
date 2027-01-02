@@ -6,6 +6,8 @@
 // Leave out fixes and code changes that nobody would notice in the game.
 const NEWS = [
   { day: '2027-01-02', items: [
+    ['Real voices', 'Everyone you take a job from now has a voice of their own, from Cousin Hammer to the Lamplighter, and their mouths move with the words. Turn it off under Spoken dialogue in the pause menu.'],
+    ['Sounds of the sea', 'Gunfire, explosions, bites, splashes, sirens and engines all sound new. You can hear which side they come from and how far off they are, and no more crashes out of nowhere.'],
     ['Caught in the current', 'Hair trails behind turning swimmers. Watch Vinnie spread his fins to brake and the back of his shirt lift in the water.'],
     ['Power strokes', 'Vinnie loads his tail as you boost, leans into a turn and glides when you ease off.'],
     ['A closer look', 'Swim past a resident and watch their gaze follow you. Watch Cal speak at the School of Bass or catch an officer spotting you.'],

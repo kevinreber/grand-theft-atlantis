@@ -53,7 +53,7 @@ class Crustacean {
   plant() { for (const l of this.legs) { this.world(l.f, l.p); l.p.y = groundAt(l.p.x, l.p.z); l.k = 1; } }
   burst() { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; FX.puff(_b.set(this.pos.x + Math.cos(a) * 14, groundAt(this.pos.x, this.pos.z) + 3, this.pos.z + Math.sin(a) * 14), 3, 7, 2, 7, [.42, .38, .28], .5, 2.4); } }
   wake() { this.go('rise', 1); this.lost = 0; this.burst(); Beasts.roar(this.pos, 95, 1.2); ui.phoneOnce('crustacean', 'Cousin Hammer', 'That rock has legs! Their shells are like iron, so bite the face or get underneath. They cannot swim, so go up if it gets bad.'); }
-  stung() { if (this.state === 'hide') this.wake(); else if (this.kind === 'lobster' && this.hop <= 0 && rnd() < .5) { this.go('flick', .9); this.burst(); Sound.noise(300, .4, .4, .6, 'lowpass', 90); } }
+  stung() { if (this.state === 'hide') this.wake(); else if (this.kind === 'lobster' && this.hop <= 0 && rnd() < .5) { this.go('flick', .9); this.burst(); Sound.noise(300, .4, .4, .6 * Sound.near(this.pos), 'lowpass', 90); } }
   fall() { this.go('dead', 240); this.burst(); }
   update(dt) {
     const c = G.cam.pos, dc = Math.hypot(c.x - this.pos.x, c.z - this.pos.z); this.t -= dt; this.on = dc < 300; this.mesh.visible = dc < 430 && !(this.state === 'dead' && this.t < 200);
@@ -65,9 +65,9 @@ class Crustacean {
     else if (S === 'chase') {
       this.lost = sees && flat < 130 && up < 70 ? 0 : this.lost + dt; if (this.lost > 5) { this.go('dig', 1.6); this.burst(); }
       const far = flat > 34; want = to + (K.side && far ? 1.25 * (this.lead ||= rnd() < .5 ? 1 : -1) : 0); dir = to; v = far ? K.speed : flat < 20 ? -K.speed * .5 : 0;
-      if (!far && Math.abs(angDiff(this.yaw, to)) < .5 && up < 34 && this.t < 0) { this.arm = up > 12 || rnd() < .6 ? 0 : 1; this.go('windup', .62); Sound.noise(1400, .3, .3, .25, 'bandpass', 700); }
+      if (!far && Math.abs(angDiff(this.yaw, to)) < .5 && up < 34 && this.t < 0) { this.arm = up > 12 || rnd() < .6 ? 0 : 1; this.go('windup', .62); Sound.noise(1400, .3, .3, .25 * Sound.near(this.pos), 'bandpass', 700); }
     } else if (S === 'windup') { want = to; this.open[this.arm] = damp(this.open[this.arm], .75, 9, dt); if (this.t < 0) { this.go('snap', .42); this.done = 0; this.aim = P.pos.clone().addScaledVector(P.vel, .1); } }
-    else if (S === 'snap') { const a = this.arms[this.arm]; if (this.t < .24) this.open[this.arm] = -.12; if (!this.done && this.t < .24) { this.done = 1; Sound.crunch(); FX.bubbles(a.end, 16, 8, .5); if (G.mode === 'play' && [0, .35, .7, 1].some(k => near(_b.lerpVectors(this.parts[this.parts.length - 2 + this.arm].pos, a.end, k), P.pos, 10.5))) { hurtRide(this.arm ? 11 : 15, K.name); P.vel.addScaledVector(_a.copy(P.pos).sub(this.pos).normalize(), 26); G.shake = .7; Sound.hit(); } } if (this.t < 0) { this.go('chase', rnd(.7, 1.4)); this.lead = 0; } }
+    else if (S === 'snap') { const a = this.arms[this.arm]; if (this.t < .24) this.open[this.arm] = -.12; if (!this.done && this.t < .24) { this.done = 1; Sound.crunch(a.end); FX.bubbles(a.end, 16, 8, .5); if (G.mode === 'play' && [0, .35, .7, 1].some(k => near(_b.lerpVectors(this.parts[this.parts.length - 2 + this.arm].pos, a.end, k), P.pos, 10.5))) { hurtRide(this.arm ? 11 : 15, K.name); P.vel.addScaledVector(_a.copy(P.pos).sub(this.pos).normalize(), 26); G.shake = .7; Sound.hit(); } } if (this.t < 0) { this.go('chase', rnd(.7, 1.4)); this.lead = 0; } }
     else if (S === 'flick') { v = -62 * clamp(this.t / .9, 0, 1); curl = .75 * Math.abs(Math.sin(this.t * 11)); if (this.t < 0) this.go('chase', .3); }
     else if (S === 'dig' && this.t < 0) this.go('hide');
     this.yaw += clamp(angDiff(this.yaw, want), -1.9 * dt, 1.9 * dt); const vx = Math.sin(dir) * v, vz = Math.cos(dir) * v; this.vel.x = damp(this.vel.x, vx, 5, dt); this.vel.z = damp(this.vel.z, vz, 5, dt);

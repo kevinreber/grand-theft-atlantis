@@ -184,7 +184,7 @@ function crime(n, what, always) {
   if (!w) for (const v of cars) if (v.ai === 'traffic' && near(v.pos, P.pos, 32)) { w = 1; break; }
   if (!w) { ui.note('No witnesses.', what); return; }
   W.heat = Math.min(W.heat + n, 12); const s = HEAT.filter((h, i) => i && W.heat >= h).length;
-  if (s > W.stars) { if (!W.stars) ui.note(what, 'A witness called the cops'); W.stars = s; W.last.copy(P.pos); W.evade = 0; ui.stars(); Sound.star(); if (s === 1) ui.phoneOnce('cops', 'Cousin Hammer', 'Cops on you? Break line of sight, then sit tight in kelp, a wreck or a drain pipe until the stars fade. Press Q to drop ink.'); if (s === 3) ui.phoneOnce('manta', 'Cousin Hammer', "They've put a manta up with a searchlight. Stay under a roof."); }
+  if (s > W.stars) { if (!W.stars) ui.note(what, 'A witness called the cops'); W.stars = s; W.last.copy(P.pos); W.evade = 0; ui.stars(); Sound.wanted(); if (s === 1) ui.phoneOnce('cops', 'Cousin Hammer', 'Cops on you? Break line of sight, then sit tight in kelp, a wreck or a drain pipe until the stars fade. Press Q to drop ink.'); if (s === 3) ui.phoneOnce('manta', 'Cousin Hammer', "They've put a manta up with a searchlight. Stay under a roof."); }
 }
 function clearWanted(msg) { const had = W.stars; W.heat = 0; W.stars = 0; W.evade = 0; W.seen = false; ui.stars(); if (had) { ui.big(msg || 'LOST THEM', '#5dffd6', `${had} star${had > 1 ? 's' : ''} shaken`); G.stats.escapes++; P.cash += had * 50; } for (const c of cops) c.state = 'patrol'; }
 
@@ -370,7 +370,7 @@ function resolveBite(b) {
   else if (b.kind === 'beast') { ui.pop('CRUNCH', at); Beasts.hurt(b.o, 40, at); }
   else if (b.kind === 'gang') { ui.pop('CRUNCH', at); Gangs.hurt(b.o, 40, at); }
   else if (b.kind === 'clam') { b.o.open = 1; b.o.cd = 180; b.o.pearl.visible = false; P.cash += 150; ui.pop('PEARL S$150', at); FX.flash(at, 5, [1, .8, .95], .5); FX.bubbles(at, 30, 6, .4); Sound.star(); ui.stats(); }
-  else { const v = b.o; ui.pop('CLANG', at); v.vel.addScaledVector(P.fwd, 9); if (v.ai === 'traffic') v.panic = 6; damageCar(v, 26, true); FX.bubbles(at, 16, 5, .35); Sound.hit(); if (!v.sink) crime(.3, 'Chewing on traffic'); }
+  else { const v = b.o; ui.pop('CLANG', at); v.vel.addScaledVector(P.fwd, 9); if (v.ai === 'traffic') v.panic = 6; damageCar(v, 26, true); FX.bubbles(at, 16, 5, .35); Sound.clang(); if (!v.sink) crime(.3, 'Chewing on traffic'); }
   G.shake = Math.max(G.shake, .3); Sound.crunch(); return true;
 }
 function updatePlayer(dt) {
@@ -406,12 +406,12 @@ function updatePlayer(dt) {
   // the edge of the world is a strong current
   { const ex = Math.max(WORLD.x0 + 55 - P.pos.x, 0) - Math.max(P.pos.x - WORLD.x1 + 55, 0), ez = Math.max(WORLD.z0 + 55 - P.pos.z, 0) - Math.max(P.pos.z - WORLD.z1 + 55, 0); P.vel.x += ex * 2.4 * dt; P.vel.z += ez * 2.4 * dt; if (Math.max(Math.abs(ex), Math.abs(ez)) > 15) ui.noteOnce('edge', 'The current out here is too strong', 'There is nothing but open ocean beyond'); P.pos.x = clamp(P.pos.x, WORLD.x0 + 12, WORLD.x1 - 12); P.pos.z = clamp(P.pos.z, WORLD.z0 + 12, WORLD.z1 - 12); }
   const pre = P.vel.length(); const n = v ? Solids.move(P.pos, P.vel, dt, v.d.r * .8, P.fwd, v.d.l - v.d.r * .6, v.d.r * .5) : Solids.move(P.pos, P.vel, dt, 1.45, P.fwd, 1.9, .9);
-  if (n) { const into = -P.vel.dot(n); if (into > 0) { P.vel.addScaledVector(n, into * (v ? 1.25 : 1)); if (v && into > 17) { damageCar(v, (into - 14) * .8); G.shake = Math.max(G.shake, into / 60); Sound.hit(); FX.bubbles(P.pos, 12, 5, .3); } } }
+  if (n) { const into = -P.vel.dot(n); if (into > 0) { P.vel.addScaledVector(n, into * (v ? 1.25 : 1)); if (v && into > 17) { damageCar(v, (into - 14) * .8); G.shake = Math.max(G.shake, into / 60); Sound.clang(); FX.bubbles(P.pos, 12, 5, .3); } } }
   // hitting residents, cops and other cars with a car
   if (v && !v.sink) {
     if (pre > 15) { for (const c of cits) if (c.on && near(c.pos, P.pos, v.d.r + 1)) { chompCit(c, false); ui.pop('SPLAT', c.pos); Sound.crunch(); scareAt(P.pos, 30); crime(.8, 'Hit and swim'); } for (const c of [...cops]) if (near(c.pos, P.pos, v.d.r + c.d.r)) { hurtCop(c, 45); c.vel.addScaledVector(P.vel, .8); damageCar(v, 8); } }
     Bodies.n = 0; for (const w of cars) if (w !== v && w.ai !== 'pool') Bodies.car(w);
-    for (let i = 0; i < Bodies.n; i++) { const w = Bodies.L[i].o; if (!Bodies.touch(Bodies.L[i])) continue; _a.copy(Bodies._e).negate(); const f = P.vel.dot(_a) - w.vel.dot(_a); w.pos.addScaledVector(_a, .15); if (f > 3) { w.vel.addScaledVector(_a, f * .9); P.vel.addScaledVector(_a, -f * .55); Sound.hit(); G.shake = Math.max(G.shake, f / 70); FX.bubbles(_b.copy(P.pos).lerp(w.pos, .5), 14, 6, .35); damageCar(w, f * 1.1, true); damageCar(v, f * .5); if (w.ai === 'traffic') w.panic = 5; if (w.d.cop && !w.sink) crime(.6, 'Ramming a cruiser'); } }
+    for (let i = 0; i < Bodies.n; i++) { const w = Bodies.L[i].o; if (!Bodies.touch(Bodies.L[i])) continue; _a.copy(Bodies._e).negate(); const f = P.vel.dot(_a) - w.vel.dot(_a); w.pos.addScaledVector(_a, .15); if (f > 3) { w.vel.addScaledVector(_a, f * .9); P.vel.addScaledVector(_a, -f * .55); Sound.clang(); G.shake = Math.max(G.shake, f / 70); FX.bubbles(_b.copy(P.pos).lerp(w.pos, .5), 14, 6, .35); damageCar(w, f * 1.1, true); damageCar(v, f * .5); if (w.ai === 'traffic') w.panic = 5; if (w.d.cop && !w.sink) crime(.6, 'Ramming a cruiser'); } }
   }
   Bodies.update();
   // busted: roped up and nearly still with a cop on top of you

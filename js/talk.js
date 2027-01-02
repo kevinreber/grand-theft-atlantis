@@ -4,21 +4,12 @@
 // Start one with Talk.start(). The world keeps moving, but nothing can hurt the
 // player because G.mode is 'talk' instead of 'play'.
 // ---------------------------------------------------------------------------
-// Speech uses the voices on the player's own device. like = voices to look for, best first.
-const VOICES = {
-  'Vinnie': { like: /aaron|alex\b|microsoft (guy|mark)|tom\b/i, pitch: .82, rate: 1 },
-  'Cousin Hammer': { like: /nathan|evan|microsoft (david|christopher)|fred|ralph/i, pitch: .68, rate: 1.06 },
-  'Officer Ray': { like: /samantha|ava|allison|microsoft (aria|zira|jenny)/i, pitch: .95, rate: 1.04 },
-  'DJ Cal Amari': { like: /rishi|gordon|lee\b|microsoft (ryan|george)/i, pitch: 1.02, rate: 1.08 },
-  'Davy Jones': { like: /arthur|daniel|oliver|microsoft (george|ryan)/i, pitch: .5, rate: .84 },
-  'The Lamplighter': { like: /oliver|daniel|arthur|microsoft (george|ryan)/i, pitch: .42, rate: .78 },
-  'Mort the Undertaker': { like: /daniel|arthur|oliver|microsoft (george|david)/i, pitch: .62, rate: .8 },
-};
-// Toy voices that ship with macOS. They ruin the mood.
-const TOY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|grandma|grandpa|hysterical|deranged|princess/i;
+// Every line is recorded: assets/voices/ has one MP3 for each, named by voiceKey(). After adding or changing a line,
+// run tools/voices.py to record it. A line without a recording still shows its subtitle.
+const voiceKey = (who, text) => { let h = 2166136261; for (const c of who + '|' + text) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 
 const Talk = {
-  on: null, seen: new Set(), said: -1, voice: null,
+  on: null, seen: new Set(), said: -1, voice: null, clips: new Map(),
   // id: a second visit gets a short version. host: the giver's mesh. eye and reach: how far its face is above and in front of its origin.
   // lines: [speaker, text]. The last line says what to do, and is the one repeated on a retry.
   start({ id, who, host, eye = 0, reach = 0, size = 1, lines, done }) {
@@ -28,7 +19,7 @@ const Talk = {
     lines = lines.map(([a, t]) => [a, typeof t === 'function' ? t() : t]);
     if (P.veh) P.veh.vel.set(0, 0, 0); P.vel.set(0, 0, 0); P.tethers = []; P.net = 0; P.lock = null; phoneQ.length = 0;
     this.on = { who, host, eye, reach, size, lines, done, i: -1, t: 0, age: 0, born: performance.now(), rest: host.rotation.clone(), mark: this.mark(host.position, 6 + reach), side: 1 };
-    setMode('talk'); Radio.level(); this.next(true);
+    setMode('talk'); Radio.level(); this.clips.clear(); if (save.voices !== 'off') for (const l of lines) this.clip(...l); this.next(true);
   },
   // Where the player waits: a few lengths from the giver, on the side it came from if that is clear.
   mark(h, room) {
@@ -53,29 +44,33 @@ const Talk = {
   cancel() { const c = this.on; if (!c) return; this.on = null; if (c.host.material?.expression) c.host.material.expression.value.y = 0; c.host.rotation.copy(c.rest); this.hush(); Radio.level(); },
 
   // --- speech ----------------------------------------------------------------
-  hush() { this.said = -1; this.voice = null; if (window.speechSynthesis) speechSynthesis.cancel(); },
-  pick(who) { // never an online voice: those send the text to somebody else's server
-    const d = VOICES[who], all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && v.localService && !TOY_VOICES.test(v.name));
-    return all.find(v => d.like.test(v.name)) || all[Object.keys(VOICES).indexOf(who) % all.length];
+  hush() { this.said = -1; const v = this.voice; this.voice = null; if (v && v.src) { v.src.onended = null; v.src.stop(); } },
+  clip(who, text) { // the recording of a line, loaded when its conversation starts
+    const k = voiceKey(who, text), c = Sound.ctx; if (!c) return Promise.resolve(null);
+    if (!this.clips.has(k)) this.clips.set(k, fetch(`assets/voices/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => new Promise((ok, no) => c.decodeAudioData(d, ok, no))).catch(() => { this.clips.delete(k); return null; }));
+    return this.clips.get(k);
   },
   speak(who, text) {
-    this.hush(); this.said = this.on.i; if (save.voices === 'off' || !window.speechSynthesis || !VOICES[who]) return;
-    const v = this.pick(who); if (!v) return;
-    const u = new SpeechSynthesisUtterance(text), s = this.voice = { u, begun: false, over: 0 }; // holding u stops the browser from dropping it mid-sentence
-    u.voice = v; u.lang = v.lang; u.pitch = VOICES[who].pitch; u.rate = VOICES[who].rate; u.volume = Sound.vol;
-    u.onstart = () => { s.begun = true; }; u.onend = () => { s.over = s.over || performance.now(); }; u.onerror = () => { if (this.voice === s) this.voice = null; };
-    speechSynthesis.speak(u);
+    this.hush(); this.said = this.on.i; if (save.voices === 'off' || !Sound.ctx) return;
+    const s = this.voice = { begun: false, over: 0 };
+    this.clip(who, text).then(b => {
+      if (this.voice !== s) return; if (!b || s.late) { this.voice = null; return; } // moved on, no recording, or the subtitle has already been read
+      const src = s.src = Sound.ctx.createBufferSource(); src.buffer = b; src.connect(Sound.voice); src.onended = () => { s.over = s.over || performance.now(); }; src.start(); s.begun = true;
+    });
   },
+  wave: new Float32Array(512),
+  loudness() { Sound.ear.getFloatTimeDomainData(this.wave); let e = 0; for (const v of this.wave) e += v * v; return clamp(Math.sqrt(e / 512) * 5, 0, 1); },
 
   // --- every frame, after everybody else has moved ---------------------------------
   update(dt) {
     const c = this.on; if (!c) return; c.t += dt; c.age += dt; const [who, text] = c.lines[c.i];
     if (this.said !== c.i) { c.t = Math.min(c.t, dt); this.speak(who, text); } // also starts the line again after a pause
-    const read = 1.5 + text.length * .058, v = this.voice, stuck = v && !v.begun && c.t > 2;
+    const read = 1.5 + text.length * .058, v = this.voice, stuck = v && !v.begun && c.t > 2; if (stuck) v.late = true;
     const loud = v && v.begun ? !v.over : c.t < read - .9; // is a mouth moving?
     const k = 1 - Math.exp(-4 * dt), h = c.host.position;
     P.vel.set(0, 0, 0); P.pos.lerp(c.mark, k); P.yaw += angDiff(P.yaw, Math.atan2(h.x - P.pos.x, h.z - P.pos.z)) * k; P.pitch = damp(P.pitch, P.veh ? 0 : clamp((h.y + c.eye - P.pos.y) / 9, -.3, .3), 4, dt); P.turn = 0;
-    const chew = loud ? Math.abs(Math.sin(G.t * 8.5) * Math.sin(G.t * 5.1 + 1)) : 0, nod = loud ? Math.sin(G.t * 3.1) * .035 + chew * .03 : 0;
+    c.mouth = v && v.begun ? damp(c.mouth || 0, loud ? this.loudness() : 0, 22, dt) : 0; // the mouth follows the recording
+    const chew = v && v.begun ? c.mouth : loud ? Math.abs(Math.sin(G.t * 8.5) * Math.sin(G.t * 5.1 + 1)) : 0, nod = loud ? Math.sin(G.t * 3.1) * .035 + chew * .03 : 0;
     const mine = who === 'Vinnie', theirs = who === c.who;
     if (mine) hero.jaw.rotation.x = .05 + chew * .42;
     c.yaw = (c.yaw ?? c.rest.y) + angDiff(c.yaw ?? c.rest.y, Math.atan2(P.pos.x - h.x, P.pos.z - h.z)) * k;
