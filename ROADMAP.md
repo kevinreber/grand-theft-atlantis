@@ -10,7 +10,7 @@ Start with performance, visual polish and reasons to spend mission earnings. Eac
 - [ ] **Mobile baseline.** Measure time to first playable frame, frame times and memory where available at the city center, on a high-speed drive and during a rampage. Record device, browser, resolution and graphics tier. Report emulation separately from physical devices.
 - [ ] **Frame pacing.** Use the measurements to reduce stalls and unnecessary rendering work. Compare the same routes before and after, keeping distant threats and mission markers visible.
 - [x] **Underwater light.** Caustics follow surface ripples, spread with depth and soften at dusk. Checked Hammer’s briefing and the Rust Harbor sign at 18:00. [Before](docs/graphics/caustics-12-before.png) · [After](docs/graphics/caustics-12-after.png)
-- [ ] **Faces.** Add blinking, eye tracking and expressions during conversations, chases and combat.
+- [x] **Faces.** Add blinking, eye tracking and expressions during conversations, chases and combat. [PR #47](https://github.com/kevinreber/grand-theft-atlantis/pull/47)
 - [ ] **Hair and clothing.** Let hair, fins and loose fabric trail turns and react to currents without clipping through bodies.
 - [ ] **Swimming.** Blend idle, turning, boost and braking animations. Make the tail lead acceleration and the torso bank into turns.
 - [ ] **Vehicle wear.** Show dents, cracked windows and bubble leaks as damage increases. Clear them on repair.
