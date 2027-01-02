@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=which('chromium'), args=['--enable-unsafe-swiftshader'])
-    for scenario in ['cinder', 'cinder-jobs', 'briefings', 'side-jobs', 'act-two', 'deep', 'rift', 'market', 'squid', 'graveyard', 'kraken', 'monsters', 'sun', 'weapons', 'towns', 'rooms', 'solid', 'news', 'phone']:
+    for scenario in ['cinder', 'cinder-jobs', 'briefings', 'side-jobs', 'act-two', 'deep', 'rift', 'market', 'squid', 'graveyard', 'kraken', 'monsters', 'sun', 'weapons', 'towns', 'rooms', 'solid', 'news', 'swim', 'phone']:
         page = browser.new_page(**(playwright.devices['iPhone 14 landscape'] if scenario == 'phone' else {}))
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))

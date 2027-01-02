@@ -151,5 +151,5 @@ function sharkGeo() {
 
 function vinnie() {
   const group = new THREE.Group(), skin = Real.mat(0), body = new THREE.Mesh(sharkGeo(), skin), jaw = new THREE.Mesh(sharkJaw(), Real.mat()); skin.map = holidayPrint(); jaw.position.set(...HINGE);
-  group.add(body, jaw); group.traverse(o => { o.frustumCulled = false; }); return { group, uB: skin.uB.value, jaw };
+  group.add(body, jaw); group.traverse(o => { o.frustumCulled = false; }); return { group, thrust: 0, brake: 0, uB: skin.uB.value, jaw };
 }
