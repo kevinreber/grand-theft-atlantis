@@ -119,7 +119,7 @@ function initCits() {
     const g = c.make(), mer = !!g.attributes.stroke, m = wildMat(g, c.mode, {mer, swim:c.swim});
     m.uB.value.y = c.mode === 2 ? .12 : .16;
     function batch(geometry) {
-      if(mer) geometry.setAttribute('mood',new THREE.InstancedBufferAttribute(new Float32Array(CAP*2),2));
+      if(mer) geometry.setAttribute('mood',new THREE.InstancedBufferAttribute(new Float32Array(CAP*3),3));
       const mesh = new THREE.InstancedMesh(geometry,m,CAP);
       mesh.frustumCulled = false;
       mesh.count = 0;
@@ -150,6 +150,7 @@ function updateCits(dt) {
     if (c.scare > 0) { _a.copy(c.pos).sub(c.from || P.pos); _a.y = Math.abs(_a.y) * .4 + 3; _a.normalize(); sp = 14; }
     else { _a.copy(c.goal).sub(c.pos); if (_a.lengthSq() < 9) newGoal(c); _a.normalize(); if (d2 < 90 && !P.veh && rnd() < dt * .12) ui.say(pick(LINES.idle), c.pos); }
     c.vel.lerp(_a.multiplyScalar(sp), 1 - Math.exp(-2.5 * dt)); c.pos.addScaledVector(c.vel, dt); if (d2 < 120 * 120 && collide(c.pos, 1.1) && c.scare <= 0 && rnd() < .05) newGoal(c);
+    const priorYaw = c.yaw;
     const h = Math.hypot(c.vel.x, c.vel.z); if (h > .3) c.yaw += angDiff(c.yaw, Math.atan2(c.vel.x, c.vel.z)) * (1 - Math.exp(-5 * dt)); c.pitch = damp(c.pitch, Math.atan2(c.vel.y, h + 1) * .8, 4, dt);
     _eu.set(-c.pitch, c.yaw, 0); _m4.compose(c.pos, _qq.setFromEuler(_eu), _one); const mesh = citMesh[c.k];
     c.batch = mesh.farBatch && c.pos.distanceToSquared(G.cam.pos)>45*45 ? mesh.farBatch : mesh;
@@ -159,7 +160,9 @@ function updateCits(dt) {
     if(mood){
       // Stable timing across compacted slots and near/far transitions.
       c.alarm=damp(c.alarm||0,c.scare>0?1:0,c.scare>0?12:3,dt);
-      mood.setXY(c.slot, c.i*1.73+c.k*2.41, c.alarm);
+      const turn = clamp((c.yaw-priorYaw)/Math.max(.001,dt*4),-1,1);
+      c.drift = damp(c.drift||0,turn,4,dt);
+      mood.setXYZ(c.slot, c.i*1.73+c.k*2.41, c.alarm, c.drift);
     }
   }
   for (const m of citMesh) {
@@ -440,6 +443,7 @@ function updatePlayer(dt) {
     hero.uB.y = damp(hero.uB.y, stroke, 10, dt);
     if (boosting && rnd() < dt * 40) FX.bubbles(_a.copy(P.pos).addScaledVector(P.fwd, -3), 1, 1.4, .32);
   }
+  hero.flow.set(v ? 0 : hero.uB.z, v ? 0 : speed, v ? 0 : hero.brake);
   // Positive phase sends the travelling wave from head (+z) to tail (-z).
   hero.uB.x = P.phase; hero.uB.z = damp(hero.uB.z, (P.turn || 0) * -.9, 6, dt); hero.jaw.rotation.x = Math.sin(clamp(P.bite * 1.3, 0, 1) * Math.PI) * .75 + .05 + (v ? .12 : 0);
 }

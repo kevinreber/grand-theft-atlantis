@@ -264,7 +264,7 @@ attribute vec2 armWeights;
 attribute float stroke;
 attribute vec3 scales;
 #ifdef USE_INSTANCING
-  attribute vec2 mood;
+  attribute vec3 mood;
 #endif
 varying vec3 vPattern;
 varying vec4 vSkin;
@@ -419,7 +419,17 @@ function bodyMat(mode, opts = {}) {
       else { transformed.y+=sin(ph-abs(position.x)*.45)*abs(position.x)*uB.y; }${opts.mer ? `
       vPattern=scales;
       float freeHair=max(-stroke,0.);
-      transformed.xy+=freeHair*vec2(.11*sin(position.z*2.1+ph*.37),.08*sin(position.z*2.6+ph*.5));
+      float drift=uB.z;
+      #ifdef USE_INSTANCING
+        drift=mood.z;
+      #endif
+      if(freeHair>0.){
+        // Delay the wave along the lock. Only the tips catch the cross current.
+        float lag=freeHair*freeHair;
+        float current=sin(oT.x*1.7+offset-freeHair*2.4);
+        transformed.x+=lag*(.14*current+.24*drift);
+        transformed.y+=lag*(.06+.065*cos(ph*.31-freeHair*2.6)+.07*alarm);
+      }
       if(uSwim<.5) {
         transformed.y+=.22*tw*tw*sin(ph+position.z*1.14);
       } else {
