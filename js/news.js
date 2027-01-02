@@ -6,6 +6,7 @@
 // Leave out fixes and code changes that nobody would notice in the game.
 const NEWS = [
   { day: '2027-01-02', items: [
+    ['Power strokes', 'Vinnie loads his tail as you boost, leans into a turn and glides when you ease off.'],
     ['A closer look', 'Swim past a resident and watch their gaze follow you. Watch Cal speak at the School of Bass or catch an officer spotting you.'],
     ['Light under the waves', 'Watch sunlight bend across the sand with the ripples overhead. The patterns soften as the sun sets.'],
   ] },

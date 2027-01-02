@@ -418,8 +418,28 @@ function updatePlayer(dt) {
   // bite follow-through
   P.biteCd = Math.max(0, P.biteCd - dt); P.inkCd = Math.max(0, P.inkCd - dt); P.bite = Math.max(0, P.bite - dt * 2.6); if (P.lock) { P.lock.t -= dt; if (resolveBite(P.lock) || P.lock.t < 0) P.lock = null; }
   // pose the model
-  const sp = P.vel.length(); P.spd = sp; P.phase += dt * (2.2 + sp * .32); const g = hero.group, bankT = clamp(-(P.turn || 0) * (v ? .55 : .8), -.9, .9); P.roll = damp(P.roll, bankT, 5, dt);
+  const sp = P.vel.length(), g = hero.group, turnPose = P.turn || 0;
+  P.spd = sp;
+  // Keep motion cues out of steering, weapon aim and collision coordinates.
+  const swim = water && !v && playing;
+  const speed = Math.min(1, sp / 42);
+  const drive = swim ? clamp((max * mag - sp) / 18, 0, 1) : 0;
+  const brake = swim ? clamp((sp - max * mag) / 24, 0, 1) : 0;
+  hero.thrust = damp(hero.thrust, drive, 13, dt);
+  hero.brake = damp(hero.brake, brake, 7, dt);
+  // Load the tail before reaching cruising speed. Glide as the fins brake.
+  const beat = 2.2 + 12 * speed + 4 * hero.thrust - 6 * hero.brake;
+  P.phase += dt * (v ? 2.2 : Math.max(1.6, beat));
+  const bank = v ? .55 : .35 + .55 * speed;
+  P.roll = damp(P.roll, clamp(-turnPose * bank, -.9, .9), 5, dt);
+  const trim = .115 * hero.brake - .045 * hero.thrust;
   if (v) { v.pos.copy(P.pos); v.yaw = P.yaw; v.pitch = P.pitch; v.roll = P.roll; v.group.visible = true; pose(v.group, v.yaw, v.pitch, v.roll); g.quaternion.copy(v.group.quaternion); g.position.copy(_a.set(v.d.seat[0], v.d.seat[1] + .35, v.d.seat[2] - .1).applyQuaternion(g.quaternion).add(v.pos)); g.rotateX(-.42); g.scale.setScalar(.62); hero.uB.y = .06; if (sp > 8 && rnd() < dt * sp * .7) FX.bubbles(_a.copy(P.pos).addScaledVector(P.fwd, -v.d.l * .8), 1, 1.5, .4); }
-  else { g.position.copy(P.pos); pose(g, P.yaw, P.pitch + Math.sin(P.bite * Math.PI) * .16, P.roll); g.scale.setScalar(1); hero.uB.y = .1 + Math.min(sp, 40) * .009; if (boosting && rnd() < dt * 40) FX.bubbles(_a.copy(P.pos).addScaledVector(P.fwd, -3), 1, 1.4, .32); }
-  hero.uB.x = -P.phase; hero.uB.z = damp(hero.uB.z, (P.turn || 0) * -.9, 6, dt); hero.jaw.rotation.x = Math.sin(clamp(P.bite * 1.3, 0, 1) * Math.PI) * .75 + .05 + (v ? .12 : 0);
+  else {
+    g.position.copy(P.pos); pose(g, P.yaw, P.pitch + trim + Math.sin(P.bite * Math.PI) * .16, P.roll); g.scale.setScalar(1);
+    const stroke = .085 + .36 * speed + .21 * hero.thrust - .24 * hero.brake;
+    hero.uB.y = damp(hero.uB.y, stroke, 10, dt);
+    if (boosting && rnd() < dt * 40) FX.bubbles(_a.copy(P.pos).addScaledVector(P.fwd, -3), 1, 1.4, .32);
+  }
+  // Positive phase sends the travelling wave from head (+z) to tail (-z).
+  hero.uB.x = P.phase; hero.uB.z = damp(hero.uB.z, (P.turn || 0) * -.9, 6, dt); hero.jaw.rotation.x = Math.sin(clamp(P.bite * 1.3, 0, 1) * Math.PI) * .75 + .05 + (v ? .12 : 0);
 }
