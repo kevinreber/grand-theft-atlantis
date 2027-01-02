@@ -80,6 +80,19 @@ On a touch screen, Medium and Low (and so Auto) also draw simpler shapes for dis
 
 `tools/bench.js` measures speed and `tools/scenes.js` holds its eight viewpoints. Paste both into the browser console of any version and call `runBench()`.
 
+### Mobile performance checks
+
+Serve the repository locally with `python -m http.server 8000`. With Python Playwright and Chromium installed, run these commands in a second terminal.
+
+```sh
+python tools/mobile.py --smoke --software
+python tools/mobile.py --tier medium > mobile-medium.json
+```
+
+The runner starts a disposable Chromium profile with touch input. It measures downtown, a boosted Barracuda GT drive and an evacuation with Barnaclysm firing. The scripts run only in the test browser. The smoke check uses two measured frames per route at 480 × 270 and omits timing estimates. Use `--software` for compatibility testing on hosts without a GPU.
+
+A full run uses 844 × 390 at device scale 1, with 30 warm-up and 120 measured frames per route. `firstFrameMs` runs from navigation through the first completed gameplay render, including test setup. Frame times include GPU readback. `p50` and `p99` are milliseconds, `heap` is approximate JS heap in MB (0 when unavailable), and `mtris` is millions of triangles per frame. Check the GPU field before comparing results. Use the same browser, renderer and tier across revisions. Touch emulation cannot measure a phone’s thermal throttling, physical GPU or memory limits.
+
 ## Licences
 `lib/three.min.js` is [three.js](https://github.com/mrdoob/three.js) r160, MIT licence.
 
