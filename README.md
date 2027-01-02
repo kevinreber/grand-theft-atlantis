@@ -14,6 +14,7 @@ Open `index.html` in a browser.
 - `js/gfx.js` how a frame is drawn: shadows, light shafts, glow, quality levels (use `GFX.render()`)
 - `js/pbr.js` the surface materials: sand, rock, plaster, stone, asphalt, steel, wood, reef, basalt and hide. Cover a surface with `surf()`. It also streams the textures in pages and unpacks them on the graphics card (`Pages`)
 - `js/lean.js` smaller geometry, level of detail, and skipping what is hidden, lost in the haze or smaller than a pixel
+- `js/phone.js` what runs differently on a touch screen: simpler shapes for distant models, the screen's own frame rate, and the `?fps` speed display
 - `js/reef.js` the coral shapes, one near and one far for each kind
 - `js/rooms.js` the furnished rooms and residents behind every window. They are worked out in the wall shader, not modelled. Add a room in `BACKS` and `STUFF`, and use `roomPane()` for a single pane of glass
 - `js/buildings.js` towers, shops, houses and civic buildings, all sized against a 5 unit mermaid. Add a tower style in `KINDS`
@@ -74,6 +75,8 @@ Quality is in the pause menu. Auto starts at Ultra (Medium on a touch screen) an
 | High | 77%, built up to full size over time | 4K, streamed | yes | yes | yes |
 | Medium | 67%, built up to full size over time | 4K, streamed | no | no | yes |
 | Low | 100% with 4 samples | 512 px | no | no | no |
+
+On a touch screen, Medium and Low (and so Auto) also draw simpler shapes for distant models, with shadows at half the detail that reach 100 units instead of 150. There, Low is Medium at 52% size with no shadows, because 4 samples a pixel made it slower than Medium. Add `?fps` to the address to see the speed on the screen of any device.
 
 `tools/bench.js` measures speed and `tools/scenes.js` holds its eight viewpoints. Paste both into the browser console of any version and call `runBench()`.
 

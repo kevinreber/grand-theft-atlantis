@@ -70,8 +70,9 @@ const Lean = {
   },
   // leave out whatever the water hides completely, and whatever is smaller than a pixel. Uses layers, because the game switches .visible itself.
   // A quarter of the objects is looked at each frame
+  reach() { return Math.min((Phone.on ? 3.3 : 3.9) / OC.oT.value.z, 1900); },
   fog(camera, h) {
-    const lim = Math.min(3.9 / OC.oT.value.z, 1900), p = camera.position, px = this.px * .8 * Math.tan(camera.fov * Math.PI / 360) / h, v = this._v ??= V(); const L = this.every; let n = 0;
+    const lim = this.reach(), p = camera.position, px = this.px * .8 * Math.tan(camera.fov * Math.PI / 360) / h, v = this._v ??= V(); const L = this.every; let n = 0;
     for (let i = (this.t || 0) % 4; i < L.length; i += 4) { const o = L[i]; let b = o.isInstancedMesh || o.isSkinnedMesh ? o.boundingSphere : o.geometry.boundingSphere; if (!b) { if (o.isInstancedMesh) continue; if (o.isSkinnedMesh) { o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); b = o.geometry.boundingSphere; } else { o.geometry.computeBoundingSphere(); b = o.geometry.boundingSphere; } }
       const e = o.matrixWorld.elements, r = b.radius * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])) * (o.isSkinnedMesh ? 1.6 : 1.05), d = v.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(p) - r, out = d > lim + 8 || r < d * px; o.layers.mask = out ? 0 : 1; if (out) n++; }
     this.stats.fogged = n * 4;
@@ -85,13 +86,13 @@ const Lean = {
     this.herds.push(Object.assign(e, { o, g, ids: !!o.material.userData.ids, tris: (g.index || g.attributes.position).count / 3, id: g.attributes.aId, M: at(cap, 16), I: at(cap, 1), C: null, on: false }));
   },
   pick(camera, h) {
-    const F = Reef._f.planes, p = camera.position, lim = Math.min(3.9 / OC.oT.value.z, 1900), px = this.px * .6 * Math.tan(camera.fov * Math.PI / 360) / h, v = this._v ??= V(); let gone = 0;
+    const F = Reef._f.planes, p = camera.position, lim = this.reach(), px = this.px * .6 * Math.tan(camera.fov * Math.PI / 360) / h, v = this._v ??= V(); let gone = 0;
     for (let q = this.herds.length; q--;) { const e = this.herds[q], { o, g } = e; if (this.t - e.seen > 90 || e.ids && g.userData.herds > 1) { this.herds.splice(q, 1); this.known.delete(o); continue; } const N = o.count; if (!o.visible || !o.layers.mask || N < 2 || N * e.tris < 6000) continue;
-      const A = o.instanceMatrix.array, B = e.M.array, c = g.boundingSphere.center, W = o.matrixWorld.elements, still = W[0] === 1 && W[5] === 1 && W[10] === 1 && !W[12] && !W[13] && !W[14], more = o.castShadow ? 30 : 3, col = o.instanceColor; if (col && !e.C) { e.C = new THREE.InstancedBufferAttribute(new Float32Array(col.array.length), 3); e.C.setUsage(THREE.DynamicDrawUsage); } let k = 0;
+      const A = o.instanceMatrix.array, B = e.M.array, c = g.boundingSphere.center, W = o.matrixWorld.elements, still = W[0] === 1 && W[5] === 1 && W[10] === 1 && !W[12] && !W[13] && !W[14], more = o.castShadow ? 30 : 3, col = o.instanceColor; if (col && !e.C) { e.C = new THREE.InstancedBufferAttribute(new Float32Array(col.array.length), 3); e.C.setUsage(THREE.DynamicDrawUsage); } let k = 0, near = 1e9, big = 0;
       for (let i = 0; i < N; i++) { const t = i * 16, a = A[t], b = A[t + 1], d = A[t + 2], a1 = A[t + 4], b1 = A[t + 5], d1 = A[t + 6], a2 = A[t + 8], b2 = A[t + 9], d2 = A[t + 10]; v.set(a * c.x + a1 * c.y + a2 * c.z + A[t + 12], b * c.x + b1 * c.y + b2 * c.z + A[t + 13], d * c.x + d1 * c.y + d2 * c.z + A[t + 14]); let r = g.boundingSphere.radius * Math.sqrt(Math.max(a * a + b * b + d * d, a1 * a1 + b1 * b1 + d1 * d1, a2 * a2 + b2 * b2 + d2 * d2)) * 1.3; if (!still) { v.applyMatrix4(o.matrixWorld); r *= o.matrixWorld.getMaxScaleOnAxis(); }
-        const far = v.distanceTo(p); if (r <= far * px || far > lim + r) continue; let out = false; for (let j = 0; j < 6; j++) { const n = F[j].normal; if (n.x * v.x + n.y * v.y + n.z * v.z + F[j].constant < -r - more) { out = true; break; } } if (out) continue;
+        const far = v.distanceTo(p); if (r <= far * px || far > lim + r) continue; let out = false; for (let j = 0; j < 6; j++) { const n = F[j].normal; if (n.x * v.x + n.y * v.y + n.z * v.z + F[j].constant < -r - more) { out = true; break; } } if (out) continue; if (far - r < near) near = far - r; if (r > big) big = r;
         for (let j = 0; j < 16; j++) B[k * 16 + j] = A[t + j]; if (col) for (let j = 0; j < 3; j++) e.C.array[k * 3 + j] = col.array[i * 3 + j]; e.I.array[k++] = i; }
-      gone += N - k; e.on = true; e.was = [o.instanceMatrix, col, N]; for (const a of [e.M, e.ids && e.I, col && e.C]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(k, 1) * a.itemSize); a.needsUpdate = true; } o.instanceMatrix = e.M; if (col) o.instanceColor = e.C; if (e.ids) g.attributes.aId = e.I; o.count = k; }
+      gone += N - k; e.on = true; e.near = near; e.big = big / (g.boundingSphere.radius * 1.3); e.was = [o.instanceMatrix, col, N]; for (const a of [e.M, e.ids && e.I, col && e.C]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(k, 1) * a.itemSize); a.needsUpdate = true; } o.instanceMatrix = e.M; if (col) o.instanceColor = e.C; if (e.ids) g.attributes.aId = e.I; o.count = k; }
     this.stats.out = gone;
   },
   putBack() { for (const e of this.herds) if (e.on) { const { o } = e; [o.instanceMatrix, o.instanceColor, o.count] = e.was; if (e.ids) e.g.attributes.aId = e.id; e.on = false; } },
