@@ -4,6 +4,9 @@ Start with performance, visual polish and reasons to spend mission earnings. Eac
 
 ## 1. Performance and graphics
 
+- [x] **Ocean texture startup.** Cache repeating cell seeds and compute distances only for the nearest pair. Verified identical texture bytes.
+- [x] **Touch benchmark tooling.** Check downtown, a boosted drive and evacuation with `tools/mobile.py`.
+
 - [ ] **Mobile baseline.** Measure time to first playable frame, frame times and memory where available at the city center, on a high-speed drive and during a rampage. Record device, browser, resolution and graphics tier. Report emulation separately from physical devices.
 - [ ] **Frame pacing.** Use the measurements to reduce stalls and unnecessary rendering work. Compare the same routes before and after, keeping distant threats and mission markers visible.
 - [ ] **Underwater light.** Make existing caustics respond to surface motion, depth and time of day. Check that faces and signage remain readable at dusk.

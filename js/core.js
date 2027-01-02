@@ -51,12 +51,26 @@ function bakeNoise() {
   const S = 512, H = new Float32Array(S * S), D = new Uint8Array(S * S * 4), M = S - 1;
   const L = []; for (let o = 0, f = 8; o < 6; o++, f *= 2) { const g = new Float32Array(f * f); for (let i = 0; i < f * f; i++) g[i] = hash2(i % f + o * 17.3, (i / f | 0) + o * 9.1); L.push([f, g, .5 ** o * .52]); }
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let h = 0; for (const [f, g, a] of L) { const u = x / S * f, v = y / S * f, i = u | 0, j = v | 0, p = u - i, q = v - j, sx = p * p * (3 - 2 * p), sy = q * q * (3 - 2 * q), i1 = (i + 1) % f, j1 = (j + 1) % f; h += a * lerp(lerp(g[j * f + i], g[j * f + i1], sx), lerp(g[j1 * f + i], g[j1 * f + i1], sx), sy); } H[y * S + x] = h; }
+  // Each wrapped cell has one fixed seed. Keep double precision so the
+  // nearest two distances round to the same bytes at texture seams.
+  const C = 9, seedX = new Float64Array(C * C), seedY = new Float64Array(C * C);
+  for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
+    seedX[y * C + x] = hash2(x + 3.1, y);
+    seedY[y * C + x] = hash2(x, y + 7.7);
+  }
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const o = y * S + x, k = o * 4, dx = H[y * S + (x + 1 & M)] - H[y * S + (x - 1 & M)], dy = H[(y + 1 & M) * S + x] - H[(y - 1 & M) * S + x];
     // the light web: warped cell borders, bright where two cells meet
-    const C = 9, wu = x / S * C + Math.sin(y / S * TAU * 2 + 1) * .28 + Math.sin(y / S * TAU * 5) * .1, wv = y / S * C + Math.sin(x / S * TAU * 2) * .28 + Math.cos(x / S * TAU * 5) * .1, cu = Math.floor(wu), cv = Math.floor(wv); let f1 = 9, f2 = 9;
-    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const gx = (cu + i + C) % C, gy = (cv + j + C) % C, q = Math.hypot(cu + i + hash2(gx + 3.1, gy) - wu, cv + j + hash2(gx, gy + 7.7) - wv); if (q < f1) { f2 = f1; f1 = q; } else if (q < f2) f2 = q; }
-    const c = Math.exp((f1 - f2) * 11) * .8 + Math.exp((f1 - f2) * 3) * .3;
+    const wu = x / S * C + Math.sin(y / S * TAU * 2 + 1) * .28 + Math.sin(y / S * TAU * 5) * .1, wv = y / S * C + Math.sin(x / S * TAU * 2) * .28 + Math.cos(x / S * TAU * 5) * .1, cu = Math.floor(wu), cv = Math.floor(wv); let f1 = 9, f2 = 9;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) {
+      const cell = ((cv + j + C) % C) * C + (cu + i + C) % C;
+      const u = cu + i + seedX[cell] - wu, v = cv + j + seedY[cell] - wv;
+      const q = u * u + v * v;
+      if (q < f1) { f2 = f1; f1 = q; } else if (q < f2) f2 = q;
+    }
+    // Only the two closest seeds need actual distances.
+    const gap = Math.sqrt(f1) - Math.sqrt(f2);
+    const c = Math.exp(gap * 11) * .8 + Math.exp(gap * 3) * .3;
     D[k] = clamp(128 - dx * 900, 0, 255); D[k + 1] = clamp(128 - dy * 900, 0, 255); D[k + 2] = clamp(H[o] * 255, 0, 255); D[k + 3] = clamp(c * 255, 0, 255);
   }
   const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
