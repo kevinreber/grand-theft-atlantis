@@ -23,10 +23,17 @@ CAST = {
     'Dr. Isla Fault': ('bf_emma', 'en-gb', .98, .96, 'anull'),
     'Davy Jones': ('bm_george', 'en-gb', .84, .9, 'bass=g=5:f=110,' + ROOM.format('70|130', '0.22|0.14')),
     'Mort the Undertaker': ('bm_fable', 'en-gb', .88, .88, 'bass=g=3:f=130,' + ROOM.format('55|95', '0.16|0.1')),
+    # the monsters in js/dread.js, heard from all around the swimmer: echoes that come before the words as well as after
+    'Cthulhu': ('bm_lewis', 'en-gb', .74, .74, 'asplit=3[a][b][c];[b]asetrate=12000,aresample=24000,atempo=2,volume=0.35[b];[c]areverse,aecho=0.8:0.7:180|330|520:0.4|0.28|0.16,areverse,highpass=f=300,volume=0.22[c];[a][b][c]amix=3:duration=longest:normalize=0,' + ROOM.format('230|430|730', '0.2|0.13|0.08')),
+    'The Kraken': ('bm_george', 'en-gb', .7, .7, 'asplit[a][b];[b]asetrate=12000,aresample=24000,atempo=2,volume=0.4[b];[a][b]amix=2:duration=longest:normalize=0,bass=g=5:f=90,' + ROOM.format('240|520', '0.2|0.12')),
+    'The Leviathan': ('am_adam', 'en-us', .72, .66, 'tremolo=f=23:d=0.35,vibrato=f=4:d=0.15,bass=g=4:f=110,' + ROOM.format('190|370|610', '0.22|0.15|0.08')),
+    'Cousin Hammer?': ('am_fenrir', 'en-us', .84, .78, 'vibrato=f=2.3:d=0.7,asplit[a][b];[b]asetrate=25500,aresample=24000,atempo=0.941,adelay=45,volume=0.6[b];[a][b]amix=2:duration=longest:normalize=0,' + ROOM.format('210|480', '0.3|0.2')),
     'The Lamplighter': ('bm_lewis', 'en-gb', .82, .84, 'bass=g=5:f=100,' + ROOM.format('110|230|390', '0.2|0.12|0.07')),
 }
 NAMES = {'HAM': 'Cousin Hammer', 'MORT': 'Mort the Undertaker', 'LAMPLIGHTER': 'The Lamplighter', 'this.name': 'Dr. Isla Fault'}
-SAY_AS = {'USS Tartar': 'U.S.S. Tartar', 'cuz': 'cuzz', 'Alcatrawl': 'Alka-trawl', '’': "'"}
+SAY_AS = {
+    'Ph’nglui mglw’nafh Cthulhu R’lyeh wgah’nagl fhtagn': 'Fuhn gluey, muh glue naff, kuh thoo loo, ruh lee yeh, wuh gah nahgle, fuh tah gun',
+    'USS Tartar': 'U.S.S. Tartar', 'cuz': 'cuzz', 'Alcatrawl': 'Alka-trawl', '’': "'"}
 RETRY = 'Ready for another go? Same plan as before.'
 
 
@@ -53,6 +60,9 @@ def script():
                     if len(text) > 9 or ' ' in text:  # not the names of saved choices
                         lines[key(who, text)] = (who, text.replace("\\'", "'"))
                 lines[key(who, RETRY)] = (who, RETRY)
+    for who, says in re.findall(r"who: '([^']+)'.*?says: \[(.*?)\n {6}\],", (ROOT / 'js' / 'dread.js').read_text(), re.S):  # what the monsters say
+        for text in re.findall(r"\['\w+', '([^']+)'\]", says):
+            lines[key(who, text)] = (who, text)
     return {k: v for k, v in lines.items() if v != ('Vinnie', RETRY) and v != ('Officer Ray', RETRY)}
 
 

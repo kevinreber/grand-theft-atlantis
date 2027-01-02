@@ -158,7 +158,7 @@ const Leviathan = {
     this.show(dt);
   },
   show(dt) {
-    this.jaw = damp(this.jaw, this.jawTo, 6, dt); const u = this.uL.value; u.x = this.jaw; u.y = G.t; u.z = 1; this.u.z = this.flash || 0;
+    this.jaw = damp(this.jaw, this.jawTo, 6, dt); const u = this.uL.value; u.x = this.jaw + Dread.mouth(this) * .16; u.y = G.t; u.z = 1; this.u.z = this.flash || 0;
     const at = (z, o) => o.copy(this.pos).addScaledVector(this.dir, z); at(LV.bite, this.mouth).addScaledVector(this.U[0], -3);
     for (const p of this.parts) if (p.s === undefined) at(p.z, p.pos); else { const k = p.s / LV.step, i = k | 0; p.pos.copy(this.P[i]).lerp(this.P[i + 1], k - i); }
   },

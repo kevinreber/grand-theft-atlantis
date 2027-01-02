@@ -9,7 +9,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=which('chromium'), args=['--enable-unsafe-swiftshader'])
     wanted = argv[2:]  # names after the address run only those
-    for scenario in wanted or ['cinder', 'cinder-jobs', 'briefings', 'sounds', 'side-jobs', 'act-two', 'deep', 'rift', 'market', 'squid', 'graveyard', 'kraken', 'monsters', 'sun', 'weapons', 'towns', 'rooms', 'solid', 'news', 'swim', 'phone']:
+    for scenario in wanted or ['cinder', 'cinder-jobs', 'briefings', 'sounds', 'dread', 'side-jobs', 'act-two', 'deep', 'rift', 'market', 'squid', 'graveyard', 'kraken', 'monsters', 'sun', 'weapons', 'towns', 'rooms', 'solid', 'news', 'swim', 'phone']:
         page = browser.new_page(**(playwright.devices['iPhone 14 landscape'] if scenario == 'phone' else {}))
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))

@@ -40,6 +40,7 @@ select{font:800 20px/1 "Barlow Condensed",sans-serif;color:var(--ink);background
 #dotc{left:50%;top:50%;width:5px;height:5px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 2px #000}
 #says{inset:0}.say{position:absolute;left:0;top:0;background:#fff;color:var(--ink);font-weight:800;font-size:17px;padding:3px 11px;border-radius:14px;white-space:nowrap}.say.pop{background:none;color:var(--sun);font:42px/1 "Pirata One",serif;text-shadow:3px 3px 0 var(--ink),-1px -1px 0 var(--ink)}
 #goal,#turf{left:50%;top:16px;transform:translateX(-50%);background:rgba(6,24,42,.78);border-radius:6px;padding:7px 18px 9px;text-align:center;font-size:20px;font-weight:800;opacity:0;transition:opacity .3s;max-width:46vw}#turf{max-width:none;white-space:nowrap}#goal p,#turf p{height:6px;margin-top:5px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}#goal i,#turf i{display:block;height:100%;background:#ff5a4a;transition:width .25s}
+#murmur{left:50%;bottom:4%;transform:translateX(-50%);width:max-content;max-width:min(640px,84vw);text-align:center;opacity:0;transition:opacity .5s;background:rgba(3,16,28,.72);border-radius:6px;padding:6px 20px 9px}#murmur b{display:block;font-size:18px;color:#9fe0c4}#murmur span{font-size:clamp(20px,2.3vw,27px);line-height:1.2;font-style:italic;text-wrap:balance}
 #beast{left:50%;top:9%;transform:translateX(-50%);width:min(420px,56vw);text-align:center;font-size:24px;font-weight:900;opacity:0;transition:opacity .4s}#beast p{height:9px;margin-top:4px;background:rgba(6,24,42,.75);border-radius:4px;overflow:hidden}#beast i{display:block;height:100%;background:#ff5a4a;transition:width .25s}
 #turfs{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:center;max-width:900px;font-size:16px}#turfs i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}#turfs .out{opacity:.45;text-decoration:line-through}
 .mark{position:absolute;left:0;top:0;text-align:center;font-size:15px;font-weight:800;text-shadow:0 0 3px var(--ink),1px 1px 0 var(--ink)}.mark i{display:block;width:15px;height:15px;margin:0 auto 5px;transform:rotate(45deg);background:#ff5a4a;border:2px solid var(--ink)}.mark.go i{background:var(--sun);width:19px;height:19px}.mark.pin i{background:#c08bff;width:19px;height:19px;border-radius:50% 50% 0 50%;transform:rotate(45deg);box-shadow:inset 0 0 0 4px #c08bff,inset 0 0 0 9px var(--ink)}.mark.torp{color:#ffb0a0}.mark.torp i{border-radius:50%;background:#fff;animation:bk .3s steps(2) infinite}@keyframes bk{50%{background:#ff2030}}
@@ -56,7 +57,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
 #tb{position:fixed;top:120px;right:14px;gap:10px;pointer-events:auto}.touch.playing #tb{display:flex}#tb{display:none}#tb button{background:rgba(6,24,42,.62);color:#fff;padding:0 14px;min-height:44px;font-size:17px}
 #stick{position:fixed;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid rgba(255,255,255,.5);opacity:0;pointer-events:none}#stick.on{opacity:1}#nub{position:absolute;inset:28px;border-radius:50%;background:rgba(255,255,255,.7)}
 @media(max-width:760px){#arm,#arm img{width:84px}#arm img{height:42px}#arm{margin-right:8px}#arm b{font-size:20px}#arm span{display:none}#bl,#radar{width:140px;height:140px}#bl{left:10px;bottom:auto;top:46px}#ink{left:4px;bottom:-22px}#speed{left:146px;bottom:4px}#phone{top:212px;left:10px;width:250px}#phone p{font-size:16px}#cash{font-size:32px}#stars svg{width:22px}#place{font-size:32px;bottom:250px}#tl{left:12px;font-size:17px}}
-@media(max-height:520px){#radar,#bl{width:150px;height:150px}#bl{bottom:8px}#ink{left:154px;bottom:4px}#speed{left:156px;bottom:28px}#phone p{font-size:15px;line-height:1.2}#phone{padding:8px 12px}h1{font-size:19vh}#title p{margin:8px 0 10px}.sheet h2{font-size:44px}}
+@media(max-height:520px){#murmur{max-width:38vw;padding:4px 12px 6px}#murmur span{font-size:18px}#radar,#bl{width:150px;height:150px}#bl{bottom:8px}#ink{left:154px;bottom:4px}#speed{left:156px;bottom:28px}#phone p{font-size:15px;line-height:1.2}#phone{padding:8px 12px}h1{font-size:19vh}#title p{margin:8px 0 10px}.sheet h2{font-size:44px}}
 @media(prefers-reduced-motion:reduce){#big.show b{animation:none}}
 #soulgoal,#dimgoal{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(6,24,42,.82);color:#7dffcf;border-radius:6px;padding:7px 18px;font-size:20px;font-weight:800;white-space:nowrap}#dimgoal{color:#8dffc8}#soulgoal[hidden],#dimgoal[hidden]{display:none}
 .touch #place{bottom:auto;top:176px;font-size:32px;right:16px}
@@ -64,7 +65,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
 #sidegoal small{display:block;color:white}#sidegoal i{display:block;height:3px;background:currentColor;margin-top:5px}
 #jobs{color:#99ffe4;font-weight:800;font-size:clamp(14px,2.1vh,21px)}#mapview{gap:10px}#fullmap{width:auto;height:auto;max-width:86vw;max-height:57vh}#pininfo{color:#d9bcff;font-weight:700;font-size:clamp(14px,2vh,19px);text-align:center;text-shadow:0 0 3px var(--ink)}#pinrow{display:flex;gap:12px;align-items:center;justify-content:center}#clearpin{background:#c08bff;padding:4px 12px;font-size:15px;flex:none}#clearpin[hidden]{display:none}
 /* Phones: objectives sit above the buttons, and a short screen puts the map beside its details. */
-@media(max-width:760px) and (orientation:portrait){#goal,#sidegoal{top:auto;bottom:164px;width:max-content;max-width:88vw}#note{bottom:250px}}
+@media(max-width:760px) and (orientation:portrait){#goal,#sidegoal{top:auto;bottom:164px;width:max-content;max-width:88vw}#note{bottom:250px}#murmur{bottom:330px}}
 @media(max-height:520px){#mapview.show{display:grid;grid-template:auto auto auto auto/auto minmax(0,1fr);align-content:center;gap:12px 20px;padding:12px 20px}#fullmap{grid-row:1/5;max-width:52vw;max-height:88vh}#mapview .row{gap:8px}#turfs{display:none}#jobs{font-size:13px}}@media(max-width:520px){#jobs,#turfs,#pininfo,#mapstat{font-size:13px}#turfs{gap:2px 8px}#mapview{gap:8px}#mapview .row{gap:6px}#mapview .row button{padding:9px 12px;font-size:16px}}
 /* Briefings: black bars, subtitles, and nothing else on screen */
 #talk{position:fixed;inset:0;display:none;pointer-events:none}#talk::before,#talk::after{content:"";position:absolute;left:0;right:0;top:0;height:10vh;background:#000}#talk::after{top:auto;bottom:0;height:calc(10vh + 150px);background:linear-gradient(transparent,rgba(0,0,0,.6) 149px,#000 150px)}
@@ -92,6 +93,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
   <div id="sidegoal" hidden><b></b><small></small><i></i></div>
   <div id="goal"><span></span><p><i></i></p></div>
   <div id="soulgoal" hidden></div><div id="dimgoal" hidden></div>
+  <div id="murmur" class="out"><b></b><span></span></div>
   <div id="beast" class="out"><span></span><p><i></i></p></div>
   <div id="turf"><span></span><p><i></i></p></div>
   <div id="note"><b></b><span></span></div>
@@ -171,6 +173,7 @@ input[type=range]{accent-color:var(--pink);width:180px;height:44px}
 <script src="js/cinderjobs.js"></script>
 <script src="js/sidejobs.js"></script>
 <script src="js/talk.js"></script>
+<script src="js/dread.js"></script>
 <script src="js/streetlife.js"></script>
 <script src="js/towns.js"></script>
 <script src="js/posters.js"></script>
