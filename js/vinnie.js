@@ -151,5 +151,24 @@ function sharkGeo() {
 
 function vinnie() {
   const group = new THREE.Group(), skin = Real.mat(0), body = new THREE.Mesh(sharkGeo(), skin), jaw = new THREE.Mesh(sharkJaw(), Real.mat()); skin.map = holidayPrint(); jaw.position.set(...HINGE);
-  group.add(body, jaw); group.traverse(o => { o.frustumCulled = false; }); return { group, thrust: 0, brake: 0, uB: skin.uB.value, jaw };
+  // Only Vinnie needs the extra deformation. Keep his welded mesh and draw call.
+  const flow = V(), compile = skin.onBeforeCompile, key = skin.customProgramCacheKey();
+  skin.customProgramCacheKey = () => key + '-flow';
+  skin.onBeforeCompile = (s, r) => {
+    compile(s, r);
+    s.uniforms.uFlow = { value: flow };
+    s.vertexShader = 'uniform vec3 uFlow;\n' + s.vertexShader.replace('#include <project_vertex>', `
+      float trailing=smoothstep(.45,1.15,-position.z)*smoothstep(-1.15,-1.09,position.z);
+      if(aM.y>.25 && aM.y<.35){
+        // Lift the loose hem outwards. Leave the tucked edge and collar fixed.
+        float ripple=sin(oT.x*3.4+position.x*4.+position.z*5.);
+        float fold=.034+.016*ripple+.014*position.x*uFlow.x;
+        transformed.xy+=position.xy*trailing*fold*(1.+uFlow.y);
+      }
+      float span=smoothstep(.85,2.16,abs(position.x));
+      transformed.y+=span*(.05*sin(oT.x*2.3-span)+.19*sign(position.x)*uFlow.x+.28*uFlow.z);
+      transformed.z-=span*.14*uFlow.y;
+      #include <project_vertex>`);
+  };
+  group.add(body, jaw); group.traverse(o => { o.frustumCulled = false; }); return { group, flow, thrust: 0, brake: 0, uB: skin.uB.value, jaw };
 }

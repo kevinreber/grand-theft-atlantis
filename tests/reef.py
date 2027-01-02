@@ -56,16 +56,16 @@ with sync_playwright() as playwright:
       // Hold time and pose fixed to isolate the crowd reaction. At the
       // same stage of the stroke, moving slots must preserve the expression.
       const citizen=CITIZENS[0], g=citizen.make(), mat=bodyMat(1,{mer:true});
-      const mood=new THREE.InstancedBufferAttribute(new Float32Array(4),2);
+      const mood=new THREE.InstancedBufferAttribute(new Float32Array(6),3);
       g.setAttribute('mood',mood);
       const swimmer=new THREE.InstancedMesh(g,mat,2);
       scene.add(swimmer);
       camera.position.set(.6,1.27,2.53);
       camera.lookAt(0,1.18,1.58);
-      const pose=(slot,alarm)=>{
+      const pose=(slot,alarm,drift=0)=>{
         for(let i=0;i<2;i++){
           swimmer.setMatrixAt(i,new THREE.Matrix4().makeTranslation(i===slot?0:100,0,0));
-          mood.setXY(i,1.2,alarm);
+          mood.setXYZ(i,1.2,alarm,drift);
         }
         mood.needsUpdate=swimmer.instanceMatrix.needsUpdate=true;
         renderer.render(scene,camera);
@@ -83,6 +83,8 @@ with sync_playwright() as playwright:
       mat.uB.value.x=0;
       OC.oT.value.x=0;
       if(closed===pose(0,0)) throw Error('no blink');
+      camera.position.set(2,1.9,-1); camera.lookAt(0,.98,.9);
+      if(pose(0,0,-1)===pose(0,0,1)) throw Error("hair ignores turns");
       return results;
     }""")
     assert not errors, errors
