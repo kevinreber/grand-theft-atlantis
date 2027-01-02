@@ -535,8 +535,9 @@ function buildWorld(scene) {
     vertexShader: `uniform vec4 oT; varying vec3 w; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; w.y+=sin(w.x*.045+oT.x*1.1)*1.1+sin(w.z*.06-oT.x*.9)*.9; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
     fragmentShader: `uniform vec4 oT; uniform vec3 uSun; varying vec3 w; ${OCEAN_GLSL} ${SKY_GLSL}
       void main(){ vec3 d=w-cameraPosition; float l=length(d); d/=l; vec2 p=w.xz; float t=oT.x, nr=smoothstep(260.,20.,l), md=smoothstep(900.,120.,l);
-      vec4 A=texture2D(oN,p*.0045+vec2(t*.004,t*.0025)), B=texture2D(oN,p*.017-vec2(t*.007,-t*.005)), C=texture2D(oN,p.yx*.06+vec2(t*.016,t*.011));
-      vec2 s=(A.rg-.5)*.7+(B.rg-.5)*.7*md+(C.rg-.5)*.5*nr; s+=vec2(cos(p.x*.045+t*1.1)*.05,cos(p.y*.06-t*.9)*.054); float c=caus(p*1.4,t*1.3); vec3 o; float a=1.;
+      vec4 A=surfaceRipple(p,t); vec2 ripple=A.rg-.5;
+      vec4 B=texture2D(oN,p*.017-vec2(t*.007,-t*.005)), C=texture2D(oN,p.yx*.06+vec2(t*.016,t*.011));
+      vec2 s=ripple*.7+(B.rg-.5)*.7*md+(C.rg-.5)*.5*nr; s+=vec2(cos(p.x*.045+t*1.1)*.05,cos(p.y*.06-t*.9)*.054); float c=caus(p*1.4,t*1.3,ripple*.06); vec3 o; float a=1.;
       if(oT.w<.5){ // from below: a bright window straight up, a mirror of the deep around it
         vec3 n=normalize(vec3(s.x*.8,1.,s.y*.8)); float cs=dot(d,n); vec3 base=oceanCol(d); // Snell’s window at the water-to-air critical angle, softened over one pixel.
         const float eta=1.333;

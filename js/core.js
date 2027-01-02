@@ -93,8 +93,11 @@ vec3 oceanCol(vec3 d){
   vec3 c=mix(oMid.rgb,oUp.rgb,smoothstep(0.02,.85,d.y));
   return mix(c,oDown.rgb,1.-smoothstep(-.6,.02,d.y));
 }
-float caus(vec2 p,float t){ // two webs drifting across each other
-  vec2 w=(texture2D(oN,p*.011+t*.006).rg-.5)*.06;
+// Share the long surface ripple with the submerged light pattern.
+vec4 surfaceRipple(vec2 p,float t){
+  return texture2D(oN,p*.0045+vec2(t*.004,t*.0025));
+}
+float caus(vec2 p,float t,vec2 w){ // two webs drifting across each other
   float a=texture2D(oN,p*.021+w+vec2(t*.012,t*.008)).a, b=texture2D(oN,mat2(.8,.6,-.6,.8)*p*.0165-w-vec2(t*.01,-t*.011)).a;
   return min(a,b)*1.1+a*b*1.3;
 }`;
@@ -124,7 +127,13 @@ vec3 lampLight(vec3 p){
   #ifdef GLOW
     gl_FragColor.rgb*=exp(-pow(oD*oT.z,1.35));
   #else
-    float cz=caus(vOW.xz+vOW.y*.35,oT.x)*oT.y*smoothstep(-90.,60.,vOW.y)*exp(-oD*.01);
+    // Slopes spread the light farther apart at depth. Fade contrast
+    // towards twilight and keep artificial lights steady at night.
+    float depthBelow=clamp((${SURF.toFixed(1)}-vOW.y)/220.,0.,1.);
+    vec2 ripple=surfaceRipple(vOW.xz,oT.x).rg-.5;
+    vec2 projected=vOW.xz+vOW.y*.35+ripple*(6.*depthBelow);
+    float cz=caus(projected,oT.x,ripple*.045)*oT.y*(.55+.85*oT.y)
+      *smoothstep(-90.,60.,vOW.y)*exp(-oD*.01);
     #ifdef LAMBERT
       cz*=oLit; gl_FragColor.rgb+=oGlow;
     #endif
