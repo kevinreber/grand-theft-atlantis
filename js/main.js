@@ -2,7 +2,7 @@
 // main.js: start-up, input, camera, day and night, the loop
 // ---------------------------------------------------------------------------
 const TOUCH = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', TOUCH);
-let renderer, camera, world, sunL, hemi, glowL, copL = [], ratio = Math.min(devicePixelRatio || 1, 1.75), slowT = 0, fastT = 0;
+let renderer, camera, world, sunL, hemi, glowL, copL = [], ratio = Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 1.75), slowT = 0, fastT = 0;
 const keys = {};
 
 // colours of the water through the day: [hour, middle, up, down, sun, daylight]
@@ -73,7 +73,7 @@ function step(dt) { // one tick of the world. Tests call this directly.
   const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title' || G.mode === 'talk'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); War.update(d); Gangs.update(d); Arms.update(d); SideJobs.update(d); Locker.update(d); Yard.update(d); Market.update(d); Beasts.update(d); Gladys.update(d); Talk.update(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
   updateCamera(dt); updateSky(run ? dt : 0); Yard.mist(G.cam.pos); world.update(G.cam.pos, G.t); if (G.mode !== 'title') updateHud(dt, camera); Sound.update(dt);
 }
-function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); GFX.resize(); }
+function resize() { G.w = innerWidth; G.h = innerHeight; /* asking the browser for these in every frame makes it lay out the page again */ renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); GFX.resize(); }
 function boot() {
   try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); } catch { $('go').textContent = 'WebGL is off in this browser'; $('go').disabled = true; return; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; $('view').append(renderer.domElement); renderer.domElement.addEventListener('webglcontextrestored', () => location.reload()); // the graphics card was reset and its copies are gone
@@ -81,10 +81,10 @@ function boot() {
   sunL = new THREE.DirectionalLight('#fff', 2); hemi = new THREE.HemisphereLight('#fff', '#234', 1.4); glowL = new THREE.PointLight('#8fefff', 0, 60, 1.6); copL = [0, 1].map(() => new THREE.PointLight('#f00', 0, 70, 1.5)); scene.add(sunL, hemi, glowL, ...copL);
   GFX.init(renderer, scene, camera, sunL, save.gfx); world = buildWorld(scene); Kraken.init(); initTraffic(); initCits(); initCops(); initItems(); initAmbient(); FX.init(scene); initPlayer(); War.init(); Gangs.init(); Arms.init(); Locker.init(); SideJobs.init(); Yard.init(); Market.init(); Beasts.init(); Cinder.init(); Gladys.init(scene); drawMapBase(); Lean.squeeze(scene); for (const t of items) if (t.kind === 'conch' && save.conch.includes(t.id)) { t.gone = true; t.m.visible = false; }
   resize(); addEventListener('resize', resize); bindInput(); ui.stars(); ui.stats(); setInterval(() => G.mode === 'play' && store(), 8000);
-  let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.TEST) return; const raw = (now - last) / 1000; last = now; step(clamp(raw, .001, .05)); GFX.render();
+  let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.TEST) return; const raw = (now - last) / 1000; last = now; step(clamp(raw, .001, .05)); GFX.render(); Phone.show(raw);
     // keep it smooth: drop resolution when slow, restore when there is room
-    if (document.hidden || raw > .5) return; slowT = raw > .024 ? slowT + raw : Math.max(0, slowT - raw * 2); if (slowT > 1.6 && GFX.slower()) slowT = 0; else if (slowT > 1.6 && ratio > .7) { ratio = Math.max(.7, ratio * .84); slowT = 0; resize(); } }; requestAnimationFrame(loop);
+    if (document.hidden || raw > .5 || G.mode === 'title') return; /* models are still being made behind the title */ slowT = raw > Phone.slow ? slowT + Math.min(raw, .1) : Math.max(0, slowT - raw * 2); if (slowT > 1.6 && GFX.slower()) slowT = 0; else if (slowT > 1.6 && ratio > .7) { ratio = Math.max(.7, ratio * .84); slowT = 0; resize(); } }; requestAnimationFrame(loop);
   $('go').disabled = false; $('go').textContent = save.cash ? 'Keep swimming' : 'Start swimming';
 }
 const fontsReady = document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('900 40px "Barlow Condensed"'), document.fonts.load('26px Yellowtail')]), new Promise(r => setTimeout(r, 2500))]).catch(() => { }) : Promise.resolve();
-fontsReady.then(() => setTimeout(() => window.THREE && boot(), 30));
+Promise.all([fontsReady, TOUCH && Phone.clock()]).then(() => setTimeout(() => window.THREE && boot(), 30));
