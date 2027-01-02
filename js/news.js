@@ -6,6 +6,7 @@
 // Leave out fixes and code changes that nobody would notice in the game.
 const NEWS = [
   { day: '2027-01-02', items: [
+    ['Under pressure', 'Watch for dents, cracked glass and escaping bubbles as your ride takes a beating. Inky’s Respray seals the leaks for S$100.'],
     ['Caught in the current', 'Hair trails behind turning swimmers. Watch Vinnie spread his fins to brake and the back of his shirt lift in the water.'],
     ['Power strokes', 'Vinnie loads his tail as you boost, leans into a turn and glides when you ease off.'],
     ['A closer look', 'Swim past a resident and watch their gaze follow you. Watch Cal speak at the School of Bass or catch an officer spotting you.'],

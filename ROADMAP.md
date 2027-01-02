@@ -13,7 +13,7 @@ Start with performance, visual polish and reasons to spend mission earnings. Eac
 - [x] **Faces.** Add blinking, eye tracking and expressions during conversations, chases and combat. [PR #47](https://github.com/kevinreber/grand-theft-atlantis/pull/47)
 - [x] **Hair and clothing.** Let hair, fins and loose fabric trail turns and react to currents without clipping through bodies. [PR #49](https://github.com/kevinreber/grand-theft-atlantis/pull/49)
 - [x] **Swimming.** Blend idle, turning, boost and braking animations. Make the tail lead acceleration and the torso bank into turns. [PR #48](https://github.com/kevinreber/grand-theft-atlantis/pull/48)
-- [ ] **Vehicle wear.** Show dents, cracked windows and bubble leaks as damage increases. Clear them on repair.
+- [ ] **Vehicle wear.** Show dents, cracked windows and bubble leaks as damage increases. Clear them on repair. [Before](docs/graphics/wear-before.png) · [After](docs/graphics/wear-after.png)
 
 ## 2. Economy and ownership
 
