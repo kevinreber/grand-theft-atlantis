@@ -27,19 +27,20 @@ with sync_playwright() as playwright:
       camera.position.set(7.3,2.6,3.7);
       camera.lookAt(0,.32,-1.05);
       const results = {};
-      for (const c of CITIZENS.filter(c=>c.swim)) {
-        const geo=c.make(), mat=bodyMat(c.mode,{mer:true,swim:c.swim});
+      // Reef species are defined separately from the active civilian roster.
+      for (const c of REEF_FOLK) {
+        const geo=merGeo({id:c.id, species:c}), mat=bodyMat(1,{mer:true,swim:c.swim});
         geo.computeBoundingBox();
-        results[c.say]={span:geo.boundingBox.getSize(V()).x, tail:-geo.boundingBox.min.z};
+        results[c.name]={span:geo.boundingBox.getSize(V()).x, tail:-geo.boundingBox.min.z};
         for (const g of [geo,distantSwimmer(geo)]) {
           for (const a of Object.values(g.attributes)) {
-            if (!a.array.every(Number.isFinite)) throw Error(c.say+' invalid vertices');
+            if (!a.array.every(Number.isFinite)) throw Error(c.name+' invalid vertices');
           }
-          if (!g.index.array.every(i=>i<g.attributes.position.count)) throw Error(c.say+' index');
+          if (!g.index.array.every(i=>i<g.attributes.position.count)) throw Error(c.name+' index');
           const weights=g.attributes.armWeights;
-          if(!weights.normalized || !weights.array.some(w=>w>0)) throw Error(c.say+' missing rig');
+          if(!weights.normalized || !weights.array.some(w=>w>0)) throw Error(c.name+' missing rig');
           for(let i=0;i<weights.count;i++){
-            if(weights.getY(i)>weights.getX(i)) throw Error(c.say+' elbow exceeds shoulder');
+            if(weights.getY(i)>weights.getX(i)) throw Error(c.name+' elbow exceeds shoulder');
           }
           const mesh=new THREE.Mesh(g,mat);
           scene.add(mesh);
@@ -48,7 +49,7 @@ with sync_playwright() as playwright:
             renderer.render(scene,camera);
             return renderer.domElement.toDataURL();
           };
-          if (frame(0)===frame(2)) throw Error(c.say+' motion');
+          if (frame(0)===frame(2)) throw Error(c.name+' motion');
           scene.remove(mesh);
         }
       }
