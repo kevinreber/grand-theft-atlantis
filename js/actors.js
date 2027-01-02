@@ -75,6 +75,88 @@ function initTraffic() {
   for (const [x, z, yaw, kind] of POI.parked) { const t = kind || pick(['cuda', 'wagon', 'cuda', 'cab', 'truck']), v = makeCar(t, kind ? CAB : pick(CARS[t].paint)); v.ai = 'parked'; v.home = [x, z, yaw]; v.pos.set(x, groundAt(x, z) + 1.9, z); v.yaw = yaw; setDriver(v, false); }
   for (const j of POI.jails) for (const s of [-12, 12]) { const v = makeCar('cruiser', '#10141b'); v.ai = 'parked'; v.home = [j.x + s, j.z - 6, 0]; v.pos.set(j.x + s, groundAt(j.x + s, j.z - 6) + 1.9, j.z - 6); setDriver(v, false); }
 }
+// The fleet shares paint meshes. Keep one buckled variant per original mesh.
+const dentedHulls = new WeakMap();
+function dentHull(base, d) {
+  if (dentedHulls.has(base)) return dentedHulls.get(base);
+  // Keep the packed half-float paint buffer and smooth normals outside the crease.
+  const hull = new THREE.BufferGeometry(), p = base.attributes.position.clone();
+  const normal = base.attributes.normal.clone(), n = V();
+  hull.setAttribute('position', p).setAttribute('normal', normal).setAttribute('color', base.attributes.color);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const side = Math.sign(x), dz = (z - side * .52 * d.l) / (d.l * .24);
+    const dist = dz ** 2 + ((y - .16) / d.h) ** 2 + ((Math.abs(x) - d.w * .85) / d.w) ** 2;
+    if (dist >= 1) continue;
+    const fold = (1 - dist) ** 2;
+    const k = .66 * x * (1 - dist), nx = normal.getX(i);
+    const slope = 1 - .33 * fold + k * 2 * (x - side * d.w * .85) / d.w ** 2;
+    n.set(nx, normal.getY(i) * slope - nx * k * 2 * (y - .16) / d.h ** 2,
+      normal.getZ(i) * slope - nx * k * 2 * dz / (d.l * .24)).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+    p.setX(i, x * (1 - .33 * fold));
+  }
+  hull.computeBoundingSphere();
+  dentedHulls.set(base, hull);
+  return hull;
+}
+
+let fracture;
+function crackedGlass() {
+  if (!fracture) {
+    const points = [];
+    // Project branching fractures onto the curved pressure dome.
+    const point = (x, y) => V(1, y, x).setLength(1.064);
+    for (let i = 0; i < 7; i++) {
+      const a = i * TAU / 7, length = .48 + .09 * (i % 4);
+      let prev = point(0, .54);
+      for (let j = 1; j <= 5; j++) {
+        const r = length * j / 5, b = a + Math.sin(i + j * 4) * .13;
+        const x = r * Math.cos(b), y = .54 + r * Math.sin(b), next = point(x, y);
+        points.push(prev, next);
+        if (j === 3) points.push(next, point(x + .18 * Math.cos(a + .8), y + .18 * Math.sin(a + .8)));
+        prev = next;
+      }
+    }
+    fracture = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),
+      new THREE.LineBasicMaterial({ color: 0xd6faff }));
+  }
+  return fracture.clone();
+}
+
+function carWear(v, dt, far) {
+  const health = v.hp / v.d.hp;
+  if (health > .75 || v.sink || v.ai === 'pool') {
+    if (v.intact) {
+      if (v.body.geometry === dentedHulls.get(v.intact)) v.body.geometry = v.intact;
+      v.intact = null;
+      v.dome.visible = v.drv.visible;
+      if (v.crack) v.crack.visible = false;
+      v.leak = 0;
+    }
+    return;
+  }
+  if (far > 100 * 100) return;
+  if (!v.intact) {
+    v.intact = v.body.geometry;
+    v.body.geometry = dentHull(v.intact, v.d);
+  }
+  if (health <= .5 && !v.crack) {
+    v.crack = crackedGlass();
+    v.dome.add(v.crack);
+  }
+  v.dome.visible = v.drv.visible || health <= .5;
+  if (v.crack) v.crack.visible = health <= .5;
+  if (health <= .3 && v.pos.y < SURF && far < 60 * 60) {
+    v.leak = (v.leak || 0) - dt;
+    if (v.leak <= 0) {
+      v.leak = .16;
+      FX.bubbles(_a.set(.93, .5, 0).multiplyScalar(v.dome.scale.x).add(v.dome.position)
+        .applyQuaternion(v.group.quaternion).add(v.pos), 2, .65, .2);
+    }
+  }
+}
+
 function damageCar(v, n, byPlayer) {
   if (v.sink) return; v.hp -= n; if (v.hp < v.d.hp * .35 && rnd() < .5) FX.puff(v.pos, 1, 1, .6, 2.6, [.05, .05, .07], .6, 1.3);
   if (v.hp <= 0) explode(v, byPlayer);
@@ -90,6 +172,7 @@ function explode(v, byPlayer) {
 }
 function updateCar(v, dt) {
   const far = v.pos.distanceToSquared(P.pos);
+  if (v.intact || v.hp <= v.d.hp * .75) carWear(v, dt, far);
   if (v === P.veh) return;
   if (v.ai === 'pool' || (v.ai === 'traffic' && far > 330 * 330)) { v.cd -= dt; if (v.cd < 0) { v.cd = rnd(.1, .5); placeTraffic(v); } return; }
   if (v.sink) { v.sink += dt; v.vel.multiplyScalar(Math.exp(-1.5 * dt)); v.pos.addScaledVector(v.vel, dt); v.pos.y = Math.max(v.pos.y - 3 * dt, groundAt(v.pos.x, v.pos.z) + .7); v.roll = damp(v.roll, .7, 1, dt); if (rnd() < dt * 8) FX.puff(v.pos, 1, 1, .6, 3, [.06, .06, .08], .5, 2); if (v.sink > 14 && far > 80 * 80) { v.sink = 0; v.roll = 0; v.hp = v.d.hp; if (v.home) { v.ai = 'parked'; v.pos.set(v.home[0], groundAt(v.home[0], v.home[1]) + 1.9, v.home[1]); v.yaw = v.home[2]; v.pitch = 0; } else { v.ai = 'pool'; v.pos.y = -500; } } }
