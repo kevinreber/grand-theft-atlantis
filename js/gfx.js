@@ -100,13 +100,14 @@ const GFX = {
   blit(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.qs, this.qc); },
   shadows() {
     const { sun, camera } = this, d = this._d ??= V(), f = this._f ??= V(), m = this._m ??= new THREE.Matrix4(), i = this._i ??= new THREE.Matrix4();
-    if (this.frame % 30 === 0) { const all = Lean.every; all.length = 0; this.scene.traverse(o => { if (o.isMesh && o.frustumCulled && o.geometry.attributes.position) all.push(o); if (o.isInstancedMesh) Lean.herd(o); if (o.isMesh && o.material.isMeshLambertMaterial) { const c = !o.material.transparent; o.castShadow = c && !o.userData.nocast; o.receiveShadow = c; } if (o.isPoints && o.material.blending === THREE.AdditiveBlending) Object.assign(o.material, { blending: THREE.CustomBlending, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); if (o.userData.far) this.far = (this.far || new Set()).add(o); }); }
+    // Bootstrap immediately, then scan on odd frames away from shadow refreshes.
+    if (!this.frame || this.frame % 30 === 29) { const all = Lean.every; all.length = 0; this.scene.traverse(o => { if (o.isMesh && o.frustumCulled && o.geometry.attributes.position) all.push(o); if (o.isInstancedMesh) Lean.herd(o); if (o.isMesh && o.material.isMeshLambertMaterial) { const c = !o.material.transparent; o.castShadow = c && !o.userData.nocast; o.receiveShadow = c; } if (o.isPoints && o.material.blending === THREE.AdditiveBlending) Object.assign(o.material, { blending: THREE.CustomBlending, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); if (o.userData.far) this.far = (this.far || new Set()).add(o); }); }
     if (this.far) for (const o of this.far) { const d = o.boundingSphere.center.distanceTo(camera.position) - o.boundingSphere.radius; o.visible = d < o.userData.far; if (o.userData.reef) Reef.swap(o, d); }
     Reef.update(camera); d.copy(sun.position).normalize(); d.y = Math.max(d.y, .55); d.normalize();        // keep dusk shadows a sensible length
     camera.getWorldDirection(f); f.y = 0; f.normalize().multiplyScalar(this.R * .567).add(camera.position); f.y = camera.position.y * .6;
     m.lookAt(d, _zero, THREE.Object3D.DEFAULT_UP); i.copy(m).invert(); const k = 2 * this.R / this.sun.shadow.mapSize.x; f.applyMatrix4(i); f.x = Math.round(f.x / k) * k; f.y = Math.round(f.y / k) * k; f.applyMatrix4(m); // whole texels, so edges don't crawl
     sun.target.position.copy(f); sun.position.copy(f).addScaledVector(d, 360); Object.assign(OC.oSun.value, { x: d.x, y: d.y, z: d.z });
-    if (this.tier > 0 && this.frame % (Phone.on ? 3 : 2) === 0) this.r.shadowMap.needsUpdate = true;
+    if (this.tier > 0 && this.frame % (Phone.on ? 4 : 2) === 0) this.r.shadowMap.needsUpdate = true;
   },
   render() {
     const { r, scene, camera, u, tier, mips } = this; this.shadows(); this.frame++;
