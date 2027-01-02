@@ -46,13 +46,14 @@ Open `index.html` in a browser.
 - `js/arsenal.js` weapon models: real sea animals fitted with steel, wood and leather, and the surface they are drawn with (`gunMat()`)
 - `js/sfx.js` how each sound effect is made
 - `js/audio.js` the mixer: distance, left and right, echo, and the radio stations. Play an effect with `Sound.play(name, position)`. Always give a position for anything that is not the player, or it is heard across the whole map
-- `assets/voices/` a recording of every conversation line, made by `tools/voices.py`
+- `assets/voices/` a recording of every conversation line and everything the monsters say, made by `tools/voices.py`
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/news.js` the "What's new" page for players. Add a line to `NEWS` with every change that players would notice
 - `js/vinnie.js` Vinnie, the shark you play: body, skin, jaw, shirt, sunglasses and chain
 - `js/wildlife.js` lifelike animals of the city and the deep, the drivers, Mort and the ghosts
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
+- `js/dread.js` what you hear near a monster: its endless sound, its calls and the words it has learned. After changing a line, run `tools/voices.py`
 - `js/talk.js` the conversation before every job: cameras, subtitles and speech. Start one with `Talk.start()`. Give a new speaker a voice in `CAST` in `tools/voices.py`, and run it after changing any line. Story lines are the `brief` of each mission in `js/war.js`
 - `js/sidejobs.js` and `js/locker.js` run the club investigation and the Locker Bell
 - `js/kraken.js` the Kraken: its body, arms, skin, eyes and collision shapes. Move an arm in `KARMS`

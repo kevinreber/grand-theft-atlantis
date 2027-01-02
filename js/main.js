@@ -71,7 +71,7 @@ function bindInput() {
 }
 function step(dt) { // one tick of the world. Tests call this directly.
   const run = G.mode === 'play' || G.mode === 'down' || G.mode === 'title' || G.mode === 'talk'; if (run) { const d = dt * G.slow; G.t += d; readInput(d); if (G.mode !== 'title') { updatePlayer(d); updateCops(d); updateHarps(d); updateItems(d); War.update(d); Gangs.update(d); Arms.update(d); SideJobs.update(d); Locker.update(d); Yard.update(d); Market.update(d); Beasts.update(d); Gladys.update(d); Talk.update(d); } for (const v of cars) updateCar(v, d); updateCits(d); updateAmbient(d); FX.update(d); }
-  updateCamera(dt); updateSky(run ? dt : 0); Yard.mist(G.cam.pos); world.update(G.cam.pos, G.t); if (G.mode !== 'title') updateHud(dt, camera); Sound.update(dt);
+  updateCamera(dt); updateSky(run ? dt : 0); Yard.mist(G.cam.pos); world.update(G.cam.pos, G.t); if (G.mode !== 'title') updateHud(dt, camera); Dread.update(dt); Sound.update(dt);
 }
 function resize() { G.w = innerWidth; G.h = innerHeight; /* asking the browser for these in every frame makes it lay out the page again */ renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); GFX.resize(); }
 function boot() {

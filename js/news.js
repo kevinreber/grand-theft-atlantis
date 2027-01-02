@@ -6,6 +6,7 @@
 // Leave out fixes and code changes that nobody would notice in the game.
 const NEWS = [
   { day: '2027-01-02', items: [
+    ['Something is singing down there', 'Every sea monster now has its own sound, and you only hear it when you are close. A few have picked up some words. Keep quiet near Cthulhu, and think twice if Cousin Hammer calls to you from Rock Bottom.'],
     ['Real voices', 'Everyone you take a job from now has a voice of their own, from Cousin Hammer to the Lamplighter, and their mouths move with the words. Turn it off under Spoken dialogue in the pause menu.'],
     ['Sounds of the sea', 'Gunfire, explosions, bites, splashes, sirens and engines all sound new. You can hear which side they come from and how far off they are, and no more crashes out of nowhere.'],
     ['Caught in the current', 'Hair trails behind turning swimmers. Watch Vinnie spread his fins to brake and the back of his shirt lift in the water.'],

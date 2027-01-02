@@ -18,11 +18,14 @@ const Sound = {
     this.eo = c.createBufferSource(); this.eo.buffer = this.take('motor'); this.eo.loop = true; const ef = this.ef = c.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 420; this.eg = c.createGain(); this.eg.gain.value = 0; this.eo.connect(ef); ef.connect(this.eg); this.eg.connect(this.duck); this.eo.start();
     // siren
     this.so = c.createOscillator(); this.so.type = 'sawtooth'; const sf = c.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 900; sf.Q.value = .8; this.sp = this.panner(c); this.sg = c.createGain(); this.sg.gain.value = 0; this.so.connect(sf); sf.connect(this.sp); this.sp.connect(this.sg); this.sg.connect(this.duck); this.so.start();
-    const todo = Object.keys(SFX.L).flatMap(id => Array(SFX.L[id].n).fill(id)).filter(id => id !== 'motor'), make = () => { const id = todo.shift(); if (!id) return; this.take(id, true); setTimeout(make, 30); }; setTimeout(make, 200); // one at a time, so the picture never stops for it
+    this.brew(Object.keys(SFX.L).filter(id => id !== 'motor').flatMap(id => Array(SFX.L[id].n).fill(id)));
   },
   // --- recorded effects, see sfx.js --------------------------------------------------------------------
   made: {}, last: {},
-  take(id, more) { const m = this.made[id] ||= []; if (!m.length || more) { const d = SFX.render(id), b = this.ctx.createBuffer(1, d.length, SFX.SR); b.getChannelData(0).set(d); m.push(b); return b; } return pick(m); },
+  keep(id, d) { const b = this.ctx.createBuffer(1, d.length, SFX.SR); b.getChannelData(0).set(d); (this.made[id] ||= []).push(b); return b; },
+  take(id, more) { const m = this.made[id]; return m && !more ? pick(m) : this.keep(id, SFX.render(id)); },
+  // Makes the whole list in the background. Without workers it makes one at a time here, with a rest in between.
+  brew(todo) { const here = () => { const id = todo.shift(); if (!id) return; this.take(id, true); setTimeout(here, 30); }; try { const w = new Worker('js/sfx.js'); let left = todo.length; w.onmessage = e => { todo.splice(todo.indexOf(e.data[0]), 1); this.keep(...e.data); if (!--left) w.terminate(); }; w.onerror = () => { w.terminate(); setTimeout(here, 200); }; w.postMessage([...todo]); } catch { setTimeout(here, 200); } },
   echo(c) { const n = c.sampleRate * 1.6 | 0, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const u = i / n; l += (.34 - .28 * u) * ((Math.random() * 2 - 1) * (1 - u) ** 3 - l); d[i] = i < 400 ? 0 : l * .09; } } return b; },
   panner(c) { return c.createStereoPanner ? c.createStereoPanner() : c.createGain(); },
   side(p) { const x = p.x - G.cam.pos.x, z = p.z - G.cam.pos.z, d = Math.hypot(x, z) || 1; return clamp((z * Math.sin(G.cam.yaw) - x * Math.cos(G.cam.yaw)) / d, -1, 1) * .75 * Math.min(1, d / 14); },
