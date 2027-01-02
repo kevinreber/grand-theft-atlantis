@@ -10,13 +10,16 @@ tools = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='http://localhost:8000/')
 parser.add_argument('--tier', choices=['low', 'medium', 'high', 'ultra'], default='medium')
-parser.add_argument('--smoke', action='store_true', help='Check the routes with two samples each')
+length = parser.add_mutually_exclusive_group()
+length.add_argument('--short', action='store_true', help='Profile 12 frames per route after 3 warm-up frames')
+length.add_argument('--smoke', action='store_true', help='Check the routes with two samples each')
 parser.add_argument('--software', action='store_true', help='Use SwiftShader on machines without a GPU')
 args = parser.parse_args()
 with sync_playwright() as pw:
     flags = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] if args.software else []
     browser = pw.chromium.launch(executable_path=which('chromium'), args=flags)
     width, height = (480, 270) if args.smoke else (844, 390)
+    warm, frames = (1, 2) if args.smoke else (3, 12) if args.short else (30, 120)
     page = browser.new_page(viewport=dict(width=width, height=height), has_touch=True,
                             is_mobile=True, device_scale_factor=1)
     errors = []
@@ -31,9 +34,8 @@ with sync_playwright() as pw:
     for script in ['scenes.js', 'bench.js', 'mobile.js']:
         page.add_script_tag(path=tools / script)
     result = page.evaluate('options => mobileBench(options)', dict(
-        w=width, h=height, tiers=[args.tier], frames=2 if args.smoke else 120,
-        warm=1 if args.smoke else 30))
-    result.update(browser='Chromium '+browser.version, emulated=True, smoke=args.smoke)
+        w=width, h=height, tiers=[args.tier], frames=frames, warm=warm))
+    result.update(browser='Chromium '+browser.version, emulated=True, smoke=args.smoke, warm=warm)
     browser.close()
     if errors or result.get('error') or len(result['rows']) != 3:
         raise RuntimeError(errors or result.get('error') or 'Incomplete benchmark')
