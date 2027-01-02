@@ -8,10 +8,12 @@ root = Path(__file__).resolve().parent
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=which('chromium'), args=['--enable-unsafe-swiftshader'])
-    for scenario in ['cinder', 'cinder-jobs', 'briefings', 'side-jobs', 'act-two', 'deep', 'rift', 'market', 'squid', 'graveyard', 'kraken', 'monsters', 'sun', 'weapons', 'towns', 'rooms', 'solid', 'news', 'swim', 'phone']:
+    wanted = argv[2:]  # names after the address run only those
+    for scenario in wanted or ['cinder', 'cinder-jobs', 'briefings', 'sounds', 'side-jobs', 'act-two', 'deep', 'rift', 'market', 'squid', 'graveyard', 'kraken', 'monsters', 'sun', 'weapons', 'towns', 'rooms', 'solid', 'news', 'swim', 'phone']:
         page = browser.new_page(**(playwright.devices['iPhone 14 landscape'] if scenario == 'phone' else {}))
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('response', lambda reply: scenario != 'sounds' and '/voices/' in reply.url and reply.status >= 400 and errors.append('No recording: ' + reply.url))
         page.add_init_script('window.TEST = true')
         page.goto(argv[1] if len(argv) > 1 else 'http://localhost:8000/')
         page.wait_for_function("document.getElementById('go').disabled === false", timeout=120000)

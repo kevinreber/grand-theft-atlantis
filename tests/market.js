@@ -12,7 +12,7 @@
  // he wants a shark with a name
  useKey();check(!Talk.on&&!M.on,'worked with a stranger');check(!M.dealing(),'sold to a stranger');save.war=1;
  Gangs.grudge.lanterns=9;useKey();check(!Talk.on,'worked with an enemy');Gangs.grudge={};
- useKey();check(Talk.on&&!M.on,'no briefing');const L=Talk.on.lines;check(L.length>5&&L.every(l=>VOICES[l[0]])&&L.at(-1)[0]===LAMPLIGHTER,'briefing');Talk.skip();check(M.on&&!M.offer()&&!SideJobs.offer(),'not started');
+ useKey();check(Talk.on&&!M.on,'no briefing');const L=Talk.on.lines;check(L.length>5&&L.every(l=>typeof l[1]==="string")&&L.at(-1)[0]===LAMPLIGHTER,'briefing');Talk.skip();check(M.on&&!M.offer()&&!SideJobs.offer(),'not started');
  // three drums, in the open and well apart
  M.drums.forEach((d,i)=>{const p=d.home.clone();collide(p.setY(p.y+3),1.5);check(near(p,d.home,5),'drum '+i+' is buried');check(d.home.y<-450,'drum '+i+' is not in the dark');still();P.pos.copy(p);M.update(.01);check(M.got===i+1,'drum '+i)});
  const G3=Gangs.mem.filter(m=>m.dim);check(G3.length===3&&G3.every(m=>Gangs.hostile(m)),'ambush');at(P.pos.clone(),5);

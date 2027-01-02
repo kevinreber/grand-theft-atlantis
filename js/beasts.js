@@ -112,5 +112,5 @@ const Beasts = {
   // keep the shark outside a solid ball. Returns true on contact
   push(p, r) { const d = _d.copy(P.pos).sub(p), l = d.length(), m = r + (P.veh ? P.veh.d.r : 1.5); if (l >= m || l < .01) return false; d.multiplyScalar(1 / l); P.pos.addScaledVector(d, m - l); const v = P.vel.dot(d); if (v < 0) P.vel.addScaledVector(d, -v); return true; },
   // deep growl, loud for anyone nearby
-  roar(p, f = 60, len = 3) { const g = clamp(1.3 - p.distanceTo(P.pos) / 420, 0, 1); Sound.tone(f, f * .45, len, 'sawtooth', .3 * g); Sound.tone(f * 1.49, f * .6, len * .9, 'square', .1 * g); Sound.noise(f * 6, .8, len, .55 * g, 'bandpass', f * 2.2); Sound.tone(f * .5, f * .3, len * 1.2, 'sine', .5 * g); G.shake = Math.max(G.shake, .55 * g); },
+  roar(p, f = 60, len = 3) { const g = clamp(1.3 - p.distanceTo(P.pos) / 420, 0, 1); Sound.play('roar', p, { rate: clamp((f / 62) ** .7 * (3 / len) ** .3, .45, 1.6) }); G.shake = Math.max(G.shake, .55 * g); },
 };

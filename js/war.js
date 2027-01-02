@@ -251,7 +251,7 @@ const War = {
 
   // --- damage ------------------------------------------------------------------------
   hit(f, n, part) {
-    if (f.dead || part && part.hp <= 0) return; const p = part ? part.pos : f.kind === 'buoy' ? f.top : f.pos; FX.flash(p, 5, [1, .7, .35], .25); FX.puff(p, 5, 5, .8, 3, [.12, .12, .13], .6, 1.2); Sound.hit(); G.shake = Math.max(G.shake, .4);
+    if (f.dead || part && part.hp <= 0) return; const p = part ? part.pos : f.kind === 'buoy' ? f.top : f.pos; FX.flash(p, 5, [1, .7, .35], .25); FX.puff(p, 5, 5, .8, 3, [.12, .12, .13], .6, 1.2); Sound.clang(p); G.shake = Math.max(G.shake, .4);
     if (part) {
       part.hp -= n; if (part.hp > 0) return; part.m.visible = false; this.bang(part.pos, 9); if (f.kind === 'ship') ui.note(`Wrecked the ${part.name}`, f.parts.some(q => q.hp > 0) ? `${f.parts.filter(q => q.hp > 0).length} to go` : 'She is going down!');
       if (f.parts.every(q => q.hp <= 0)) this.kill(f);
@@ -300,7 +300,7 @@ const War = {
   },
   updateBuoy(f, dt) {
     f.pos.y = SURF + waveAt(f.pos.x, f.pos.z); f.top.set(f.pos.x, f.pos.y + 3.5, f.pos.z); f.group.rotation.set(Math.sin(G.t * 1.3 + f.phase) * .1, G.t * .2, Math.cos(G.t * 1.1 + f.phase) * .1);
-    f.ping -= dt; if (f.ping < 0) { f.ping = 4; Sound.tone(1500, 1480, .9, 'sine', .1 * Sound.near(f.pos)); FX.flash(_v1.set(f.pos.x, f.pos.y - 15, f.pos.z), 7, [.2, 1, .6], .7); }
+    f.ping -= dt; if (f.ping < 0) { f.ping = 4; Sound.play('ping', f.pos); FX.flash(_v1.set(f.pos.x, f.pos.y - 15, f.pos.z), 7, [.2, 1, .6], .7); }
     if (P.pos.y > SURF + .3 && near(P.pos, f.top, 4.6)) { ui.pop('SMASH', f.top.clone()); P.vel.y = Math.max(P.vel.y, 13); this.hit(f, 2); }
     else if (P.pos.y <= SURF + .3 && Math.hypot(P.pos.x - f.pos.x, P.pos.z - f.pos.z) < 3.4 && P.pos.y > SURF - 4) ui.noteOnce('under', 'The underside is armoured', this.how());
   },
@@ -331,7 +331,7 @@ const War = {
       if (p.name === 'radar') p.m.rotation.y += dt * 1.5; if (!p.gun) continue;
       // guns can only reach a shark that is flying, or just under the surface
       const d = p.pos.distanceTo(P.pos), can = play && depth < (p.gun === 'shell' ? 16 : 9) && d < 120 && d > 5; _v1.copy(P.pos).addScaledVector(P.vel, d / 95 * .8).sub(p.pos).normalize(); p.m.rotation.y += angDiff(p.m.rotation.y, can ? Math.atan2(_v1.x, _v1.z) - f.yaw : 0) * (1 - Math.exp(-4 * dt)); p.cd -= dt; if (!can || p.cd > 0) continue;
-      const big = p.gun === 'shell', e = big ? .05 : .07; p.n = ((p.n || 0) + 1) % 4; p.cd = big ? rnd(2.4, 3.6) : p.n ? .16 : rnd(1.8, 2.6); _v1.add(_v2.set(rnd(-e, e), rnd(-e, e), rnd(-e, e))).normalize(); _v2.copy(p.pos).addScaledVector(_v1, big ? 5 : 3); _v2.y += .5; this.fire(p.gun, _v2, _v1, big ? 72 : 95, 1.5, big ? 14 : 4, f); FX.flash(_v2, big ? 5 : 2, [1, .8, .4], .1); Sound.noise(big ? 300 : 900, .8, big ? .5 : .12, (big ? .8 : .35) * Sound.near(p.pos), 'lowpass', 90);
+      const big = p.gun === 'shell', e = big ? .05 : .07; p.n = ((p.n || 0) + 1) % 4; p.cd = big ? rnd(2.4, 3.6) : p.n ? .16 : rnd(1.8, 2.6); _v1.add(_v2.set(rnd(-e, e), rnd(-e, e), rnd(-e, e))).normalize(); _v2.copy(p.pos).addScaledVector(_v1, big ? 5 : 3); _v2.y += .5; this.fire(p.gun, _v2, _v1, big ? 72 : 95, 1.5, big ? 14 : 4, f); FX.flash(_v2, big ? 5 : 2, [1, .8, .4], .1); Sound.play(big ? 'cannon' : 'smg', p.pos, big ? {} : { rate: .7, g: 1.3 });
     }
     const rack = f.kind === 'boat' || f.parts[3].hp > 0; if (rack && play && f.drop < 0 && depth > 3 && depth < 70 && flat < (f.kind === 'ship' ? 60 : 38)) { f.drop = f.kind === 'ship' ? 1.7 : 3; dirOf(f.yaw, 0, _v1).multiplyScalar(-f.d.L - 1).add(f.pos); _v1.y = SURF; this.fire('charge', _v1, _v2.set(rnd(-.2, .2), -1, rnd(-.2, .2)), 11, 9, 24, f); this.shots[this.shots.length - 1].deep = P.pos.y; }
     if (play && flat < f.d.L + 10 && depth < f.d.D + 5) this.bump(f);
@@ -349,7 +349,7 @@ const War = {
   slam(f, x, z, c, s, into) { // land on deck, break something, bounce over the side
     const side = Math.sign(x) || 1; P.vel.multiplyScalar(.25); P.vel.x += side * c * 13; P.vel.z -= side * s * 13; P.vel.y = 13; if (f.slam > 0) return; f.slam = .7; G.shake = Math.max(G.shake, .7);
     let best = null, bd = f.kind === 'boat' ? 99 : 12; for (const p of f.parts) if (p.hp > 0) { const q = p.pos.distanceTo(P.pos); if (q < bd) { bd = q; best = p; } }
-    ui.pop(P.veh ? 'PARKED IT' : 'BELLY FLOP', P.pos.clone()); FX.puff(P.pos, 6, 5, 1, 4, [.6, .65, .7], .5, .8); Sound.hit(); if (rnd() < .6) ui.say(pick(NAVY_SAYS.hit), f.pos.clone().setY(P.pos.y + 1)); this.overboard(f);
+    ui.pop(P.veh ? 'PARKED IT' : 'BELLY FLOP', P.pos.clone()); FX.puff(P.pos, 6, 5, 1, 4, [.6, .65, .7], .5, .8); Sound.clang(); if (rnd() < .6) ui.say(pick(NAVY_SAYS.hit), f.pos.clone().setY(P.pos.y + 1)); this.overboard(f);
     if (best) this.hit(f, P.veh ? 2 : 1, best); else ui.noteOnce('deck', 'Nothing breakable there', 'Aim for the red markers'); if (P.veh) damageCar(P.veh, 12 + Math.max(0, into) * .5);
   },
 

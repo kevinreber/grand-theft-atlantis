@@ -87,7 +87,7 @@ const Arms = {
     if (!quiet) ui.note(had ? `${w.name} +${n}` : w.name, had ? '' : w.about);
     if (!had && Object.keys(this.ammo).length === 2) ui.phone('Cousin Hammer', TOUCH ? 'Now you are dressed. The red button fires. Tap Weapon to swap, back round to your teeth.' : 'Now you are dressed. Click to use it, F still bites. Hold Tab for the weapon wheel, or use the number keys.'); return true;
   },
-  select(id) { if (!this.has(id) || id === this.cur) return; this.cur = id; this.lock = null; this.cd = Math.max(this.cd, .15); this.keep(); Sound.noise(1500, 3, .07, .25); this.show(); },
+  select(id) { if (!this.has(id) || id === this.cur) return; this.cur = id; this.lock = null; this.cd = Math.max(this.cd, .15); this.keep(); Sound.play('click'); this.show(); },
   cycle(d) { let i = SLOTS.indexOf(this.cur); do i = (i + d + SLOTS.length) % SLOTS.length; while (!this.has(SLOTS[i]) || WEAPONS[SLOTS[i]].max && !this.ammo[SLOTS[i]]); this.select(SLOTS[i]); },
   slot(n) { const id = SLOTS[n - 1]; if (this.has(id)) this.select(id); },
   down(netted) { this.trigger(false); this.closeWheel(); if (netted) { let had = 0; for (const id in this.ammo) { had += this.ammo[id]; this.ammo[id] = Math.ceil(this.ammo[id] / 2); } this.keep(); if (had) setTimeout(() => ui.note('Half your ammo is evidence now', 'The A.P.D. keeps what it takes'), 4200); } this.show(); },
@@ -110,8 +110,8 @@ const Arms = {
   },
   fire() {
     const w = this.w, id = this.cur; if (this.cd > 0) return;
-    if (id === 'blade') { this.cd = w.rate; this.swing = 1; Sound.noise(900, 1.5, .2, .4, 'bandpass', 2600); this.slash(w); return; }
-    if (this.ammo[id] <= 0) { this.cd = .3; this.held = false; Sound.tone(300, 200, .05, 'square', .12); ui.noteOnce('dry', 'Out of ammo', 'Buy more at an Ammu-Nautilus, marked A on your map'); this.cycle(-1); return; }
+    if (id === 'blade') { this.cd = w.rate; this.swing = 1; Sound.play('slash'); this.slash(w); return; }
+    if (this.ammo[id] <= 0) { this.cd = .3; this.held = false; Sound.play('click', null, { rate: 1.3 }); ui.noteOnce('dry', 'Out of ammo', 'Buy more at an Ammu-Nautilus, marked A on your map'); this.cycle(-1); return; }
     this.cd = w.rate; this.ammo[id]--; this.aimT = 1; this.kick = 1; const from = this.muzzle(_w3); if (segHit(P.pos, from) < 1) from.copy(P.pos); const dir = this.aim(from, _w5); if (!P.veh && P.vel.length() < 6) { P.yaw = Math.atan2(dir.x, dir.z); P.pitch = clamp(Math.asin(dir.y), -1.2, 1.2); }
     this.shoot(id, from, dir, this.lock); G.shake = Math.max(G.shake, w.kick); if (id === 'rocket' || id === 'shotgun') P.vel.addScaledVector(dir, id === 'rocket' ? -9 : -6);
     if (id !== 'grenade' && G.t > (this.scareT || 0)) { this.scareT = G.t + .8; scareAt(P.pos, 34, 5); } this.show();
@@ -119,8 +119,8 @@ const Arms = {
   muzzle(out) { if (P.veh) return out.copy(P.pos).addScaledVector(P.fwd, P.veh.d.l * .6).add(_w1.set(0, 1.8, 0)); return out.set(-1.12, -.42, 1 + (this.w.len || 0)).applyQuaternion(hero.group.quaternion).add(P.pos); },
   shoot(id, from, dir, lock) {
     const w = WEAPONS[id], S = Sound, rs = w.spread; FX.flash(from, id === 'rocket' ? 5 : 2.4, id === 'smg' ? [1, 1, .4] : id === 'shotgun' ? [.8, .5, 1] : [1, .75, .4], .09); FX.bubbles(from, id === 'smg' ? 1 : 5, 3, .22);
-    if (id === 'smg') { S.tone(rnd(1500, 1900), 260, .07, 'sawtooth', .1); S.noise(3800, 1.5, .06, .3); this.zap(from, dir, w); return; }
-    if (id === 'pistol') { S.noise(2600, 1, .1, .7, 'bandpass', 600); S.tone(900, 90, .09, 'square', .22); } else if (id === 'shotgun') { S.noise(900, .6, .4, 1, 'lowpass', 120); S.tone(170, 45, .22, 'triangle', .5); } else if (id === 'harpoon') S.harpoon(); else if (id === 'grenade') S.tone(260, 520, .16, 'sine', .25); else { S.noise(500, .8, .8, .9, 'bandpass', 1600); S.tone(120, 300, .5, 'sawtooth', .15); }
+    if (id === 'smg') { S.play('smg'); this.zap(from, dir, w); return; }
+    if (id === 'pistol') S.play('pistol'); else if (id === 'shotgun') S.play('shotgun'); else if (id === 'harpoon') S.harpoon(); else if (id === 'grenade') S.play('lob'); else S.play('rocket');
     for (let i = 0; i < (w.n || 1); i++) { if (this.shots.length > 130) break; const v = dir.clone(); if (rs) { v.x += rnd(-rs, rs); v.y += rnd(-rs, rs); v.z += rnd(-rs, rs); v.normalize(); } v.multiplyScalar(w.spd); if (id === 'grenade') { v.y += 5; v.addScaledVector(P.vel, .5); } this.shots.push({ id, w, p: from.clone(), v, t: id === 'grenade' ? 1.7 : w.range / w.spd, age: 0, lock: id === 'rocket' ? lock : null }); }
   },
   // first thing on a straight line. Returns [target, how far along 0..1], or null.
@@ -218,7 +218,7 @@ const Arms = {
   show() { const w = this.w; $('arm').classList.toggle('on', this.gun); if (this.shown !== this.cur) { this.shown = this.cur; $('armpic').src = this.icon[this.cur] || ''; $('armname').textContent = w.name; const h = $('hot'); h.textContent = this.gun ? (this.cur === 'blade' ? 'Slash' : 'Fire') : 'Bite'; } $('armn').textContent = w.max ? this.ammo[this.cur] : ''; $('armn').classList.toggle('low', !!w.max && this.ammo[this.cur] < w.pack * .25); if (this.wheel !== null) this.drawWheel(); },
   openWheel() { if (this.wheel !== null || G.mode !== 'play') return; this.trigger(false); this.wheel = SLOTS.indexOf(this.cur); this.mx = this.my = 0; G.slow = .2; $('wheel').classList.add('show'); this.drawWheel(); },
   closeWheel(use) { if (this.wheel === null) return; const id = SLOTS[this.wheel]; this.wheel = null; $('wheel').classList.remove('show'); if (G.mode === 'play') G.slow = 1; if (use) this.select(id); },
-  steer(dx, dy) { this.mx += dx; this.my += dy; const l = Math.hypot(this.mx, this.my); if (l > 90) { this.mx *= 90 / l; this.my *= 90 / l; } if (l < 28) return; const i = Math.round((Math.atan2(this.mx, -this.my) + TAU) % TAU / TAU * SLOTS.length) % SLOTS.length; if (i !== this.wheel) { this.wheel = i; Sound.tone(700, 690, .03, 'square', .04); this.drawWheel(); } },
+  steer(dx, dy) { this.mx += dx; this.my += dy; const l = Math.hypot(this.mx, this.my); if (l > 90) { this.mx *= 90 / l; this.my *= 90 / l; } if (l < 28) return; const i = Math.round((Math.atan2(this.mx, -this.my) + TAU) % TAU / TAU * SLOTS.length) % SLOTS.length; if (i !== this.wheel) { this.wheel = i; Sound.play('click', null, { g: .5, rate: 1.5 }); this.drawWheel(); } },
   spin(d) { this.wheel = (this.wheel + d + SLOTS.length) % SLOTS.length; this.drawWheel(); },
   drawWheel() { const id = SLOTS[this.wheel], w = WEAPONS[id], own = this.has(id); [...$('ring').children].forEach((e, i) => { const k = SLOTS[i]; e.className = `slot${this.has(k) ? ' own' : ''}${i === this.wheel ? ' at' : ''}`; e.querySelector('b').textContent = this.has(k) && WEAPONS[k].max ? this.ammo[k] : ''; }); $('wname').textContent = own ? w.name : 'Empty'; $('wabout').textContent = own ? w.about : 'Find one, or buy one at an Ammu-Nautilus'; },
   hud() { const c = $('dotc'), on = this.gun && this.cur !== 'blade'; c.className = on ? `aim${this.lock ? ' lock' : ''}${this.markT > 0 ? ' mark' : ''}` : ''; },

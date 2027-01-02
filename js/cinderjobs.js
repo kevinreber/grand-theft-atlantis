@@ -20,7 +20,6 @@ const CinderJobs = {
   get done() { return this.mission >= this.missions.length; },
   get target() { return this.active && !this.done ? this.paths[this.mission][this.stage] : this.hostAt; },
   init() {
-    VOICES[this.name] = { like: /serena|karen|samantha/i, pitch: .89, rate: 1.02 };
     const shelf = (dx, y, dz) => V(CINDER.x + dx, y, CINDER.z + dz);
     this.paths = [
       [shelf(220, 46, 135), shelf(135, 52, -90), shelf(-95, 67, -140)],

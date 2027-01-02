@@ -44,14 +44,16 @@ Open `index.html` in a browser.
 - `js/gladys.js` Gladys, the giant reef turtle you can ride
 - `js/weapons.js` weapons, pickups, the Ammu-Nautilus shops and the weapon wheel. Add a weapon in `WEAPONS`, and its model in `ARM_GEO` in `js/arsenal.js`
 - `js/arsenal.js` weapon models: real sea animals fitted with steel, wood and leather, and the surface they are drawn with (`gunMat()`)
-- `js/audio.js` sound effects and radio stations, all synthesised
+- `js/sfx.js` how each sound effect is made
+- `js/audio.js` the mixer: distance, left and right, echo, and the radio stations. Play an effect with `Sound.play(name, position)`. Always give a position for anything that is not the player, or it is heard across the whole map
+- `assets/voices/` a recording of every conversation line, made by `tools/voices.py`
 - `js/ui.js` HUD, radar, map, saved progress
 - `js/news.js` the "What's new" page for players. Add a line to `NEWS` with every change that players would notice
 - `js/vinnie.js` Vinnie, the shark you play: body, skin, jaw, shirt, sunglasses and chain
 - `js/wildlife.js` lifelike animals of the city and the deep, the drivers, Mort and the ghosts
 - `js/navy.js` models for ships, submarines, sailors and Cousin Hammer
 - `js/war.js` the storyline: missions, navy behaviour, leaping onto decks. The plot is in `STORY.md`
-- `js/talk.js` the conversation before every job: cameras, subtitles and speech. Start one with `Talk.start()`, and add a speaker in `VOICES`. Story lines are the `brief` of each mission in `js/war.js`
+- `js/talk.js` the conversation before every job: cameras, subtitles and speech. Start one with `Talk.start()`. Give a new speaker a voice in `CAST` in `tools/voices.py`, and run it after changing any line. Story lines are the `brief` of each mission in `js/war.js`
 - `js/sidejobs.js` and `js/locker.js` run the club investigation and the Locker Bell
 - `js/kraken.js` the Kraken: its body, arms, skin, eyes and collision shapes. Move an arm in `KARMS`
 - `js/graveyard.js` the Ship Graveyard: extra wrecks, Mort, Bess, the ghosts and the Lost Souls job
@@ -101,6 +103,8 @@ A full run uses 844 × 390 at device scale 1, with 30 warm-up and 120 measured f
 
 The swimmers in `lib/merfolk.js` use [MakeHuman CC0 assets](docs/merfolk/SOURCES.md).
 
+The voices in `assets/voices/` were made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0 licence. They are computer voices, not recordings of actors.
+
 ## Story checks
 
-With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. The checks cover the conversations with a stand-in for the browser's voices. They use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, a way into every graveyard wreck, that walls, rocks, creatures and cars stop you while hiding places, rides and prizes stay open, mission failure, retries and both sets of choices. They do not test live driving or combat balance.
+With Python, Playwright and Chromium installed, run `python -m http.server 8000` at the project root. In another terminal run `python tests/story.py`. Add names after the address to run only those, such as `python tests/story.py http://localhost:8000/ sounds`. The checks cover the conversations with stand-in recordings, and that every line has a real one. They use fresh browser profiles, move the player to objectives and simulate combat outcomes. They cover checkpoints, a way into every graveyard wreck, that walls, rocks, creatures and cars stop you while hiding places, rides and prizes stay open, mission failure, retries and both sets of choices. They do not test live driving or combat balance.

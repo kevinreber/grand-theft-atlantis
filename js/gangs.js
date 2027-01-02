@@ -226,7 +226,7 @@ const Gangs = {
     if (m.role === 'hang' && !f && near(m.pos, P.pos, 15) && rnd() < dt * .16) this.say(m, 'idle');
     if (f && !m.stun && m.cd < 0) {
       const d = m.pos.distanceTo(f.pos), reach = m.r + (f === P ? (P.veh ? P.veh.d.r : 1.5) : f.r) + 1.1;
-      if (d < reach) { m.cd = rnd(1.1, 1.7); m.lunge = 1; FX.bubbles(f.pos, 10, 5, .3); if (near(f.pos, P.pos, 40)) Sound.hit(); this.strike(m, m.T.dmg * (m.boss ? 1.6 : 1)); }
+      if (d < reach) { m.cd = rnd(1.1, 1.7); m.lunge = 1; FX.bubbles(f.pos, 10, 5, .3); if (near(f.pos, P.pos, 40)) Sound.hit(f.pos); this.strike(m, m.T.dmg * (m.boss ? 1.6 : 1)); }
       else if (m.armed && d < 58 && m.los && this.shots.length < 56 && (m.foe !== 'P' || G.t > this.nextShot)) { if (m.foe === 'P') this.nextShot = G.t + .42; // they take turns, so a crowd is not a firing squad
         m.cd = [0, 1.7, 1.35, 1.1][m.d.tier] * rnd(.8, 1.4) * (m.boss ? .6 : 1); this.shoot(m, f, d); }
     }
@@ -237,7 +237,7 @@ const Gangs = {
   // --- gunfire --------------------------------------------------------------------------------
   shoot(m, f, d) {
     const s = _g1.copy(f.pos).sub(m.pos).normalize().multiplyScalar(m.r + .4).add(m.pos).clone(), e = .035 + (f === P ? Math.min(P.spd / 42, 1.2) * .06 : .03), v = _g2.copy(f.pos).addScaledVector(f.vel, d / 78 * rnd(.4, 1)).sub(s).normalize(); v.x += rnd(-e, e); v.y += rnd(-e, e); v.z += rnd(-e, e);
-    this.shots.push({ p: s, v: v.normalize().clone().multiplyScalar(78), t: .9, by: m, dmg: m.T.shot * (m.boss ? 1.5 : 1), c: col(m.d.c).multiplyScalar(2.2) }); FX.flash(s, 1.6, [1, .85, .5], .1); FX.bubbles(s, 3, 2, .2); const g = Sound.near(m.pos); Sound.noise(1500, 1, .12, .35 * g, 'bandpass', 300); Sound.tone(320, 90, .09, 'square', .1 * g); if (rnd() < .3) scareAt(m.pos, 28, 4);
+    this.shots.push({ p: s, v: v.normalize().clone().multiplyScalar(78), t: .9, by: m, dmg: m.T.shot * (m.boss ? 1.5 : 1), c: col(m.d.c).multiplyScalar(2.2) }); FX.flash(s, 1.6, [1, .85, .5], .1); FX.bubbles(s, 3, 2, .2); Sound.play('gang', m.pos); if (rnd() < .3) scareAt(m.pos, 28, 4);
   },
   updateShots(dt) {
     for (let i = this.shots.length - 1; i >= 0; i--) {
