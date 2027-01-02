@@ -257,6 +257,8 @@ const ball = (r, c, m, s = 12) => paint(new THREE.SphereGeometry(r, s, Math.ceil
 // the forearm first so the shoulder also carries the elbow and hand.
 const SWIM_RIG = `
 uniform float uSwim;
+uniform vec3 uFocus;
+uniform vec3 uExpression; // alertness, speech, blink offset
 attribute vec4 anatomy;
 attribute vec2 armWeights;
 attribute float stroke;
@@ -269,10 +271,10 @@ varying vec4 vSkin;
 mat2 swivel(float a){float c=cos(a), s=sin(a);return mat2(c,s,-s,c);}
 `;
 const SWIM_POSE = `
-  float ph=uB.x, alarm=0.;
+  float ph=uB.x, alarm=uExpression.x, offset=uExpression.z;
   #ifdef USE_INSTANCING
     ph+=oT.x*9.+mood.x;
-    alarm=mood.y;
+    alarm=mood.y; offset=mood.x;
   #endif
   vec3 posed=position;
   if(armWeights.x>.001){
@@ -309,11 +311,27 @@ const SWIM_POSE = `
   if(f.z>1.315 && f.y>.70 && f.y<1.035 && u<.143){
     float lid=1.-smoothstep(.018,.036,abs(u-.056));
     float dy=f.y-.947;
-    float blink=1.-smoothstep(.07,.86,abs(mod(ph+9.,34.)-17.));
+    // Close faster than we reopen. Keep blinking independent of stroke speed.
+    float cycle=mod(oT.x+offset,7.7);
+    float age=min(abs(cycle-2.3),abs(cycle-5.46));
+    float blink=1.-smoothstep(.012,(cycle<2.3 || (cycle>4. && cycle<5.46))?.072:.135,age);
     float closeEye=.18+.82*blink-.16*alarm*(1.-blink);
     if(anatomy.w<-.5){
       posed.z-=.032*blink;
-      posed.x+=.002*sin(ph*.24);
+      // Rotate the iris around the globe. Fade to neutral behind the head.
+      mat4 frame=modelMatrix;
+      #ifdef USE_INSTANCING
+        frame=frame*instanceMatrix;
+      #endif
+      vec3 delta=uFocus-(frame*vec4(0.,1.18,1.73,1.)).xyz;
+      vec3 look=normalize(delta*mat3(frame)+vec3(0.,0.,.0001));
+      float interest=smoothstep(.12,.74,look.z)*(1.-smoothstep(9.,30.,length(delta)));
+      vec2 gaze=clamp(look.xy,vec2(-.48,-.28),vec2(.48,.28))*interest;
+      vec3 eye=f-vec3(sign(f.x)*.056,.947,1.38);
+      vec3 rest=eye;
+      eye.zx=swivel(gaze.x)*eye.zx;
+      eye.zy=swivel(gaze.y)*eye.zy;
+      posed+=1.25*(eye-rest)*(1.-blink);
     }else{
       float aperture=lid*(1.-smoothstep(.012,.036,abs(dy)))*smoothstep(1.366,1.40,f.z);
       posed.y-=(dy+.002)*aperture*closeEye*1.35;
@@ -322,7 +340,7 @@ const SWIM_POSE = `
       posed.y+=brow*(.002*sin(.28*ph)+.018*alarm*(1.-smoothstep(.025,.11,u)));
       float lip=1.-smoothstep(.043,.086,u);
       float jaw=(1.-smoothstep(.804,.844,f.y))*smoothstep(1.32,1.39,f.z);
-      posed.y-=jaw*lip*(.0025*sin(.43*ph)+.026*alarm);
+      posed.y-=jaw*lip*(.0025*sin(.43*ph)+.026*alarm+.018*uExpression.y);
       posed.y+=.005*smoothstep(.016,.047,u)*lip*(1.-smoothstep(.0,.041,abs(f.y-.824)))*(1.-alarm);
     }
   }
@@ -375,9 +393,13 @@ function bodyMat(mode, opts = {}) {
   m.userData.ids = true; // see Lean.herd()
   m.uB = { value: { x: 0, y: .2, z: 0, w: mode } };
   // Both LOD batches share the same stroke and animation phase.
+  if (opts.mer) {
+    m.focus = { value: typeof P === 'undefined' ? V() : P.pos };
+    m.expression = { value: V(0,0,m.id*1.73 % 7.7) };
+  }
   const strokeMode = {drive:1, fan:2, glide:3}[opts.swim] || 0;
   m.onBeforeCompile = s => {
-    if (opts.mer) s.uniforms.uSwim = {value:strokeMode};
+    if (opts.mer) Object.assign(s.uniforms, {uSwim:{value:strokeMode}, uFocus:m.focus, uExpression:m.expression});
     s.uniforms.uB = m.uB;
     if(opts.mer) s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n'+SWIM_POSE);
     s.vertexShader = '#ifdef USE_INSTANCING\nattribute float aId;\n#endif\nuniform vec4 uB;\n' + (opts.mer ? SWIM_RIG : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

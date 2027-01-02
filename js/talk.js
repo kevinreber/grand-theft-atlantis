@@ -50,7 +50,7 @@ const Talk = {
   remote(who) { return who !== 'Vinnie' && who !== this.on.who; },
   skip() { if (this.on) this.end(); },
   end() { const c = this.on; this.cancel(); setMode('play'); G.cam.yaw = P.yaw; G.cam.pitch = -.05; G.cam.idle = 0; c.done(); store(); },
-  cancel() { const c = this.on; if (!c) return; this.on = null; c.host.rotation.copy(c.rest); this.hush(); Radio.level(); },
+  cancel() { const c = this.on; if (!c) return; this.on = null; if (c.host.material?.expression) c.host.material.expression.value.y = 0; c.host.rotation.copy(c.rest); this.hush(); Radio.level(); },
 
   // --- speech ----------------------------------------------------------------
   hush() { this.said = -1; this.voice = null; if (window.speechSynthesis) speechSynthesis.cancel(); },
@@ -80,6 +80,7 @@ const Talk = {
     if (mine) hero.jaw.rotation.x = .05 + chew * .42;
     c.yaw = (c.yaw ?? c.rest.y) + angDiff(c.yaw ?? c.rest.y, Math.atan2(P.pos.x - h.x, P.pos.z - h.z)) * k;
     c.host.rotation.set(theirs ? nod : 0, c.yaw + (theirs ? Math.sin(G.t * 1.3) * .05 : 0), theirs ? Math.sin(G.t * 1.9) * .025 : 0, 'YXZ');
+    if (c.host.material?.expression) c.host.material.expression.value.y = theirs ? chew : 0;
     if (c.host.jaw) c.host.jaw.rotation.x = .04 + (theirs ? chew * .4 : 0);
     if (v && v.begun && !stuck ? v.over ? performance.now() - v.over > 450 : c.t > read * 3 : c.t > read) this.next();
   },
