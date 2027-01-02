@@ -74,6 +74,15 @@ with sync_playwright() as playwright:
       const calm=pose(0,0);
       if(calm!==pose(1,0)) throw Error('crowd slot changed pose');
       if(calm===pose(1,1)) throw Error('no visible reaction');
+      mat.focus.value.set(2,1.3,5);
+      if(calm===pose(0,0)) throw Error('no gaze shift');
+      // Hold stroke phase constant while checking the blink.
+      OC.oT.value.x=1.1;
+      mat.uB.value.x=-9.9;
+      const closed=pose(0,0);
+      mat.uB.value.x=0;
+      OC.oT.value.x=0;
+      if(closed===pose(0,0)) throw Error('no blink');
       return results;
     }""")
     assert not errors, errors

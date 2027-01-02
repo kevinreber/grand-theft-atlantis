@@ -243,6 +243,10 @@ function updateCops(dt) {
     // face the way we swim, or face the shark while shooting
     const aim = c.sees && c.type !== 'sword' && c.type !== 'manta' && dist < 60; _a.copy(aim ? _b.copy(P.pos).sub(c.pos) : c.vel); const h = Math.hypot(_a.x, _a.z), dy = h > .2 ? angDiff(c.yaw, Math.atan2(_a.x, _a.z)) : 0; c.yaw += dy * (1 - Math.exp(-5 * dt)); c.pitch = damp(c.pitch, clamp(Math.atan2(_a.y, h + .5), -1, 1), 5, dt); dirOf(c.yaw, c.pitch, c.dir);
     const v = c.vel.length(); c.phase += dt * (2.5 + v * .28); c.uB.x = c.phase; c.uB.z = clamp(-dy, -1, 1) * .5; pose(c.mesh, c.yaw, c.pitch, clamp(-dy * .8, -.6, .6));
+    if (c.type === 'mer') {
+      const face = c.mesh.material.expression.value;
+      face.x = damp(face.x, aim ? 1 : c.state === 'chase' ? .5 : 0, 6, dt);
+    }
     if (c.sees && G.mode === 'play' && !c.stun) {
       if (c.type === 'sword') { if (dist < 4.5 && c.cd < 1.4) { c.cd = 4.5; hurtRide(16, 'stabbed'); P.vel.addScaledVector(c.dir, 14); FX.bubbles(P.pos, 24, 7, .4); Sound.hit(); } if (c.cd < 0) c.cd = 1.3; if (c.cd < .05) c.cd = 4; }
       else if (c.type !== 'manta' && c.cd < 0 && dist < 72 && G.t > (W.nextShot || 0)) { W.nextShot = G.t + .95 - W.stars * .12; c.cd = Math.max(.9, d.cd - W.stars * .2) * rnd(.8, 1.3); shoot(c, dist); }
