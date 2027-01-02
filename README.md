@@ -4,6 +4,8 @@
 
 You are a shark in a holiday shirt, loose in an underwater city full of mermaids, sub-cars and cops with harpoons.
 
+[Feature roadmap](ROADMAP.md) · [Story and missions](STORY.md)
+
 ## Code
 Plain scripts, no build step. three.js r160 is in `lib/`.
 Open `index.html` in a browser.
